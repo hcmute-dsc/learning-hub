@@ -1,4 +1,4 @@
-import type { SpacedReviewAnswerResult } from '@hub/shared';
+import type { ProblemDetails, SpacedReviewAnswerResult } from '@hub/shared';
 
 /**
  * Text rules of "Ôn tập 5 phút" (learning-hub#141), kept out of the components so they can be
@@ -30,4 +30,12 @@ export function nextReviewText(result: SpacedReviewAnswerResult): string {
 export function sessionDoneText(correct: number, answered: number): string {
   if (answered === 0) return 'Chưa ôn thẻ nào.';
   return `Bạn nhớ ${correct}/${answered} thẻ. Thẻ quên sẽ quay lại vào ngày mai.`;
+}
+
+/**
+ * The card can no longer be answered here: answered in another tab (409) or its quiz was
+ * removed (404). The member moves on instead of being stuck on the card.
+ */
+export function canSkipAfter(problem: ProblemDetails | null): boolean {
+  return problem?.status === 404 || problem?.status === 409;
 }

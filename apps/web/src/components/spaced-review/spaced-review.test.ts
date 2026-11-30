@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dueText, nextReviewText, sessionDoneText } from './spaced-review';
+import type { ProblemDetails } from '@hub/shared';
+import { canSkipAfter, dueText, nextReviewText, sessionDoneText } from './spaced-review';
 
 describe('dueText', () => {
   it('says how many cards are due, or what to do when none is', () => {
@@ -25,5 +26,24 @@ describe('sessionDoneText', () => {
   it('sums up the session', () => {
     expect(sessionDoneText(7, 9)).toContain('7/9');
     expect(sessionDoneText(0, 0)).toBe('Chưa ôn thẻ nào.');
+  });
+});
+
+describe('canSkipAfter', () => {
+  const problem = (status: number): ProblemDetails => ({
+    type: 'about:blank',
+    title: 'x',
+    status,
+    code: 'CONFLICT',
+  });
+
+  it('lets the member move on when the card was answered in another tab or is gone', () => {
+    expect(canSkipAfter(problem(409))).toBe(true);
+    expect(canSkipAfter(problem(404))).toBe(true);
+  });
+
+  it('keeps the card on other errors so the member can retry', () => {
+    expect(canSkipAfter(problem(500))).toBe(false);
+    expect(canSkipAfter(null)).toBe(false);
   });
 });

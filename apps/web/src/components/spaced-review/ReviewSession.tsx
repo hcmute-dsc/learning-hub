@@ -12,7 +12,7 @@ import { ProblemAlert } from '@/components/exercise/ProblemAlert';
 import { QuizQuestion } from '@/components/exercise/QuizQuestion';
 import { isAnswered, type QuizDraft } from '@/components/exercise/quiz-answers';
 import { sendJson } from '@/lib/client-api';
-import { nextReviewText, sessionDoneText } from './spaced-review';
+import { canSkipAfter, nextReviewText, sessionDoneText } from './spaced-review';
 
 const PRIMARY =
   'press rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60';
@@ -127,7 +127,7 @@ export function ReviewSession({ cards }: { cards: SpacedReviewCardView[] }) {
       <ProblemAlert problem={problem} />
 
       <div className="flex flex-wrap gap-3">
-        {result ? (
+        {result || canSkipAfter(problem) ? (
           <button type="button" onClick={next} className={PRIMARY}>
             {index + 1 < cards.length ? 'Thẻ tiếp' : 'Xem kết quả'}
           </button>
