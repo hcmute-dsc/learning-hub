@@ -118,6 +118,8 @@ export const meSchema = z.object({
   showAchievements: z.boolean(),
   /** true shows the member on the term leaderboard (E14, ADR-08); off by default */
   leaderboardOptIn: z.boolean(),
+  /** false: no study reminders in the bell (learning-hub#136); on by default */
+  studyReminders: z.boolean(),
 });
 export type Me = z.infer<typeof meSchema>;
 
@@ -135,3 +137,5 @@ export * from './content-report';
 export * from './access';
 export * from './mentoring';
 export * from './club-digest';
+export * from './weekly-goal';
+export * from './cohort';

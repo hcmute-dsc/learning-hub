@@ -20,6 +20,8 @@ export const OutboxTypes = {
   ContentReportClosed: 'inbox.content_report_closed',
   /** payload: MentorAssignmentPayload → bell rows for the mentee and both mentors (#131) */
   MentorAssignment: 'inbox.mentor_assignment',
+  /** payload: StudyReminderPayload → one bell row for the member (#136) */
+  StudyReminder: 'inbox.study_reminder',
   /** payload: EmailDigestPayload → one email */
   EmailDigest: 'email.digest',
   /** payload: WeeklyPost (weekly-post.ts) → one embed on the club channel (learning-hub#76) */
@@ -75,6 +77,19 @@ export interface MentorAssignmentPayload {
   mentor: { id: string; login: string; name: string } | null;
   /** null when the mentee had no mentor before */
   previousMentor: { id: string; login: string; name: string } | null;
+}
+
+/**
+ * A member who stopped learning is reminded about one track (#136). Built by the daily job
+ * in learning, so the dispatcher only writes the text.
+ */
+export interface StudyReminderPayload {
+  userId: string;
+  trackSlug: string;
+  trackTitle: string;
+  next: { kind: 'lesson' | 'exercise'; id: string; title: string };
+  leftInChapter: number;
+  mentor: { login: string; name: string } | null;
 }
 
 export interface TrackPublishedPayload {

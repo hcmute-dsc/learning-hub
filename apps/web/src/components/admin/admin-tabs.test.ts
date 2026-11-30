@@ -15,6 +15,7 @@ describe('adminTabsFor', () => {
       '/admin',
       '/admin/members',
       '/admin/mentors',
+      '/admin/cohorts',
       '/admin/content',
       '/admin/content-reports',
       '/admin/certificates',

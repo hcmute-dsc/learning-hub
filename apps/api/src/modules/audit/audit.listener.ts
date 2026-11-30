@@ -6,6 +6,7 @@ import {
   type CertificateRevokedEvent,
 } from '../certificates/certificates.events';
 import { ContentEvents, type ContentVersionEvent } from '../content/content.events';
+import { CohortEvents, type CohortChangedEvent } from '../learning/cohorts/cohort.events';
 import {
   ContentReportEvents,
   type ContentReportIssueCreatedEvent,
@@ -194,6 +195,26 @@ export class AuditListener {
       mentorLogin: e.mentorLogin,
       track: e.trackSlug,
     });
+  }
+
+  @OnEvent(CohortEvents.Created)
+  onCohortCreated(e: CohortChangedEvent) {
+    return this.writeCohort('cohort.create', e);
+  }
+
+  @OnEvent(CohortEvents.Updated)
+  onCohortUpdated(e: CohortChangedEvent) {
+    return this.writeCohort('cohort.update', e);
+  }
+
+  @OnEvent(CohortEvents.Deleted)
+  onCohortDeleted(e: CohortChangedEvent) {
+    return this.writeCohort('cohort.delete', e);
+  }
+
+  private writeCohort(action: string, e: CohortChangedEvent) {
+    const { actorId, cohortId, ...details } = e;
+    return this.write(action, 'cohort', cohortId, actorId, details);
   }
 
   @OnEvent(ContentReportEvents.IssueCreated)

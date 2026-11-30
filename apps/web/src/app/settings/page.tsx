@@ -8,6 +8,7 @@ import { parseDiscordResult } from '@/components/settings/discord-link';
 import { EmailDigestToggle } from '@/components/settings/EmailDigestToggle';
 import { LeaderboardToggle } from '@/components/settings/LeaderboardToggle';
 import { ProfileForm } from '@/components/settings/ProfileForm';
+import { StudyRemindersToggle } from '@/components/settings/StudyRemindersToggle';
 import { ThemePicker } from '@/components/settings/ThemePicker';
 import { api } from '@/lib/api';
 
@@ -127,9 +128,11 @@ export default async function SettingsPage({
         </h2>
         <p className="muted mt-1 text-sm">
           Chuông 🔔 trên thanh trên cùng báo khi mentor review bài của bạn, khi có bài chờ review
-          (mentor và admin) và khi có lộ trình mới. Email là tuỳ chọn, mặc định tắt.
+          (mentor và admin), khi có lộ trình mới và khi bạn ngừng học vài hôm. Email là tuỳ chọn,
+          mặc định tắt.
         </p>
         <EmailDigestToggle settings={notify} />
+        <StudyRemindersToggle on={me.studyReminders} />
       </section>
     </div>
   );

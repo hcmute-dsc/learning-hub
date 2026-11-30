@@ -14,6 +14,8 @@ export const NOTIFICATION_TYPES = [
   'content_report',
   /** an admin gave, changed or removed a mentee's mentor in a track (learning-hub#131) */
   'mentor_assignment',
+  /** a member with an unfinished track learned nothing for 5 days (learning-hub#136) */
+  'study_reminder',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -24,6 +26,8 @@ export interface NotificationItem {
   title: string;
   body: string | null;
   link: string;
+  /** a second link shown under the text, e.g. the mentor's profile (learning-hub#136) */
+  extra?: { label: string; link: string };
   read: boolean;
   createdAt: string;
 }

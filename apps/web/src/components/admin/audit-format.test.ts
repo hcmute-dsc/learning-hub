@@ -142,6 +142,25 @@ describe('track mentor audit lines (learning-hub#120)', () => {
   });
 });
 
+describe('cohort audit lines (learning-hub#134)', () => {
+  it('shows the track, the code, the dates and the number of milestones', () => {
+    expect(actionLabel('cohort.update')).toBe('Sửa đợt học');
+    expect(
+      describeAudit({
+        action: 'cohort.create',
+        metadata: {
+          trackSlug: 'git',
+          code: 'jam-1',
+          title: 'Study Jam',
+          startsOn: '2026-12-01',
+          endsOn: '2026-12-27',
+          milestones: 4,
+        },
+      }),
+    ).toBe('git · jam-1: 2026-12-01 → 2026-12-27, 4 mốc');
+  });
+});
+
 describe('mentee mentor audit lines (US-11, learning-hub#120)', () => {
   it('shows the mentee, the track and the change of mentor', () => {
     expect(actionLabel('mentor.assign')).toBe('Gán mentor cho mentee');
