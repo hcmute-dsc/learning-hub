@@ -1,4 +1,4 @@
--- Weekly goal and "nghỉ phép" weeks (learning-hub#135, PRD F12). DATABASE.md §3.17b.
+-- Weekly goal and "nghỉ phép" weeks (learning-hub#135, PRD F12). DATABASE.md §3.16h.
 -- Weeks are Vietnam weeks, named by their Monday.
 
 -- CreateTable
