@@ -259,6 +259,7 @@ export interface ExerciseRow {
   solutionMd: string | null;
   mentorNotesMd: string | null;
   requiresReview: boolean;
+  capstone: boolean;
   contentVersionId: string;
   module: ModuleWithTrack;
   lesson: { id: string; title: string; status: string } | null;
@@ -279,6 +280,7 @@ export function toExerciseContext(exercise: ExerciseRow): ExerciseContext {
     solutionMd: exercise.solutionMd,
     mentorNotesMd: exercise.mentorNotesMd,
     requiresReview: exercise.requiresReview,
+    capstone: exercise.capstone,
     contentVersionId: exercise.contentVersionId,
     track: {
       id: module.track.id,

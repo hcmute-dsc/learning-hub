@@ -20,6 +20,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { OverviewModule } from './modules/overview/overview.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
+import { ShowcaseModule } from './modules/showcase/showcase.module';
 import { SubmissionsModule } from './modules/submissions/submissions.module';
 import { HealthController } from './modules/health/health.controller';
 import { IdentityModule } from './modules/identity/identity.module';
@@ -65,6 +66,7 @@ const env = loadEnv();
     ReportsModule,
     ContentReportsModule,
     MentorshipModule,
+    ShowcaseModule,
   ],
   controllers: [HealthController],
   providers: [

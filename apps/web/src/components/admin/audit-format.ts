@@ -38,6 +38,7 @@ const ACTION_LABEL: Record<string, string> = {
   'mentor.track_end': 'Thôi giao mentor phụ trách track',
   'mentor.assign': 'Gán mentor cho mentee',
   'mentor.unassign': 'Bỏ mentor của mentee',
+  'showcase.remove': 'Gỡ dự án khỏi trang trưng bày',
 };
 
 /** Mentor review outcomes (E7, written by AuditListener.onReviewCompleted). */
@@ -117,6 +118,8 @@ export function describeAudit(row: Pick<AuditLogRow, 'action' | 'metadata'>): st
     case 'mentor.assign':
     case 'mentor.unassign':
       return describeMenteeMentor(m);
+    case 'showcase.remove':
+      return `@${str(m.ownerLogin) || '—'} · ${str(m.track) || '—'}`;
     default:
       return Object.keys(m).length ? JSON.stringify(m) : '';
   }

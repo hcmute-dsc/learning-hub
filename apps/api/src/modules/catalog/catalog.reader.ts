@@ -68,6 +68,8 @@ export interface ExerciseContext {
   /** validated by @hub/content at publish time; shape depends on `type` */
   spec: Record<string, unknown>;
   requiresReview: boolean;
+  /** the track's capstone project (learning-hub#140): may go on /showcase once approved */
+  capstone: boolean;
   /** every hint, opened or not: the submissions module decides what a member sees */
   hints: StoredHint[];
   /** reference solution (§3.8); never send it before the member may see it */

@@ -9,6 +9,7 @@ import type { ContentIssue, ContentTree, ExerciseNode } from './types';
  *                         and `code` exercises have a starter repo on their track
  *   4. no cycles        — exercise prerequisites form a DAG
  *   5. glossary         — terms unique, `see:` and lessons' `terms:` name real terms (§3.1c)
+ *   6. capstone         — at most one `capstone: true` exercise per track (§3.6)
  *
  * `earlier` = issues found while parsing. Files that already have a problem are not
  * reported again as orphans.
@@ -24,7 +25,27 @@ export function findCrossFileProblems(
     ...findBrokenReferences(tree),
     ...findPrerequisiteCycles(tree),
     ...findGlossaryProblems(files, tree),
+    ...findExtraCapstones(tree),
   ];
+}
+
+/** A track has one final project at most: /showcase lists one entry per member and track. */
+function findExtraCapstones(tree: ContentTree): ContentIssue[] {
+  const issues: ContentIssue[] = [];
+  for (const t of tree.tracks) {
+    let first: string | null = null;
+    for (const m of t.modules)
+      for (const e of m.exercises) {
+        if (!e.capstone) continue;
+        if (first === null) first = e.sourcePath;
+        else
+          issues.push({
+            path: e.sourcePath,
+            message: `track "${t.slug}" already has a capstone: ${first}; keep capstone: true on one exercise`,
+          });
+      }
+  }
+  return issues;
 }
 
 /** `<track>/<module>/<slug>` → exercise. Used to turn prerequisites into uids. */

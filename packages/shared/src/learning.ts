@@ -216,6 +216,8 @@ export interface ExerciseView {
   difficulty: Difficulty;
   statementMd: string;
   requiresReview: boolean;
+  /** the track's capstone project: once approved, the member may publish it on /showcase */
+  capstone: boolean;
   state: ExerciseState;
   /** Prerequisite exercises not completed yet (empty unless state = locked) */
   lockedBy: ItemRef[];

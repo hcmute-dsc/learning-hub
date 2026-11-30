@@ -139,6 +139,7 @@ export class CatalogWriter {
             solutionMd: e.solutionMd,
             mentorNotesMd: e.mentorNotesMd,
             requiresReview: e.requiresReview,
+            capstone: e.capstone,
             position: e.position,
             status: 'active',
             sourcePath: e.sourcePath,

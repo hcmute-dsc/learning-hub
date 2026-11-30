@@ -659,8 +659,55 @@ describe('solutions', () => {
     const quiz = exerciseIndex(parseContent(example).tree).get(
       'git-github-basics/first-steps/git-basics-quiz',
     )!;
-    const { hash, hints: _h, solutionMd: _s, mentorNotesMd: _n, ...rest } = quiz;
+    const { hash, hints: _h, solutionMd: _s, mentorNotesMd: _n, capstone: _c, ...rest } = quiz;
     expect(hash).toBe(contentHash(rest));
+  });
+});
+
+// ------------------------------------------------------------------ capstone (§3.6)
+
+describe('capstone', () => {
+  const INSTALL_REF = 'git-github-basics/first-steps/install-git';
+  /** Rewrites an exercise as a project, so it may be the capstone. */
+  const asProject = (files: Map<string, string>, path: string) => {
+    edit(files, path, /type: \w+/, 'type: project');
+    edit(files, path, /spec:[\s\S]*$/, 'spec:\n  rubric:\n    - criterion: Works\n');
+  };
+  const markCapstone = (files: Map<string, string>, path: string) =>
+    edit(files, path, /difficulty: (\w+)/, 'difficulty: $1\ncapstone: true');
+
+  it('is false when the field is missing', () => {
+    const result = parseContent(example);
+    const all = result.tree.tracks.flatMap((t) => t.modules.flatMap((m) => m.exercises));
+    expect(all.every((e) => e.capstone === false)).toBe(true);
+  });
+
+  it('reads capstone: true on a project exercise and changes its hash', () => {
+    const plain = parseWith((files) => asProject(files, INSTALL_GIT));
+    const marked = parseWith((files) => {
+      asProject(files, INSTALL_GIT);
+      markCapstone(files, INSTALL_GIT);
+    });
+    expect(marked.issues).toEqual([]);
+    const ex = exerciseIndex(marked.tree).get(INSTALL_REF)!;
+    expect(ex.capstone).toBe(true);
+    expect(ex.hash).not.toBe(exerciseIndex(plain.tree).get(INSTALL_REF)!.hash);
+  });
+
+  it('rejects capstone on an exercise that is not a project', () => {
+    const result = parseWith((files) => markCapstone(files, QUIZ));
+    expectIssue(result, QUIZ, 'only allowed on a project exercise');
+  });
+
+  it('allows one capstone per track', () => {
+    const result = parseWith((files) => {
+      asProject(files, INSTALL_GIT);
+      asProject(files, FIRST_PR);
+      markCapstone(files, INSTALL_GIT);
+      markCapstone(files, FIRST_PR);
+    });
+    expectIssue(result, FIRST_PR, 'already has a capstone');
+    expect(result.issues.filter((i) => i.message.includes('capstone'))).toHaveLength(1);
   });
 });
 
@@ -713,7 +760,7 @@ describe('mentor notes', () => {
   it('keeps the hash of an exercise without notes as it was before notes existed', () => {
     const without = parseWith((files) => files.delete(NOTES));
     const exercise = firstPr(without);
-    const { hash, mentorNotesMd: _n, hints: _h, solutionMd: _s, ...rest } = exercise;
+    const { hash, mentorNotesMd: _n, hints: _h, solutionMd: _s, capstone: _c, ...rest } = exercise;
     expect(hash).toBe(contentHash(rest));
   });
 });

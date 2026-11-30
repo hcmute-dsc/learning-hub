@@ -287,6 +287,14 @@ function parseExercise(
     return null;
   }
 
+  if (data.capstone && data.type !== 'project') {
+    ctx.issues.push({
+      path: exercisePath,
+      message: 'capstone: true is only allowed on a project exercise',
+    });
+    return null;
+  }
+
   const statementPath = layout.statementFile(exerciseDir);
   const statement = ctx.files.get(statementPath);
   if (statement === undefined) {
@@ -305,6 +313,7 @@ function parseExercise(
     statementMd: statement.trim(),
     spec: spec.data as Record<string, unknown>,
     requiresReview: data.requiresReview ?? data.type === 'project',
+    capstone: data.capstone ?? false,
     prerequisites: data.prerequisites,
     tags: data.tags,
     hints: parseHints(ctx, exerciseDir),
@@ -317,13 +326,15 @@ function parseExercise(
 }
 
 /**
- * Hash of an exercise. Empty hints, a missing solution and missing mentor notes are left
- * out, so exercises written before these existed keep their hash and are not reported as changed.
+ * Hash of an exercise. Empty hints, a missing solution, missing mentor notes and
+ * `capstone: false` are left out, so exercises written before these existed keep their hash
+ * and are not reported as changed.
  */
 function exerciseHash(exercise: Omit<ExerciseNode, 'hash'> & { hash?: string }): string {
-  const { hash: _hash, hints, solutionMd, mentorNotesMd, ...rest } = exercise;
+  const { hash: _hash, hints, solutionMd, mentorNotesMd, capstone, ...rest } = exercise;
   return contentHash({
     ...rest,
+    ...(capstone && { capstone }),
     ...(hints.length > 0 && { hints }),
     ...(solutionMd !== null && { solutionMd }),
     ...(mentorNotesMd !== null && { mentorNotesMd }),

@@ -22,6 +22,7 @@ import {
 } from '../mentorship/mentorship.events';
 import { ReportEvents, type ReportExportedEvent } from '../reports/reports.events';
 import { ReviewEvents, type ReviewCompletedEvent } from '../reviews/reviews.events';
+import { ShowcaseEvents, type ShowcaseEntryRemovedEvent } from '../showcase/showcase.events';
 import {
   UserEvents,
   type DiscordLinkEvent,
@@ -229,6 +230,16 @@ export class AuditListener {
       userId: e.userId,
       trackSlug: e.trackSlug,
       reason: e.reason,
+    });
+  }
+
+  /** An admin took down a member's showcase entry (learning-hub#140); the text is gone with it. */
+  @OnEvent(ShowcaseEvents.EntryRemovedByAdmin)
+  onShowcaseEntryRemoved(e: ShowcaseEntryRemovedEvent) {
+    return this.write('showcase.remove', 'showcase_entry', e.entryId, e.actorId, {
+      ownerId: e.ownerId,
+      ownerLogin: e.ownerLogin,
+      track: e.trackSlug,
     });
   }
 }

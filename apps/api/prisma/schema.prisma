@@ -69,6 +69,7 @@ model User {
   trackMentorships       TrackMentor[]           @relation("TrackMentor")
   assignedTrackMentors   TrackMentor[]           @relation("TrackMentorAssignedBy")
   endedTrackMentors      TrackMentor[]           @relation("TrackMentorEndedBy")
+  showcaseEntries        ShowcaseEntry[]
 
   @@index([githubLogin])
   @@map("users")
@@ -191,6 +192,7 @@ model Track {
   certificates      Certificate[]
   contentReports    ContentReport[]
   trackMentors      TrackMentor[]
+  showcaseEntries   ShowcaseEntry[]
 
   @@index([status, position])
   @@map("tracks")
@@ -266,6 +268,8 @@ model Exercise {
   /// mentor-notes.md (CONTENT-SPECIFICATION §3.10). Only the mentor review page returns it.
   mentorNotesMd    String?  @map("mentor_notes_md")
   requiresReview   Boolean  @default(false) @map("requires_review")
+  /// the track's final project (CONTENT-SPECIFICATION §3.6): at most one per track, only on `project`
+  capstone         Boolean  @default(false)
   position         Int
   status           String   @default("active")
   contentVersionId String   @map("content_version_id") @db.Uuid
@@ -281,6 +285,7 @@ model Exercise {
   requiredBy     ExercisePrerequisite[] @relation("Required")
   submissions    Submission[]
   hintUnlocks    HintUnlock[]
+  showcase       ShowcaseEntry[]
 
   @@unique([moduleId, slug])
   @@index([moduleId, position])
@@ -700,4 +705,30 @@ model NotificationPreference {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("notification_preferences")
+}
+
+/// A member's approved capstone project on /showcase (learning-hub#140, DATABASE.md).
+/// One row per member and capstone; unpublishing deletes it.
+model ShowcaseEntry {
+  id          String   @id @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  exerciseId  String   @map("exercise_id") @db.Uuid
+  trackId     String   @map("track_id") @db.Uuid
+  /// 1–500 characters, written by the member
+  description String
+  /// https only (CHECK): copied from the member's approved submission (PR or repo)
+  repoUrl     String   @map("repo_url")
+  /// https only (CHECK), optional
+  demoUrl     String?  @map("demo_url")
+  publishedAt DateTime @default(now()) @map("published_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user     User     @relation(fields: [userId], references: [id])
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+  track    Track    @relation(fields: [trackId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, exerciseId])
+  @@index([trackId, publishedAt(sort: Desc)])
+  @@index([publishedAt(sort: Desc)])
+  @@map("showcase_entries")
 }

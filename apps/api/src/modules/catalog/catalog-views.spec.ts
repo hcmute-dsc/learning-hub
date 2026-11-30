@@ -248,6 +248,7 @@ describe('toExerciseContext', () => {
       solutionMd: null,
       mentorNotesMd: null,
       requiresReview: false,
+      capstone: false,
       contentVersionId: 'cv1',
       module: moduleRow,
       lesson: { id: 'l1', title: 'Ngày 1', status: 'active' },

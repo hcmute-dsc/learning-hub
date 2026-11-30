@@ -15,6 +15,7 @@ function exercise(over: Partial<ExerciseContext>): ExerciseContext {
     solutionMd: null,
     mentorNotesMd: null,
     requiresReview: false,
+    capstone: false,
     contentVersionId: 'cv1',
     track: { id: 't1', slug: 'git', title: 'Git', starterRepo: 'hcmute-dsc/git-starter' },
     module: { slug: 'basics', title: 'Cơ bản' },

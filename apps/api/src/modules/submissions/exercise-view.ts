@@ -81,6 +81,7 @@ export function toExerciseView(
     difficulty: exercise.difficulty,
     statementMd: exercise.statementMd,
     requiresReview: exercise.requiresReview,
+    capstone: exercise.capstone,
     state: member.state,
     // The contract promises an empty list unless the exercise is locked.
     lockedBy: member.state === 'locked' ? member.lockedBy : [],
