@@ -4,6 +4,9 @@ import type { TrackProgress } from '@hub/shared';
 import { DomainError } from '../../common/errors';
 import { Clock } from '../../infrastructure/clock';
 import { CatalogReader, type TrackOutline } from '../catalog/catalog.reader';
+import { vietnamDay } from '../reports/period';
+import { CohortRepository } from './cohorts/cohort.repository';
+import { assertJoinable } from './cohorts/cohort-rules';
 import { EnrollmentRepository, type EnrollmentRow } from './enrollment.repository';
 import { LearningEvents, type EnrolledEvent, type TrackCompletedEvent } from './learning.events';
 import {
@@ -25,15 +28,22 @@ export class EnrollmentService {
     private readonly progress: ProgressService,
     private readonly clock: Clock,
     private readonly events: EventEmitter2,
+    private readonly cohorts: CohortRepository,
   ) {}
 
-  /** POST /tracks/:slug/enrollments. `created` decides 201 vs 200 (USER-FLOWS §3). */
+  /**
+   * POST /tracks/:slug/enrollments. `created` decides 201 vs 200 (USER-FLOWS §3). A cohort
+   * must be an existing, not ended cohort of the track (learning-hub#134): no free labels.
+   */
   async enroll(
     userId: string,
     slug: string,
     cohort: string | null,
   ): Promise<{ created: boolean; progress: TrackProgress }> {
     const outline = await this.catalog.trackOutline({ slug });
+    if (cohort) {
+      assertJoinable(await this.cohorts.byCode(outline.id, cohort), vietnamDay(this.clock.now()));
+    }
     const { row, created } = await this.enrollIn(userId, outline.id, cohort);
     const statuses = await this.progress.statusesFor(userId, outline);
     return { created, progress: await this.toTrackProgress(userId, row, outline, statuses) };
@@ -94,6 +104,10 @@ export class EnrollmentService {
       if (existing.status === 'dropped') {
         const row = await this.enrollments.reactivate(existing.id, cohort ?? existing.cohort);
         return { row, created: false };
+      }
+      // Joining a cohort later, or moving to another one (invitation link).
+      if (cohort && existing.cohort !== cohort) {
+        return { row: await this.enrollments.setCohort(existing.id, cohort), created: false };
       }
       return { row: existing, created: false };
     }
