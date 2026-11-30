@@ -32,4 +32,4 @@ export function questionTag(q: Pick<QuestionView, 'status' | 'answers'>): {
 
 /** Shown instead of answers on an exercise the viewer has not completed (the API sends no text). */
 export const SPOILER_NOTE =
-  'Câu trả lời ở bài tập có thể chứa lời giải, nên được che cho đến khi bạn làm xong bài này. Mentor và admin vẫn xem được.';
+  'Câu trả lời ở bài tập có thể chứa lời giải, nên được che cho đến khi bạn làm xong bài này. Câu trả lời cho câu hỏi của bạn thì bạn vẫn xem được.';

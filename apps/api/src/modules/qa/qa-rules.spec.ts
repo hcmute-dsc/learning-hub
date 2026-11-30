@@ -22,11 +22,13 @@ describe('qa rules (learning-hub#139)', () => {
   });
 
   it('hides exercise answers until the viewer completed the exercise', () => {
-    const member = { staff: false, completed: false, isAuthor: false };
+    const member = { staff: false, completed: false, isAuthor: false, isAsker: false };
     expect(canSeeAnswerBody({ kind: 'exercise', ...member })).toBe(false);
     expect(canSeeAnswerBody({ kind: 'exercise', ...member, completed: true })).toBe(true);
     expect(canSeeAnswerBody({ kind: 'exercise', ...member, staff: true })).toBe(true);
     expect(canSeeAnswerBody({ kind: 'exercise', ...member, isAuthor: true })).toBe(true);
+    // the stuck asker reads the answers to their own question (the bell sends them there)
+    expect(canSeeAnswerBody({ kind: 'exercise', ...member, isAsker: true })).toBe(true);
     expect(canSeeAnswerBody({ kind: 'lesson', ...member })).toBe(true);
   });
 

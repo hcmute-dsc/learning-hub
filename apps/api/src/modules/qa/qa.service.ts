@@ -99,7 +99,13 @@ export class QaService {
       const isAsker = q.authorId === viewer.id;
       const answers: AnswerView[] = q.answers.map((a) => {
         const isAuthor = a.authorId === viewer.id;
-        const visible = canSeeAnswerBody({ kind: target.kind, staff, completed, isAuthor });
+        const visible = canSeeAnswerBody({
+          kind: target.kind,
+          staff,
+          completed,
+          isAuthor,
+          isAsker,
+        });
         return {
           id: a.id,
           author: toAuthor(a.author),

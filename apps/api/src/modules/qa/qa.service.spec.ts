@@ -113,6 +113,12 @@ describe('QaService (learning-hub#139)', () => {
     );
   });
 
+  it('shows the asker the answers to their own question before completing it', async () => {
+    const { service } = setup({ state: 'attempted' });
+    const thread = await service.list(user('an'), { kind: 'exercise', id: EXERCISE });
+    expect(thread.questions[0].answers[0].body).toContain('Lời giải');
+  });
+
   it('shows answers once completed, and always to staff', async () => {
     const done = await setup({ state: 'completed' }).service.list(user('chau'), {
       kind: 'exercise',

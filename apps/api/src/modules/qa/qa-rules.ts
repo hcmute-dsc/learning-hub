@@ -35,15 +35,18 @@ export function assertUnderDailyLimit(postedLastDay: number, limit = QA_DAILY_LI
 /**
  * Spoilers: answers under an exercise often contain the solution, so a member sees them
  * only once they completed that exercise. Staff always see them, and everyone sees their
- * own answers. Lessons have nothing to spoil.
+ * own answers. The asker sees the answers to their own question: they asked because they
+ * are stuck on this exercise, and the answers were written for them (the bell sends them
+ * there). Lessons have nothing to spoil.
  */
 export function canSeeAnswerBody(v: {
   kind: QaTarget;
   staff: boolean;
   completed: boolean;
   isAuthor: boolean;
+  isAsker: boolean;
 }): boolean {
-  return v.kind === 'lesson' || v.staff || v.completed || v.isAuthor;
+  return v.kind === 'lesson' || v.staff || v.completed || v.isAuthor || v.isAsker;
 }
 
 /** The asker and staff mark a question resolved and an answer helpful. */
