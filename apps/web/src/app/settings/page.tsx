@@ -1,6 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import type { DiscordLink, Me, MyCertificate, NotificationSettings } from '@hub/shared';
+import type {
+  DiscordLink,
+  Me,
+  MyCertificate,
+  NotificationSettings,
+  SpacedReviewSettings,
+} from '@hub/shared';
 import { CertificateVisibility } from '@/components/certificate/CertificateVisibility';
 import { AchievementsToggle } from '@/components/settings/AchievementsToggle';
 import { DiscordLinkPanel } from '@/components/settings/DiscordLinkPanel';
@@ -8,6 +14,7 @@ import { parseDiscordResult } from '@/components/settings/discord-link';
 import { EmailDigestToggle } from '@/components/settings/EmailDigestToggle';
 import { LeaderboardToggle } from '@/components/settings/LeaderboardToggle';
 import { ProfileForm } from '@/components/settings/ProfileForm';
+import { SpacedReviewToggle } from '@/components/settings/SpacedReviewToggle';
 import { ThemePicker } from '@/components/settings/ThemePicker';
 import { api } from '@/lib/api';
 
@@ -20,13 +27,19 @@ export default async function SettingsPage({
   searchParams: Promise<{ discord?: string | string[] }>;
 }) {
   const discordResult = parseDiscordResult((await searchParams).discord);
-  const [{ data: me }, { data: certificates }, { data: notify }, { data: discord }] =
-    await Promise.all([
-      api<{ data: Me }>('/auth/me'),
-      api<{ data: MyCertificate[] }>('/me/certificates'),
-      api<{ data: NotificationSettings }>('/me/notifications/settings'),
-      api<{ data: DiscordLink }>('/me/discord'),
-    ]);
+  const [
+    { data: me },
+    { data: certificates },
+    { data: notify },
+    { data: discord },
+    { data: review },
+  ] = await Promise.all([
+    api<{ data: Me }>('/auth/me'),
+    api<{ data: MyCertificate[] }>('/me/certificates'),
+    api<{ data: NotificationSettings }>('/me/notifications/settings'),
+    api<{ data: DiscordLink }>('/me/discord'),
+    api<{ data: SpacedReviewSettings }>('/me/spaced-review/settings'),
+  ]);
   return (
     <div className="motion-fade-up mx-auto max-w-2xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -89,6 +102,21 @@ export default async function SettingsPage({
         </h2>
         <p className="muted mt-1 text-sm">Một chút động lực nhẹ nhàng, không điểm số.</p>
         <AchievementsToggle show={me.showAchievements} />
+      </section>
+
+      <section
+        id="spaced-review"
+        aria-labelledby="spaced-review-heading"
+        className="surface scroll-mt-20 rounded-2xl p-5 sm:p-6"
+      >
+        <h2 id="spaced-review-heading" className="text-lg font-semibold">
+          Ôn tập 5 phút
+        </h2>
+        <p className="muted mt-1 text-sm">
+          Thẻ ôn thuật ngữ và câu quiz của bài bạn đã học, lặp lại sau 1, 3, 7, 21 ngày. Không tính
+          vào bảng xếp hạng.
+        </p>
+        <SpacedReviewToggle enabled={review.enabled} />
       </section>
 
       <section aria-labelledby="leaderboard-heading" className="surface rounded-2xl p-5 sm:p-6">
