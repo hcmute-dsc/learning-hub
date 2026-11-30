@@ -69,6 +69,7 @@ model User {
   trackMentorships       TrackMentor[]           @relation("TrackMentor")
   assignedTrackMentors   TrackMentor[]           @relation("TrackMentorAssignedBy")
   endedTrackMentors      TrackMentor[]           @relation("TrackMentorEndedBy")
+  createdCohorts         Cohort[]
 
   @@index([githubLogin])
   @@map("users")
@@ -191,6 +192,7 @@ model Track {
   certificates      Certificate[]
   contentReports    ContentReport[]
   trackMentors      TrackMentor[]
+  cohorts           Cohort[]
 
   @@index([status, position])
   @@map("tracks")
@@ -212,8 +214,9 @@ model Module {
 
   track          Track          @relation(fields: [trackId], references: [id], onDelete: Restrict)
   contentVersion ContentVersion @relation(fields: [contentVersionId], references: [id])
-  lessons        Lesson[]
-  exercises      Exercise[]
+  lessons          Lesson[]
+  exercises        Exercise[]
+  cohortMilestones CohortMilestone[]
 
   @@unique([trackId, slug])
   @@index([trackId, position])
@@ -306,6 +309,7 @@ model Enrollment {
   trackId     String    @map("track_id") @db.Uuid
   /// active | completed | dropped
   status      String    @default("active")
+  /// `cohorts.code` of the đợt học the member joined (learning-hub#134); null = self-paced
   cohort      String?
   enrolledAt  DateTime  @default(now()) @map("enrolled_at") @db.Timestamptz
   completedAt DateTime? @map("completed_at") @db.Timestamptz
@@ -559,6 +563,45 @@ model TrackMentor {
 
   @@index([mentorId])
   @@map("track_mentors")
+}
+
+/// Đợt học (learning-hub#134, DATABASE §3.10b): one track, dates and weekly milestones.
+/// `code` is what `enrollments.cohort` stores and what the invitation link carries.
+model Cohort {
+  id        String   @id @db.Uuid
+  trackId   String   @map("track_id") @db.Uuid
+  /// lower-case slug, max 40 (CHECK in SQL migration)
+  code      String   @unique
+  title     String
+  /// Vietnam dates; CHECK ends_on >= starts_on
+  startsOn  DateTime @map("starts_on") @db.Date
+  endsOn    DateTime @map("ends_on") @db.Date
+  createdBy String?  @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  track      Track             @relation(fields: [trackId], references: [id])
+  creator    User?             @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  milestones CohortMilestone[]
+
+  @@index([trackId])
+  @@map("cohorts")
+}
+
+/// One weekly milestone of a cohort: finish this chapter (module) by `dueOn`.
+model CohortMilestone {
+  id       String   @id @db.Uuid
+  cohortId String   @map("cohort_id") @db.Uuid
+  position Int
+  title    String
+  moduleId String   @map("module_id") @db.Uuid
+  dueOn    DateTime @map("due_on") @db.Date
+
+  cohort Cohort @relation(fields: [cohortId], references: [id], onDelete: Cascade)
+  module Module @relation(fields: [moduleId], references: [id], onDelete: Restrict)
+
+  @@unique([cohortId, position])
+  @@map("cohort_milestones")
 }
 
 /// "Báo lỗi nội dung" (learning-hub#121): a member reports a mistake in a lesson, an exercise

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { Achievements, Me, TrackProgress } from '@hub/shared';
 import { AchievementsCard } from '@/components/achievements/AchievementsCard';
+import { CohortChipLink } from '@/components/cohort/CohortChipLink';
 import { MyTracks } from '@/components/dashboard/MyTracks';
 import { StartCards, type StartCard } from '@/components/dashboard/StartCards';
 import { WelcomeHeader } from '@/components/dashboard/WelcomeHeader';
@@ -9,6 +10,7 @@ import { itemHref } from '@/components/learn/links';
 import { trackDocHref } from '@/components/track/track-docs';
 import { api } from '@/lib/api';
 import { CLUB_LINKS } from '@/lib/club';
+import { loadMyCohortChips } from '@/lib/cohort';
 
 export const metadata: Metadata = { title: 'Bảng điều khiển' };
 
@@ -16,16 +18,26 @@ const MENTORING_URL = 'https://mentoring.hcmute-dsc.io.vn';
 
 /** Member home, laid out like Exercism's dashboard: start cards left, my tracks right. */
 export default async function DashboardPage() {
-  const [{ data: me }, { data: enrollments }, { data: achievements }] = await Promise.all([
+  const [{ data: me }, { data: enrollments }, { data: achievements }, cohorts] = await Promise.all([
     api<{ data: Me }>('/auth/me'),
     api<{ data: TrackProgress[] }>('/me/enrollments'),
     // null when the member hid badges and streak in /settings (F12)
     api<{ data: Achievements | null }>('/me/achievements'),
+    loadMyCohortChips(),
   ]);
 
   return (
     <div className="space-y-8">
       <WelcomeHeader name={me.displayName} message={encouragement(enrollments)} />
+      {cohorts.length > 0 && (
+        <ul aria-label="Đợt học của bạn" className="flex flex-wrap gap-2">
+          {cohorts.map((chip) => (
+            <li key={chip.code} className="max-w-full">
+              <CohortChipLink chip={chip} />
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <StartCards cards={startCards(enrollments)} />
         <div className="space-y-8">
