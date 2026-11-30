@@ -7,6 +7,7 @@ import { DigestService } from '../digest/digest.service';
 import {
   contentReportClosedNotice,
   mentorAssignmentNotices,
+  peerReviewNotice,
   reviewCompletedNotice,
   reviewMessageNotice,
   reviewRequestedNotice,
@@ -21,6 +22,7 @@ import {
   OutboxTypes,
   type ContentReportClosedPayload,
   type MentorAssignmentPayload,
+  type PeerReviewPayload,
   type EmailDigestPayload,
   type ReviewCompletedPayload,
   type ReviewRequestedPayload,
@@ -130,6 +132,17 @@ export class NotificationDispatcher {
         )) {
           await this.inbox.deliver(eventId, [userId], notice);
         }
+        return;
+      }
+      case OutboxTypes.PeerReview: {
+        const p = payload as PeerReviewPayload;
+        const exercise = await this.catalog.exercise(p.exerciseId);
+        const notice = peerReviewNotice({
+          exerciseId: p.exerciseId,
+          submissionId: p.submissionId,
+          exerciseTitle: exercise.title,
+        });
+        await this.inbox.deliver(eventId, [p.memberId], notice);
         return;
       }
       case OutboxTypes.EmailDigest:

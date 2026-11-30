@@ -46,6 +46,29 @@ function setup() {
 }
 
 describe('NotificationDispatcher', () => {
+  it('tells only the author about peer advice, without naming who gave it (#142)', async () => {
+    const { dispatcher, delivered } = setup();
+    await dispatcher.dispatch(8n, OutboxTypes.PeerReview, {
+      submissionId: 's1',
+      exerciseId: 'e1',
+      memberId: 'binh',
+    });
+    expect(delivered).toEqual([
+      {
+        eventId: 8n,
+        userIds: ['binh'],
+        notice: {
+          type: 'peer_review',
+          payload: {
+            title: 'Một bạn cùng học góp ý bài "Todo API"',
+            body: expect.any(String),
+            link: '/exercises/e1#peer-s1',
+          },
+        },
+      },
+    ]);
+  });
+
   it('tells only the reporter that their content report closed (#121)', async () => {
     const { dispatcher, delivered } = setup();
     await dispatcher.dispatch(5n, OutboxTypes.ContentReportClosed, {

@@ -20,6 +20,8 @@ export const OutboxTypes = {
   ContentReportClosed: 'inbox.content_report_closed',
   /** payload: MentorAssignmentPayload → bell rows for the mentee and both mentors (#131) */
   MentorAssignment: 'inbox.mentor_assignment',
+  /** payload: PeerReviewPayload → one bell row for the submission's author (#142) */
+  PeerReview: 'inbox.peer_review',
   /** payload: EmailDigestPayload → one email */
   EmailDigest: 'email.digest',
   /** payload: WeeklyPost (weekly-post.ts) → one embed on the club channel (learning-hub#76) */
@@ -75,6 +77,13 @@ export interface MentorAssignmentPayload {
   mentor: { id: string; login: string; name: string } | null;
   /** null when the mentee had no mentor before */
   previousMentor: { id: string; login: string; name: string } | null;
+}
+
+/** Someone gave advice on a member's submission (#142). Ids only: the bell stays anonymous. */
+export interface PeerReviewPayload {
+  submissionId: string;
+  exerciseId: string;
+  memberId: string;
 }
 
 export interface TrackPublishedPayload {

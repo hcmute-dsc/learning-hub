@@ -152,6 +152,25 @@ export function contentReportClosedNotice(info: {
   };
 }
 
+/**
+ * To the member whose submission got peer advice (#142). Anonymous like the advice
+ * itself, and no text from it: the bell and the digest email are not the place.
+ */
+export function peerReviewNotice(info: {
+  exerciseId: string;
+  submissionId: string;
+  exerciseTitle: string;
+}): InboxNotice {
+  return {
+    type: 'peer_review',
+    payload: {
+      title: `Một bạn cùng học góp ý bài "${oneLine(info.exerciseTitle)}"`,
+      body: 'Góp ý chỉ để tham khảo, không thay kết quả review của mentor.',
+      link: `/exercises/${info.exerciseId}#peer-${info.submissionId}`,
+    },
+  };
+}
+
 /** One bell text and who receives it. */
 export interface AddressedNotice {
   userId: string;

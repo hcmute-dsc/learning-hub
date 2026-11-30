@@ -69,6 +69,7 @@ model User {
   trackMentorships       TrackMentor[]           @relation("TrackMentor")
   assignedTrackMentors   TrackMentor[]           @relation("TrackMentorAssignedBy")
   endedTrackMentors      TrackMentor[]           @relation("TrackMentorEndedBy")
+  peerReviewsGiven       PeerReview[]            @relation("PeerReviewsGiven")
 
   @@index([githubLogin])
   @@map("users")
@@ -404,6 +405,7 @@ model Submission {
   contentVersion ContentVersion @relation(fields: [contentVersionId], references: [id])
   testRuns       TestRun[]
   reviews        Review[]
+  peerReviews    PeerReview[]
 
   @@unique([userId, exerciseId, attempt])
   @@index([userId, submittedAt(sort: Desc)])
@@ -516,6 +518,27 @@ model ReviewThanks {
 
   @@index([mentorId, isPublic, createdAt(sort: Desc)])
   @@map("review_thanks")
+}
+
+/// Advice from a member who completed the project on another member's submission while
+/// it awaits review (learning-hub#142). Never changes the submission. Anonymous to the
+/// author; mentors and admins see who wrote it.
+model PeerReview {
+  id           String   @id @db.Uuid
+  submissionId String   @map("submission_id") @db.Uuid
+  reviewerId   String   @map("reviewer_id") @db.Uuid
+  /// [{ criterion, note }] one per rubric line (CHECK: JSON array, SQL migration)
+  notes        Json
+  /// overall comment, 1–2000 characters (CHECK in SQL migration)
+  summary      String
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  reviewer   User       @relation("PeerReviewsGiven", fields: [reviewerId], references: [id])
+
+  @@unique([submissionId, reviewerId])
+  @@index([reviewerId, createdAt(sort: Desc)])
+  @@map("peer_reviews")
 }
 
 model MentorAssignment {
@@ -672,7 +695,7 @@ model LeaderboardWeekPost {
 model Notification {
   id            String    @id @db.Uuid
   userId        String    @map("user_id") @db.Uuid
-  /// review_completed | review_requested | track_published | review_message | review_thanks | content_report | mentor_assignment (CHECK in SQL migration)
+  /// review_completed | review_requested | track_published | review_message | review_thanks | content_report | mentor_assignment | study_reminder | qa_reply | peer_review (CHECK in SQL migration)
   type          String
   /// { title, body?, link } — text is built when the row is written, so the bell needs no joins
   payload       Json

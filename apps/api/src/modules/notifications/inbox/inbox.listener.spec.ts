@@ -12,6 +12,23 @@ function setup() {
 }
 
 describe('InboxListener', () => {
+  it('queues peer advice for the author with ids only, never the reviewer (#142)', async () => {
+    const { listener, queued } = setup();
+    await listener.onPeerReviewGiven({
+      peerReviewId: 'p1',
+      submissionId: 's1',
+      exerciseId: 'e1',
+      memberId: 'binh',
+      reviewerId: 'an',
+    });
+    expect(queued()).toEqual([
+      {
+        type: OutboxTypes.PeerReview,
+        payload: { submissionId: 's1', exerciseId: 'e1', memberId: 'binh' },
+      },
+    ]);
+  });
+
   it('queues a review result with ids only', async () => {
     const { listener, queued } = setup();
     await listener.onReviewCompleted({
