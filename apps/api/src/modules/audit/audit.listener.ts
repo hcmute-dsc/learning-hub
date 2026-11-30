@@ -12,6 +12,10 @@ import {
   type ContentReportStatusChangedEvent,
 } from '../content-reports/content-reports.events';
 import {
+  ClubDigestEvents,
+  type ClubDigestEvent,
+} from '../notifications/weekly-digest/club-digest.events';
+import {
   LeaderboardPostEvents,
   type LeaderboardPostEvent,
 } from '../notifications/weekly-leaderboard/weekly-leaderboard.events';
@@ -125,6 +129,23 @@ export class AuditListener {
   onLeaderboardUpdated(e: LeaderboardPostEvent) {
     return this.write('leaderboard.update', 'leaderboard_week', e.weekId, e.actorId, {
       members: e.members,
+    });
+  }
+
+  /** An admin posted or edited the weekly club digest (learning-hub#137): counts only. */
+  @OnEvent(ClubDigestEvents.Posted)
+  onClubDigestPosted(e: ClubDigestEvent) {
+    return this.write('club_digest.post', 'club_digest_week', e.weekId, e.actorId, {
+      members: e.members,
+      hidden: e.hidden,
+    });
+  }
+
+  @OnEvent(ClubDigestEvents.Updated)
+  onClubDigestUpdated(e: ClubDigestEvent) {
+    return this.write('club_digest.update', 'club_digest_week', e.weekId, e.actorId, {
+      members: e.members,
+      hidden: e.hidden,
     });
   }
 

@@ -80,6 +80,12 @@ describe('describeAudit', () => {
     expect(describeAudit({ action: 'user.discord_unlink', metadata: {} })).toBe('Discord: —');
   });
 
+  it('describes the weekly club digest actions (learning-hub#137)', () => {
+    expect(describeAudit({ action: 'club_digest.post', metadata: { members: 4, hidden: 1 } })).toBe(
+      '4 thành viên được nêu tên, ẩn 1',
+    );
+  });
+
   it('describes the weekly leaderboard post actions (learning-hub#83)', () => {
     expect(describeAudit({ action: 'leaderboard.update', metadata: { members: 3 } })).toBe(
       '3 thành viên trong bài',

@@ -666,6 +666,23 @@ model LeaderboardWeekPost {
   @@map("leaderboard_week_posts")
 }
 
+/// The weekly club digest on Discord, one row per ISO week (learning-hub#137). An admin
+/// posts it after a preview; the note and hidden members are kept for "Cập nhật".
+model ClubDigestPost {
+  /// ISO week, e.g. "2026-W47"
+  weekId           String   @id @map("week_id")
+  /// NULL only while the posting request is sending it (the row is the lock)
+  discordMessageId String?  @map("discord_message_id")
+  /// admin's opening line, at most 500 characters (CHECK in SQL migration)
+  note             String   @default("")
+  /// finishers the admin left out of the post
+  hiddenUserIds    String[] @default([]) @map("hidden_user_ids") @db.Uuid
+  postedAt         DateTime @default(now()) @map("posted_at") @db.Timestamptz
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("club_digest_posts")
+}
+
 // ---------------------------------------------------------------- notifications (P2, F13)
 
 /// One row per recipient for the in-app bell. Written by the outbox worker, never by a request.

@@ -4,6 +4,8 @@ import { NotificationChannelsModule } from '../../integrations/notification-chan
 import { CatalogModule } from '../catalog/catalog.module';
 import { LeaderboardModule } from '../leaderboard/leaderboard.module';
 import { UsersModule } from '../users/users.module';
+import { ClubDigestController } from './weekly-digest/club-digest.controller';
+import { ClubDigestService } from './weekly-digest/club-digest.service';
 import { DigestService } from './digest/digest.service';
 import { ErrorAlerts } from './error-alerts.service';
 import { InboxController, UnsubscribeController } from './inbox/inbox.controller';
@@ -26,10 +28,17 @@ import { WeeklyLeaderboardService } from './weekly-leaderboard/weekly-leaderboar
  * Weekly leaderboard post (learning-hub#76): the worker's housekeeping asks
  * WeeklyLeaderboardService, which reads LeaderboardService and queues one outbox row per
  * week (`leaderboard-week:<YYYY-Www>`); the dispatcher posts it through CLUB_POSTER.
+ * Weekly club digest (learning-hub#137): ClubDigestService reads ClubWeekReader and posts
+ * through CLUB_POSTER only when an admin approves it.
  */
 @Module({
   imports: [NotificationChannelsModule, CatalogModule, UsersModule, LeaderboardModule],
-  controllers: [InboxController, UnsubscribeController, LeaderboardPostController],
+  controllers: [
+    InboxController,
+    UnsubscribeController,
+    LeaderboardPostController,
+    ClubDigestController,
+  ],
   providers: [
     NotificationsListener,
     ErrorAlerts,
@@ -40,6 +49,7 @@ import { WeeklyLeaderboardService } from './weekly-leaderboard/weekly-leaderboar
     NotificationDispatcher,
     OutboxWorker,
     WeeklyLeaderboardService,
+    ClubDigestService,
   ],
   exports: [ERROR_REPORTER],
 })

@@ -24,6 +24,8 @@ const ACTION_LABEL: Record<string, string> = {
   'user.discord_unlink': 'Huỷ kết nối Discord',
   'leaderboard.post': 'Đăng bảng xếp hạng tuần',
   'leaderboard.update': 'Cập nhật bảng xếp hạng tuần',
+  'club_digest.post': 'Đăng bản tin tuần',
+  'club_digest.update': 'Cập nhật bản tin tuần',
   'role.set': 'Đổi vai trò',
   'approved_emails.update': 'Cập nhật danh sách email',
   'content.sync': 'Đồng bộ nội dung',
@@ -92,6 +94,9 @@ export function describeAudit(row: Pick<AuditLogRow, 'action' | 'metadata'>): st
     case 'leaderboard.post':
     case 'leaderboard.update':
       return `${num(m.members)} thành viên trong bài`;
+    case 'club_digest.post':
+    case 'club_digest.update':
+      return `${num(m.members)} thành viên được nêu tên, ẩn ${num(m.hidden)}`;
     case 'approved_emails.update':
       return `${str(m.mode) === 'replace' ? 'Thay toàn bộ' : 'Thêm'}: ${num(m.submitted)} email gửi lên, tổng ${num(m.total)}, kích hoạt ${num(m.activated)} tài khoản`;
     case 'content.sync': {
