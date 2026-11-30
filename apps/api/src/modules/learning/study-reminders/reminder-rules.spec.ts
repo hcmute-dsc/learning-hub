@@ -1,6 +1,13 @@
 import type { OutlineItem } from '../../catalog/catalog.reader';
 import type { ItemStatuses } from '../progress';
-import { leftInChapter, pickReminderTrack, runDay, type EnrollmentFacts } from './reminder-rules';
+import {
+  leftInChapter,
+  pickReminderTrack,
+  reminderItem,
+  reminderTracks,
+  runDay,
+  type EnrollmentFacts,
+} from './reminder-rules';
 
 const now = new Date('2026-12-10T12:00:00Z'); // 19:00 in Vietnam
 const daysAgo = (n: number) => new Date(now.getTime() - n * 24 * 60 * 60 * 1000);
@@ -47,6 +54,20 @@ describe('pickReminderTrack', () => {
     expect(pickReminderTrack(now, daysAgo(20), [later])).toBe('git');
   });
 
+  it('counts the 7 days in Vietnam days, whatever minute the run starts', () => {
+    // Sent at 19:05 last week; today's run starts at 19:00: still a week later.
+    const sent = new Date(daysAgo(7).getTime() + 5 * 60_000);
+    const e = enrollment({ remindersSentAt: [sent] });
+    expect(pickReminderTrack(now, daysAgo(20), [e])).toBe('git');
+  });
+
+  it('lists every allowed track, the one worked on last first', () => {
+    const sql = enrollment({ trackId: 'sql', lastActivityAt: daysAgo(10) });
+    const git = enrollment({ trackId: 'git', lastActivityAt: daysAgo(6) });
+    expect(reminderTracks(now, daysAgo(6), [sql, git])).toEqual(['git', 'sql']);
+    expect(reminderTracks(now, daysAgo(1), [sql, git])).toEqual([]);
+  });
+
   it('stops after 3 reminders in a row without the member coming back', () => {
     const three = [daysAgo(8), daysAgo(15), daysAgo(22)];
     expect(pickReminderTrack(now, daysAgo(30), [enrollment({ remindersSentAt: three })])).toBe(
@@ -68,6 +89,57 @@ describe('pickReminderTrack', () => {
 
   it('returns null with no active enrollment', () => {
     expect(pickReminderTrack(now, daysAgo(10), [])).toBeNull();
+  });
+});
+
+describe('reminderItem', () => {
+  const items: OutlineItem[] = [
+    { kind: 'lesson', id: 'l1', title: 'L1', moduleSlug: 'm1' },
+    { kind: 'exercise', id: 'e1', title: 'E1', moduleSlug: 'm1' },
+    { kind: 'lesson', id: 'l2', title: 'L2', moduleSlug: 'm2' },
+    { kind: 'exercise', id: 'e2', title: 'E2', moduleSlug: 'm2' },
+  ];
+  const lessonsDone = new Map([
+    ['l1', 'completed' as const],
+    ['l2', 'completed' as const],
+  ]);
+
+  it('skips an exercise waiting for review and links what the member can do', () => {
+    const statuses: ItemStatuses = {
+      lessons: new Map([['l1', 'completed' as const]]),
+      exercises: new Map([['e1', 'in_review' as const]]),
+    };
+    expect(reminderItem(items, statuses)).toEqual({ kind: 'lesson', id: 'l2', title: 'L2' });
+  });
+
+  it('is null when only exercises waiting for review are left', () => {
+    const statuses: ItemStatuses = {
+      lessons: lessonsDone,
+      exercises: new Map([
+        ['e1', 'in_review' as const],
+        ['e2', 'testing' as const],
+      ]),
+    };
+    expect(reminderItem(items, statuses)).toBeNull();
+  });
+
+  it('is null when the rest is locked behind an exercise in review', () => {
+    const statuses: ItemStatuses = {
+      lessons: lessonsDone,
+      exercises: new Map([
+        ['e1', 'in_review' as const],
+        ['e2', 'locked' as const],
+      ]),
+    };
+    expect(reminderItem(items, statuses)).toBeNull();
+  });
+
+  it('links an exercise the member must fix', () => {
+    const statuses: ItemStatuses = {
+      lessons: lessonsDone,
+      exercises: new Map([['e1', 'needs_changes' as const]]),
+    };
+    expect(reminderItem(items, statuses)).toEqual({ kind: 'exercise', id: 'e1', title: 'E1' });
   });
 });
 

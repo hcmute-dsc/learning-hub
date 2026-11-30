@@ -34,6 +34,8 @@ const idle: MemberFacts = {
 function setup(opts: {
   members: MemberFacts[];
   statuses?: ItemStatuses;
+  /** statuses per track id, for members with several tracks */
+  statusesByTrack?: Record<string, ItemStatuses>;
   claim?: boolean;
   outlineFails?: boolean;
 }) {
@@ -46,13 +48,14 @@ function setup(opts: {
   const service = new StudyRemindersService(
     repo as unknown as StudyReminderRepository,
     {
-      trackOutline: async () => {
+      trackOutline: async ({ id }: { id: string }) => {
         if (opts.outlineFails) throw DomainError.notFound('Track');
-        return outline;
+        return { ...outline, id };
       },
     } as unknown as CatalogReader,
     {
-      statusesFor: async () =>
+      statusesFor: async (_userId: string, o: TrackOutline) =>
+        opts.statusesByTrack?.[o.id] ??
         opts.statuses ?? {
           lessons: new Map([['l-1', 'completed' as const]]),
           exercises: new Map(),
@@ -102,6 +105,36 @@ describe('StudyRemindersService.run', () => {
     const { service, repo } = setup({ members: [idle], statuses: done });
     expect(await service.run('2026-12-10')).toBe(0);
     expect(repo.claim).not.toHaveBeenCalled();
+  });
+
+  it('does not nag about work waiting for review, and tries the next track', async () => {
+    const waiting: ItemStatuses = {
+      lessons: new Map([
+        ['l-1', 'completed' as const],
+        ['l-2', 'completed' as const],
+      ]),
+      exercises: new Map([['e-1', 'in_review' as const]]),
+    };
+    const twoTracks: MemberFacts = {
+      ...idle,
+      enrollments: [
+        idle.enrollments[0]!,
+        {
+          trackId: 't-sql',
+          enrolledAt: daysAgo(20),
+          lastActivityAt: daysAgo(9),
+          remindersSentAt: [],
+        },
+      ],
+    };
+    const { service, repo, emit } = setup({
+      members: [twoTracks],
+      statusesByTrack: { 't-git': waiting },
+    });
+    expect(await service.run('2026-12-10')).toBe(1);
+    expect(repo.claim).toHaveBeenCalledTimes(1);
+    expect(repo.claim).toHaveBeenCalledWith('an', 't-sql', '2026-12-10', now);
+    expect(emit).toHaveBeenCalledTimes(1);
   });
 
   it('keeps going for other members when one track is gone', async () => {
