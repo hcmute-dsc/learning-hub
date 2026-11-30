@@ -16,7 +16,9 @@ export const SHOWCASE_URL_MAX = 500;
  * `user:password@`, and a host with a dot. Used by the form and again by the API.
  */
 export function isSafeHttpsUrl(value: string): boolean {
-  if (value.length > SHOWCASE_URL_MAX) return false;
+  // The URL parser also accepts `HTTPS://x`, `https:x.com` and `https:\\x.com`; the
+  // `showcase_entries` CHECK (LIKE 'https://%') does not, so those would be a 500, not a 400.
+  if (value.length > SHOWCASE_URL_MAX || !value.startsWith('https://')) return false;
   let url: URL;
   try {
     url = new URL(value);

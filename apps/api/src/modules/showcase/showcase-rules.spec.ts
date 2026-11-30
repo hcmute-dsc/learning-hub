@@ -28,6 +28,12 @@ describe('isSafeHttpsUrl', () => {
     }
   });
 
+  it('refuses forms the URL parser fixes up but the database CHECK would reject', () => {
+    for (const odd of ['HTTPS://example.com', 'https:example.com', 'https:\\\\example.com']) {
+      expect(isSafeHttpsUrl(odd)).toBe(false);
+    }
+  });
+
   it('refuses links longer than 500 characters', () => {
     expect(isSafeHttpsUrl(`https://example.com/${'a'.repeat(500)}`)).toBe(false);
   });
