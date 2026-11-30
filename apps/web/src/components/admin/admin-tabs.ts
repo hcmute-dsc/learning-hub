@@ -16,6 +16,7 @@ export const ADMIN_TABS: AdminTab[] = [
   { href: '/admin', label: 'Tổng quan', roles: [], exact: true },
   { href: '/admin/members', label: 'Thành viên', roles: ['mentor'] },
   { href: '/admin/mentors', label: 'Mentor', roles: [] },
+  { href: '/admin/cohorts', label: 'Đợt học', roles: [] },
   { href: '/admin/content', label: 'Nội dung', roles: ['content_maintainer'] },
   { href: '/admin/content-reports', label: 'Báo lỗi', roles: ['mentor'] },
   { href: '/admin/certificates', label: 'Chứng nhận', roles: [] },

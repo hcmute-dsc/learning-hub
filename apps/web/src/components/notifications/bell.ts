@@ -39,5 +39,6 @@ export const TYPE_ICON: Record<NotificationItem['type'], string> = {
   review_thanks: '💛',
   content_report: '🛠️',
   mentor_assignment: '🤝',
+  study_reminder: '📚',
   qa_reply: '🙋',
 };

@@ -43,13 +43,24 @@ export class LessonProgressRepository {
     return rows.map((r) => ({ userId: r.userId, at: r._max.updatedAt }));
   }
 
-  /** completed_at records when the lesson was completed; it is cleared if the member reopens it. */
+  /**
+   * completed_at records when the lesson was completed; it is cleared if the member reopens it.
+   * Saving "completed" again (a stale second tab, a retry) keeps the first time, so the
+   * weekly goal and the streak never move a done lesson into another week (learning-hub#135).
+   */
   async save(
     userId: string,
     lessonId: string,
     status: 'in_progress' | 'completed',
     now: Date,
   ): Promise<void> {
+    if (status === 'completed') {
+      const current = await this.prisma.lessonProgress.findUnique({
+        where: { userId_lessonId: { userId, lessonId } },
+        select: { status: true },
+      });
+      if (current?.status === 'completed') return;
+    }
     const completedAt = status === 'completed' ? now : null;
     await this.prisma.lessonProgress.upsert({
       where: { userId_lessonId: { userId, lessonId } },

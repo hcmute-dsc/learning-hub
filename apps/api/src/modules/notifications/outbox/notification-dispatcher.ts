@@ -12,6 +12,7 @@ import {
   reviewMessageNotice,
   reviewRequestedNotice,
   reviewThanksNotice,
+  studyReminderNotice,
   trackPublishedNotice,
 } from '../inbox/inbox-messages';
 import { InboxService } from '../inbox/inbox.service';
@@ -27,6 +28,7 @@ import {
   type ReviewCompletedPayload,
   type ReviewRequestedPayload,
   type ReviewThreadPayload,
+  type StudyReminderPayload,
   type TrackPublishedPayload,
 } from './outbox';
 
@@ -132,6 +134,11 @@ export class NotificationDispatcher {
         )) {
           await this.inbox.deliver(eventId, [userId], notice);
         }
+        return;
+      }
+      case OutboxTypes.StudyReminder: {
+        const p = payload as StudyReminderPayload;
+        await this.inbox.deliver(eventId, [p.userId], studyReminderNotice(p));
         return;
       }
       case OutboxTypes.QaReply: {

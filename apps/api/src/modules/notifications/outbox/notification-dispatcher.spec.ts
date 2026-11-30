@@ -80,6 +80,21 @@ describe('NotificationDispatcher', () => {
     ]);
   });
 
+  it('rings only the reminded member (#136)', async () => {
+    const { dispatcher, delivered } = setup();
+    await dispatcher.dispatch(9n, OutboxTypes.StudyReminder, {
+      userId: 'an',
+      trackSlug: 'git',
+      trackTitle: 'Git',
+      next: { kind: 'lesson', id: 'l-1', title: 'Commit' },
+      leftInChapter: 2,
+      mentor: null,
+    });
+    expect(delivered.map((d) => [d.eventId, d.userIds, d.notice.type])).toEqual([
+      [9n, ['an'], 'study_reminder'],
+    ]);
+  });
+
   it('rings only the asker for a new answer, linking to the question (#139)', async () => {
     const { dispatcher, delivered } = setup();
     await dispatcher.dispatch(8n, OutboxTypes.QaReply, {

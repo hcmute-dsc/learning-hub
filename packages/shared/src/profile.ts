@@ -31,7 +31,8 @@ export type ProfileUpdateInput = z.input<typeof profileUpdateSchema>;
 
 /**
  * PUT /api/v1/me/settings → { data: Me }. Send only what changed; at least one field.
- * showAchievements: false hides badges and the streak on the dashboard and the profile (F12).
+ * showAchievements: false hides badges and the streak on the dashboard and the profile (F12),
+ * and the weekly goal (learning-hub#135).
  * leaderboardOptIn: true shows the member on the term leaderboard (E14); false removes them at once.
  */
 export const settingsUpdateSchema = z
@@ -39,6 +40,8 @@ export const settingsUpdateSchema = z
     theme: z.enum(THEMES).optional(),
     showAchievements: z.boolean().optional(),
     leaderboardOptIn: z.boolean().optional(),
+    /** false stops study reminders (learning-hub#136) */
+    studyReminders: z.boolean().optional(),
   })
   .strict()
   .refine((input) => Object.values(input).some((v) => v !== undefined), {

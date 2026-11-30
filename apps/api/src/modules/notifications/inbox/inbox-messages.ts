@@ -10,6 +10,8 @@ export interface InboxPayload {
   body: string | null;
   /** a path inside the web app */
   link: string;
+  /** a second, smaller link under the text, e.g. the mentor's profile (#136) */
+  extra?: { label: string; link: string } | null;
 }
 
 export interface InboxNotice {
@@ -231,16 +233,49 @@ export function mentorAssignmentNotices(p: {
   return out.filter((n) => n.userId !== p.actorId);
 }
 
+/**
+ * To a member with an unfinished track and no learning for 5 days (#136, reminder-rules.ts).
+ * Links to the next item; the mentor, when there is one, gets a second link to their profile.
+ */
+export function studyReminderNotice(p: {
+  trackTitle: string;
+  next: { kind: 'lesson' | 'exercise'; id: string; title: string };
+  leftInChapter: number;
+  mentor: { login: string; name: string } | null;
+}): InboxNotice {
+  const left = p.leftInChapter > 0 ? `, còn ${p.leftInChapter} bài là xong chương` : '';
+  const help = p.mentor ? ` Mentor ${oneLine(p.mentor.name)} có thể giúp bạn.` : '';
+  const page = p.next.kind === 'lesson' ? 'lessons' : 'exercises';
+  const payload: InboxPayload = {
+    title: `Bạn đang ở bài "${oneLine(p.next.title)}" của ${oneLine(p.trackTitle)}${left}`,
+    body: `Mấy hôm nay bạn chưa học. 15 phút hôm nay là đủ để quay lại nhịp.${help}`,
+    link: `/${page}/${encodeURIComponent(p.next.id)}`,
+  };
+  if (p.mentor) {
+    payload.extra = {
+      label: `Hồ sơ mentor ${oneLine(p.mentor.name)}`,
+      link: `/u/${encodeURIComponent(p.mentor.login)}`,
+    };
+  }
+  return { type: 'study_reminder', payload };
+}
+
+/** Only single-slash paths: "//host" is protocol-relative and would leave the site. */
+function isInternalPath(value: unknown): value is string {
+  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//');
+}
+
 /** Read a stored payload back; tolerant of rows written by an older version. */
 export function readPayload(value: unknown): InboxPayload {
   const v = (value ?? {}) as Partial<Record<keyof InboxPayload, unknown>>;
-  return {
+  const payload: InboxPayload = {
     title: typeof v.title === 'string' ? v.title : 'Thông báo',
     body: typeof v.body === 'string' ? v.body : null,
-    // "//host" is protocol-relative: it would leave the site, so only single-slash paths pass.
-    link:
-      typeof v.link === 'string' && v.link.startsWith('/') && !v.link.startsWith('//')
-        ? v.link
-        : '/dashboard',
+    link: isInternalPath(v.link) ? v.link : '/dashboard',
   };
+  const extra = (v.extra ?? null) as { label?: unknown; link?: unknown } | null;
+  if (extra && typeof extra.label === 'string' && isInternalPath(extra.link)) {
+    payload.extra = { label: extra.label, link: extra.link };
+  }
+  return payload;
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import type { LeaderboardPostStatus, Me } from '@hub/shared';
+import type { ClubDigestStatus, LeaderboardPostStatus, Me } from '@hub/shared';
+import { ClubDigestPanel } from '@/components/admin/ClubDigestPanel';
 import { LeaderboardPostActions } from '@/components/admin/LeaderboardPostActions';
 import { POST_STATE_LABEL } from '@/components/admin/leaderboard-post';
 import { api } from '@/lib/api';
@@ -11,11 +12,15 @@ export const metadata: Metadata = { title: 'Bảng xếp hạng tuần' };
 /**
  * Admin "Bảng xếp hạng" (learning-hub#83): last week's post on the club Discord channel.
  * The job posts it on Monday at 09:00; here an admin can post it earlier or edit it.
+ * Below it, the weekly club digest (learning-hub#137), posted only by an admin.
  */
 export default async function AdminLeaderboardPage() {
   const { data: me } = await api<{ data: Me }>('/auth/me');
   if (!me.roles.includes('admin')) notFound();
-  const { data: status } = await api<{ data: LeaderboardPostStatus }>('/admin/leaderboard-post');
+  const [{ data: status }, { data: digest }] = await Promise.all([
+    api<{ data: LeaderboardPostStatus }>('/admin/leaderboard-post'),
+    api<{ data: ClubDigestStatus }>('/admin/club-digest'),
+  ]);
   const lastDay = new Date(Date.parse(status.endsAt) - 1).toISOString();
 
   return (
@@ -68,6 +73,17 @@ export default async function AdminLeaderboardPage() {
         </div>
 
         <LeaderboardPostActions status={status} />
+      </section>
+
+      <section className="surface space-y-3 rounded-xl p-5">
+        <header>
+          <h2 className="text-lg font-semibold">Bản tin tuần {digest.weekId} của CLB</h2>
+          <p className="muted mt-1 max-w-2xl text-sm">
+            Ai vừa xong chặng hoặc về đích, track sôi nổi nhất và số bài đã review. Chỉ nêu tên
+            thành viên đã bật bảng xếp hạng. Không tự đăng: bạn xem lại, sửa rồi mới đăng.
+          </p>
+        </header>
+        <ClubDigestPanel status={digest} />
       </section>
     </section>
   );
