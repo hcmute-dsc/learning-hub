@@ -103,6 +103,45 @@ describe('NotificationDispatcher', () => {
     ]);
   });
 
+  it('rings only the reminded member (#136)', async () => {
+    const { dispatcher, delivered } = setup();
+    await dispatcher.dispatch(9n, OutboxTypes.StudyReminder, {
+      userId: 'an',
+      trackSlug: 'git',
+      trackTitle: 'Git',
+      next: { kind: 'lesson', id: 'l-1', title: 'Commit' },
+      leftInChapter: 2,
+      mentor: null,
+    });
+    expect(delivered.map((d) => [d.eventId, d.userIds, d.notice.type])).toEqual([
+      [9n, ['an'], 'study_reminder'],
+    ]);
+  });
+
+  it('rings only the asker for a new answer, linking to the question (#139)', async () => {
+    const { dispatcher, delivered } = setup();
+    await dispatcher.dispatch(8n, OutboxTypes.QaReply, {
+      askerId: 'an',
+      answererLogin: 'binh',
+      targetTitle: 'Bài 1',
+      link: '/lessons/l1#q-q1',
+    });
+    expect(delivered).toEqual([
+      {
+        eventId: 8n,
+        userIds: ['an'],
+        notice: {
+          type: 'qa_reply',
+          payload: {
+            title: 'binh đã trả lời câu hỏi của bạn',
+            body: 'Ở "Bài 1". Bấm để xem câu trả lời.',
+            link: '/lessons/l1#q-q1',
+          },
+        },
+      },
+    ]);
+  });
+
   it('notifies only the reviewed member', async () => {
     const { dispatcher, delivered } = setup();
     await dispatcher.dispatch(1n, OutboxTypes.ReviewCompleted, {

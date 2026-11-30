@@ -1,0 +1,74 @@
+import { z } from 'zod';
+
+/**
+ * Weekly club digest on Discord (learning-hub#137): what the club learned last week,
+ * posted by an admin from /admin/leaderboard after a preview. Only members who turned on
+ * the leaderboard (ADR-08) are named; mentors are staff and may be named.
+ */
+
+export const CLUB_DIGEST_NOTE_MAX = 500;
+
+/** A member who finished a chapter (module) or a whole track last week. */
+export interface ClubDigestFinisher {
+  user: { id: string; displayName: string };
+  /** chapter titles, in the order they were finished */
+  chapters: string[];
+  /** track titles */
+  tracks: string[];
+}
+
+export interface ClubDigest {
+  /** opted-in members only */
+  finishers: ClubDigestFinisher[];
+  /** the track with the most exercises completed last week, by every member (counts only) */
+  topTrack: { title: string; slug: string; completions: number; members: number } | null;
+  /** finished reviews last week, and the mentor who did the most */
+  reviews: { count: number; topMentor: { displayName: string; count: number } | null };
+}
+
+/**
+ * True when the digest has something to say once `hiddenUserIds` are left out. The API
+ * refuses to post without news; the admin page greys out the button with the same rule.
+ */
+export function hasNews(digest: ClubDigest, hiddenUserIds: string[] = []): boolean {
+  const hidden = new Set(hiddenUserIds);
+  return (
+    digest.finishers.some((f) => !hidden.has(f.user.id)) ||
+    digest.topTrack !== null ||
+    digest.reviews.count > 0
+  );
+}
+
+/**
+ * GET /api/v1/admin/club-digest → { data: ClubDigestStatus } (admin only). POST …/post
+ * and POST …/update take ClubDigestInput and return it too. Always about last week
+ * (Monday → Monday, Vietnam time), the same week as the leaderboard post.
+ */
+export interface ClubDigestStatus {
+  /** ISO week, e.g. "2026-W47" */
+  weekId: string;
+  startsAt: string;
+  /** exclusive */
+  endsAt: string;
+  /** false when the club webhook is not configured */
+  enabled: boolean;
+  /** posting: a request is sending it right now */
+  state: 'not_posted' | 'posting' | 'posted';
+  postedAt: string | null;
+  updatedAt: string | null;
+  /** the admin's note and hidden members of the post on Discord (empty before posting) */
+  note: string;
+  hiddenUserIds: string[];
+  /** the digest computed now, with every finisher (hidden ones included) */
+  preview: ClubDigest;
+}
+
+/** What the admin edits before posting or updating. */
+export const clubDigestInputSchema = z.object({
+  /** a short opening line, shown above the digest */
+  note: z.string().trim().max(CLUB_DIGEST_NOTE_MAX).default(''),
+  /** finishers left out of the post (a member asked not to be named) */
+  hiddenUserIds: z.array(z.string().uuid()).max(200).default([]),
+});
+
+export type ClubDigestInput = z.infer<typeof clubDigestInputSchema>;

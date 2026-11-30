@@ -20,6 +20,10 @@ export const OutboxTypes = {
   ContentReportClosed: 'inbox.content_report_closed',
   /** payload: MentorAssignmentPayload → bell rows for the mentee and both mentors (#131) */
   MentorAssignment: 'inbox.mentor_assignment',
+  /** payload: StudyReminderPayload → one bell row for the member (#136) */
+  StudyReminder: 'inbox.study_reminder',
+  /** payload: QaReplyPayload → one bell row for the asker (#139) */
+  QaReply: 'inbox.qa_reply',
   /** payload: PeerReviewPayload → one bell row for the submission's author (#142) */
   PeerReview: 'inbox.peer_review',
   /** payload: EmailDigestPayload → one email */
@@ -77,6 +81,27 @@ export interface MentorAssignmentPayload {
   mentor: { id: string; login: string; name: string } | null;
   /** null when the mentee had no mentor before */
   previousMentor: { id: string; login: string; name: string } | null;
+}
+
+/**
+ * A member who stopped learning is reminded about one track (#136). Built by the daily job
+ * in learning, so the dispatcher only writes the text.
+ */
+export interface StudyReminderPayload {
+  userId: string;
+  trackSlug: string;
+  trackTitle: string;
+  next: { kind: 'lesson' | 'exercise'; id: string; title: string };
+  leftInChapter: number;
+  mentor: { login: string; name: string } | null;
+}
+
+/** Someone else answered a member's question under a lesson or exercise (#139). */
+export interface QaReplyPayload {
+  askerId: string;
+  answererLogin: string;
+  targetTitle: string;
+  link: string;
 }
 
 /** Someone gave advice on a member's submission (#142). Ids only: the bell stays anonymous. */

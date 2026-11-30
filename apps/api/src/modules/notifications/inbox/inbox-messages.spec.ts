@@ -7,8 +7,47 @@ import {
   reviewMessageNotice,
   reviewRequestedNotice,
   reviewThanksNotice,
+  studyReminderNotice,
   trackPublishedNotice,
 } from './inbox-messages';
+
+describe('studyReminderNotice (#136)', () => {
+  const base = {
+    trackTitle: 'Git & GitHub',
+    next: { kind: 'lesson' as const, id: 'l-7', title: 'Nhánh và merge' },
+    leftInChapter: 3,
+    mentor: null,
+  };
+
+  it('says where the member is, how much is left in the chapter, and links the next item', () => {
+    const notice = studyReminderNotice(base);
+    expect(notice.type).toBe('study_reminder');
+    expect(notice.payload.title).toBe(
+      'Bạn đang ở bài "Nhánh và merge" của Git & GitHub, còn 3 bài là xong chương',
+    );
+    expect(notice.payload.link).toBe('/lessons/l-7');
+    expect(notice.payload.extra).toBeUndefined();
+    expect(notice.payload.body).not.toContain('Mentor');
+  });
+
+  it('links an exercise page when the next item is an exercise', () => {
+    const next = { kind: 'exercise' as const, id: 'e-2', title: 'PR đầu tiên' };
+    expect(studyReminderNotice({ ...base, next }).payload.link).toBe('/exercises/e-2');
+  });
+
+  it('names the mentor and links their profile', () => {
+    const notice = studyReminderNotice({ ...base, mentor: { login: 'chau', name: 'Châu' } });
+    expect(notice.payload.body).toContain('Mentor Châu có thể giúp bạn.');
+    expect(notice.payload.extra).toEqual({ label: 'Hồ sơ mentor Châu', link: '/u/chau' });
+  });
+
+  it('keeps the extra link when read back, and drops one that leaves the site', () => {
+    const stored = { title: 't', link: '/x', extra: { label: 'Hồ sơ', link: '/u/chau' } };
+    expect(readPayload(stored).extra).toEqual({ label: 'Hồ sơ', link: '/u/chau' });
+    const evil = { title: 't', link: '/x', extra: { label: 'Hồ sơ', link: '//evil.example' } };
+    expect(readPayload(evil).extra).toBeUndefined();
+  });
+});
 
 describe('bell notification text', () => {
   it('tells the reporter their content report was fixed or kept, and links the page', () => {

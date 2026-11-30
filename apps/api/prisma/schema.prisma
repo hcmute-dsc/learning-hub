@@ -29,6 +29,8 @@ model User {
   showAchievements Boolean   @default(true) @map("show_achievements")
   /// true shows the member on the term leaderboard (E14, ADR-08). Off by default.
   leaderboardOptIn Boolean   @default(false) @map("leaderboard_opt_in")
+  /// false: no study reminders in the bell (learning-hub#136). On by default.
+  studyReminders   Boolean   @default(true) @map("study_reminders")
   /// Discord account linked from /settings (OAuth2 scope `identify`, learning-hub#76). Unique when set.
   /// Linking is NOT consent to appear on the leaderboard: only leaderboardOptIn is.
   discordUserId    String?   @unique @map("discord_user_id")
@@ -69,6 +71,12 @@ model User {
   trackMentorships       TrackMentor[]           @relation("TrackMentor")
   assignedTrackMentors   TrackMentor[]           @relation("TrackMentorAssignedBy")
   endedTrackMentors      TrackMentor[]           @relation("TrackMentorEndedBy")
+  studyRemindersSent     StudyReminder[]
+  weeklyGoals            WeeklyGoal[]
+  vacationWeeks          VacationWeek[]
+  createdCohorts         Cohort[]
+  questions              Question[]
+  answers                Answer[]
   peerReviewsGiven       PeerReview[]            @relation("PeerReviewsGiven")
 
   @@index([githubLogin])
@@ -192,6 +200,9 @@ model Track {
   certificates      Certificate[]
   contentReports    ContentReport[]
   trackMentors      TrackMentor[]
+  studyReminders    StudyReminder[]
+  cohorts           Cohort[]
+  questions         Question[]
 
   @@index([status, position])
   @@map("tracks")
@@ -213,8 +224,9 @@ model Module {
 
   track          Track          @relation(fields: [trackId], references: [id], onDelete: Restrict)
   contentVersion ContentVersion @relation(fields: [contentVersionId], references: [id])
-  lessons        Lesson[]
-  exercises      Exercise[]
+  lessons          Lesson[]
+  exercises        Exercise[]
+  cohortMilestones CohortMilestone[]
 
   @@unique([trackId, slug])
   @@index([trackId, position])
@@ -307,6 +319,7 @@ model Enrollment {
   trackId     String    @map("track_id") @db.Uuid
   /// active | completed | dropped
   status      String    @default("active")
+  /// `cohorts.code` of the đợt học the member joined (learning-hub#134); null = self-paced
   cohort      String?
   enrolledAt  DateTime  @default(now()) @map("enrolled_at") @db.Timestamptz
   completedAt DateTime? @map("completed_at") @db.Timestamptz
@@ -334,6 +347,25 @@ model LessonProgress {
   @@id([userId, lessonId])
   @@index([userId, status])
   @@map("lesson_progress")
+}
+
+/// One study reminder sent to a member (learning-hub#136). Read by the daily job for the
+/// limits (1 per track per 7 days, stop after 3 in a row). The unique (user, day) is the
+/// job's claim, so a second API process or a restart never reminds anyone twice a day.
+model StudyReminder {
+  id      String   @id @db.Uuid
+  userId  String   @map("user_id") @db.Uuid
+  trackId String   @map("track_id") @db.Uuid
+  /// the Vietnam day of the run
+  day     DateTime @db.Date
+  sentAt  DateTime @default(now()) @map("sent_at") @db.Timestamptz
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track Track @relation(fields: [trackId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, day])
+  @@index([userId, trackId])
+  @@map("study_reminders")
 }
 
 /// Badges a member earned (F12). The list of badges and their rules live in code
@@ -584,6 +616,45 @@ model TrackMentor {
   @@map("track_mentors")
 }
 
+/// Đợt học (learning-hub#134, DATABASE §3.10b): one track, dates and weekly milestones.
+/// `code` is what `enrollments.cohort` stores and what the invitation link carries.
+model Cohort {
+  id        String   @id @db.Uuid
+  trackId   String   @map("track_id") @db.Uuid
+  /// lower-case slug, max 40 (CHECK in SQL migration)
+  code      String   @unique
+  title     String
+  /// Vietnam dates; CHECK ends_on >= starts_on
+  startsOn  DateTime @map("starts_on") @db.Date
+  endsOn    DateTime @map("ends_on") @db.Date
+  createdBy String?  @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  track      Track             @relation(fields: [trackId], references: [id])
+  creator    User?             @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  milestones CohortMilestone[]
+
+  @@index([trackId])
+  @@map("cohorts")
+}
+
+/// One weekly milestone of a cohort: finish this chapter (module) by `dueOn`.
+model CohortMilestone {
+  id       String   @id @db.Uuid
+  cohortId String   @map("cohort_id") @db.Uuid
+  position Int
+  title    String
+  moduleId String   @map("module_id") @db.Uuid
+  dueOn    DateTime @map("due_on") @db.Date
+
+  cohort Cohort @relation(fields: [cohortId], references: [id], onDelete: Cascade)
+  module Module @relation(fields: [moduleId], references: [id], onDelete: Restrict)
+
+  @@unique([cohortId, position])
+  @@map("cohort_milestones")
+}
+
 /// "Báo lỗi nội dung" (learning-hub#121): a member reports a mistake in a lesson, an exercise
 /// or a track page; admins and mentors handle it. CHECKs in the SQL migration.
 model ContentReport {
@@ -628,6 +699,56 @@ model ContentReport {
   @@index([reporterId, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc)])
   @@map("content_reports")
+}
+
+/// "Hỏi đáp" under a lesson or an exercise (learning-hub#139). Public to signed-in members.
+model Question {
+  id         String   @id @db.Uuid
+  authorId   String   @map("author_id") @db.Uuid
+  /// track of the target, copied in so mentors can count a track's open questions
+  trackId    String   @map("track_id") @db.Uuid
+  /// lesson | exercise
+  targetKind String   @map("target_kind")
+  /// lesson or exercise id
+  targetId   String   @map("target_id") @db.Uuid
+  /// optional, up to 150 characters
+  title      String?
+  /// Markdown, 1–4000 characters
+  body       String
+  /// open | resolved | hidden (hidden by a mentor or admin)
+  status     String   @default("open")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  author  User     @relation(fields: [authorId], references: [id])
+  track   Track    @relation(fields: [trackId], references: [id], onDelete: Restrict)
+  answers Answer[]
+
+  @@index([targetKind, targetId, createdAt(sort: Desc)])
+  @@index([trackId, status])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@map("questions")
+}
+
+model Answer {
+  id         String   @id @db.Uuid
+  questionId String   @map("question_id") @db.Uuid
+  authorId   String   @map("author_id") @db.Uuid
+  /// Markdown, 1–4000 characters
+  body       String
+  /// hidden by a mentor or admin
+  hidden     Boolean  @default(false)
+  /// marked helpful by the asker or staff
+  helpful    Boolean  @default(false)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  author   User     @relation(fields: [authorId], references: [id])
+
+  @@index([questionId, createdAt])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@map("answers")
 }
 
 // ---------------------------------------------------------------- operations
@@ -689,6 +810,23 @@ model LeaderboardWeekPost {
   @@map("leaderboard_week_posts")
 }
 
+/// The weekly club digest on Discord, one row per ISO week (learning-hub#137). An admin
+/// posts it after a preview; the note and hidden members are kept for "Cập nhật".
+model ClubDigestPost {
+  /// ISO week, e.g. "2026-W47"
+  weekId           String   @id @map("week_id")
+  /// NULL only while the posting request is sending it (the row is the lock)
+  discordMessageId String?  @map("discord_message_id")
+  /// admin's opening line, at most 500 characters (CHECK in SQL migration)
+  note             String   @default("")
+  /// finishers the admin left out of the post
+  hiddenUserIds    String[] @default([]) @map("hidden_user_ids") @db.Uuid
+  postedAt         DateTime @default(now()) @map("posted_at") @db.Timestamptz
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("club_digest_posts")
+}
+
 // ---------------------------------------------------------------- notifications (P2, F13)
 
 /// One row per recipient for the in-app bell. Written by the outbox worker, never by a request.
@@ -723,4 +861,34 @@ model NotificationPreference {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("notification_preferences")
+}
+
+/// Weekly goal (PRD F12, learning-hub#135): lessons + exercises per Vietnam week. One row
+/// per week the member changed it; a goal applies from `week_start` until the next row,
+/// so changing it never rewrites past weeks. Target 1-20 and Monday-only: CHECKs in SQL.
+model WeeklyGoal {
+  userId    String   @map("user_id") @db.Uuid
+  /// the Monday of the week the goal was set in (Vietnam time)
+  weekStart DateTime @map("week_start") @db.Date
+  target    Int
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, weekStart])
+  @@map("weekly_goals")
+}
+
+/// "Nghỉ phép" week (learning-hub#135): does not break the weekly-goal chain. One per
+/// calendar month of its Monday: unique expression index in the SQL migration.
+model VacationWeek {
+  userId    String   @map("user_id") @db.Uuid
+  /// Monday of the vacation week (Vietnam time)
+  weekStart DateTime @map("week_start") @db.Date
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, weekStart])
+  @@map("vacation_weeks")
 }

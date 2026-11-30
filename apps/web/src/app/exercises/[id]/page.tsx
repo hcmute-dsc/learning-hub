@@ -9,6 +9,7 @@ import { bannerReview } from '@/components/exercise/exercise-status';
 import { TrackSidebar } from '@/components/learn/TrackSidebar';
 import { PeerReviewPanel } from '@/components/peer-review/PeerReviewPanel';
 import { Markdown } from '@/components/markdown/Markdown';
+import { QaSection } from '@/components/qa/QaSection';
 import { apiOrNotFound } from '@/lib/api';
 import { loadTrack, loadTrackProgress } from '@/lib/track';
 import { trackIconLabel } from '@/lib/track-icon';
@@ -109,6 +110,7 @@ export default async function ExercisePage({ params }: Params) {
             {history}
             {isProject && <PeerReviewPanel exerciseId={exercise.id} />}
           </div>
+          <QaSection target={{ kind: 'exercise', id: exercise.id }} />
         </div>
       </article>
     </div>

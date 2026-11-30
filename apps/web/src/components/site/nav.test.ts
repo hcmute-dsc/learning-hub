@@ -13,6 +13,7 @@ const person = (roles: Me['roles'], status: Me['status'] = 'active'): Me => ({
   theme: 'system',
   showAchievements: true,
   leaderboardOptIn: false,
+  studyReminders: true,
 });
 
 const labels = (items: { label: string }[]) => items.map((i) => i.label);
