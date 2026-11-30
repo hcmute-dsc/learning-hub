@@ -3,7 +3,7 @@ import { GITHUB_LOGIN_PATTERN, TRACK_SLUG_PATTERN, type PersonRef } from './revi
 
 /**
  * Capstone projects and the showcase (learning-hub#140). A track marks one `project`
- * exercise as its capstone (CONTENT-SPECIFICATION §3.6). Once a member's capstone is
+ * exercise as its capstone (CONTENT-SPECIFICATION §3.4). Once a member's capstone is
  * approved, they may publish it on /showcase with a short description and an optional demo
  * link; the repo link is their approved submission. Table `showcase_entries` (DATABASE.md).
  */

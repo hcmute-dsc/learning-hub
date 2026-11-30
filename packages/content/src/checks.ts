@@ -9,7 +9,7 @@ import type { ContentIssue, ContentTree, ExerciseNode } from './types';
  *                         and `code` exercises have a starter repo on their track
  *   4. no cycles        — exercise prerequisites form a DAG
  *   5. glossary         — terms unique, `see:` and lessons' `terms:` name real terms (§3.1c)
- *   6. capstone         — at most one `capstone: true` exercise per track (§3.6)
+ *   6. capstone         — at most one `capstone: true` exercise per track (§3.4)
  *
  * `earlier` = issues found while parsing. Files that already have a problem are not
  * reported again as orphans.

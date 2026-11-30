@@ -267,7 +267,7 @@ export const exerciseFileSchema = z
     lesson: slug.optional(),
     estimatedMinutes: z.number().int().positive().max(600).optional(),
     requiresReview: z.boolean().optional(),
-    /** The track's final project, shown on /showcase once approved (§3.6, learning-hub#140).
+    /** The track's final project, shown on /showcase once approved (§3.4, learning-hub#140).
      * Only on a `project` exercise, at most one per track. */
     capstone: z.boolean().optional(),
     prerequisites: z.array(itemRef).default([]),

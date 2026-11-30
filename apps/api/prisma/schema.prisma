@@ -268,7 +268,7 @@ model Exercise {
   /// mentor-notes.md (CONTENT-SPECIFICATION §3.10). Only the mentor review page returns it.
   mentorNotesMd    String?  @map("mentor_notes_md")
   requiresReview   Boolean  @default(false) @map("requires_review")
-  /// the track's final project (CONTENT-SPECIFICATION §3.6): at most one per track, only on `project`
+  /// the track's final project (CONTENT-SPECIFICATION §3.4): at most one per track, only on `project`
   capstone         Boolean  @default(false)
   position         Int
   status           String   @default("active")

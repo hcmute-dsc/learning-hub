@@ -53,7 +53,7 @@ export interface ExerciseNode {
   /** validated, type-specific spec (quiz answers live here: never send to members) */
   spec: Record<string, unknown>;
   requiresReview: boolean;
-  /** the track's capstone project (§3.6, learning-hub#140): at most one per track */
+  /** the track's capstone project (§3.4, learning-hub#140): at most one per track */
   capstone: boolean;
   /** logical refs to exercises: <track>/<module>/<slug> */
   prerequisites: string[];

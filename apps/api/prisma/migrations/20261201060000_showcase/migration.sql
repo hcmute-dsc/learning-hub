@@ -1,5 +1,5 @@
 -- Capstone project per track and the showcase (learning-hub#140, DATABASE.md).
--- A track marks one `project` exercise as its capstone (CONTENT-SPECIFICATION §3.6). Once a
+-- A track marks one `project` exercise as its capstone (CONTENT-SPECIFICATION §3.4). Once a
 -- member's capstone submission is approved, they may publish it on /showcase and take it
 -- down at any time (taking it down deletes the row).
 

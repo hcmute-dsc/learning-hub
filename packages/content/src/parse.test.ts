@@ -664,7 +664,7 @@ describe('solutions', () => {
   });
 });
 
-// ------------------------------------------------------------------ capstone (§3.6)
+// ------------------------------------------------------------------ capstone (§3.4)
 
 describe('capstone', () => {
   const INSTALL_REF = 'git-github-basics/first-steps/install-git';
