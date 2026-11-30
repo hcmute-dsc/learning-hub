@@ -135,3 +135,4 @@ export * from './content-report';
 export * from './access';
 export * from './mentoring';
 export * from './weekly-goal';
+export * from './cohort';
