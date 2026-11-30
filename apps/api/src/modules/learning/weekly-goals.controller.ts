@@ -12,7 +12,17 @@ import { AuthUser, CurrentUser } from '../../common/auth.decorators';
 import { ZodPipe } from '../../common/zod';
 import { WeeklyGoalService } from './weekly-goal.service';
 
-const weekStartPipe = new ZodPipe(z.string().regex(WEEK_START_PATTERN));
+/** A real Monday, so a made-up date is a 400 and never reaches the DATE column. */
+const weekStartPipe = new ZodPipe(
+  z
+    .string()
+    .regex(WEEK_START_PATTERN)
+    .refine((day) => {
+      const date = new Date(`${day}T00:00:00Z`);
+      // the round trip rejects dates JS rolls over, like 2026-02-30
+      return date.getUTCDay() === 1 && date.toISOString().startsWith(day);
+    }, 'Not a Monday'),
+);
 
 /**
  * The signed-in member's own weekly goal (learning-hub#135), for `/dashboard`. Any
