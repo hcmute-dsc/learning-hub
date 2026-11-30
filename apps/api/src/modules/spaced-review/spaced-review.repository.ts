@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { SpacedReviewKind } from '@hub/shared';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import type { CompletedLessonRow, CompletedQuizRow, GlossaryTrackRow } from './cards';
-import { dateOf, dayOf } from './schedule';
+import { dateOf, dayOf, vietnamDay } from './schedule';
 
 export interface StoredCard {
   id: string;
@@ -12,6 +12,8 @@ export interface StoredCard {
   step: number;
   /** YYYY-MM-DD, Vietnam day */
   dueOn: string;
+  /** Vietnam day of the last answer, null before the first one */
+  reviewedOn: string | null;
 }
 
 export interface NewCard {
@@ -116,6 +118,7 @@ export class SpacedReviewRepository {
         sourceKey: true,
         step: true,
         dueOn: true,
+        lastReviewedAt: true,
       },
     });
     return rows.map(toStored);
@@ -164,6 +167,7 @@ function toStored(row: {
   sourceKey: string;
   step: number;
   dueOn: Date;
+  lastReviewedAt: Date | null;
 }): StoredCard {
   return {
     id: row.id,
@@ -172,5 +176,6 @@ function toStored(row: {
     sourceKey: row.sourceKey,
     step: row.step,
     dueOn: dayOf(row.dueOn),
+    reviewedOn: row.lastReviewedAt ? vietnamDay(row.lastReviewedAt) : null,
   };
 }

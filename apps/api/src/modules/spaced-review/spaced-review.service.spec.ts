@@ -43,14 +43,18 @@ function fakeRepo(enabled = true) {
     cards: async () => cards.map((c) => ({ ...c })),
     card: async (_u: string, id: string) => cards.find((c) => c.id === id) ?? null,
     createCards: jest.fn(async (_u: string, created: NewCard[], today: string) => {
-      for (const c of created) cards.push({ ...c, step: 0, dueOn: today });
+      for (const c of created) cards.push({ ...c, step: 0, dueOn: today, reviewedOn: null });
     }),
     saveAnswer: jest.fn(
-      async (_u: string, id: string, _today: string, next: { step: number; dueOn: string }) => {
+      async (_u: string, id: string, today: string, next: { step: number; dueOn: string }) => {
         if (!saveWins) return false;
         Object.assign(
           cards.find((c) => c.id === id)!,
-          { step: next.step, dueOn: next.dueOn },
+          {
+            step: next.step,
+            dueOn: next.dueOn,
+            reviewedOn: today,
+          },
         );
         return true;
       },

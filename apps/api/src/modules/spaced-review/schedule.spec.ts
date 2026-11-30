@@ -66,6 +66,31 @@ describe('planSession', () => {
     expect(plan.dueCount).toBe(12);
   });
 
+  it('counts the cards answered today, so reopening after a session adds no new cards', () => {
+    const done = Array.from({ length: 10 }, (_, i) => ({
+      key: `k${i}`,
+      dueOn: '2026-12-11',
+      reviewedOn: today,
+    }));
+    const fresh = Array.from({ length: 15 }, (_, i) => `n${i}`);
+    const after = planSession(done, [...done.map((c) => c.key), ...fresh], today, 10);
+    expect(after).toEqual({ create: [], session: [], dueCount: 0 });
+
+    // 4 answered today + 2 still due → only 4 new cards today
+    const half = [
+      ...done.slice(0, 4),
+      { key: 'old1', dueOn: '2026-12-09', reviewedOn: '2026-12-06' },
+      { key: 'old2', dueOn: today, reviewedOn: null },
+    ];
+    const plan = planSession(half, [...half.map((c) => c.key), ...fresh], today, 10);
+    expect(plan.create).toEqual(['n0', 'n1', 'n2', 'n3']);
+    expect(plan.session).toEqual(['old1', 'old2', 'n0', 'n1', 'n2', 'n3']);
+    expect(plan.dueCount).toBe(6);
+
+    // the next day the budget is back
+    expect(planSession(done, fresh, '2026-12-11', 10).create).toHaveLength(10);
+  });
+
   it('skips cards whose source is gone (lesson or question removed)', () => {
     const plan = planSession([{ key: 'gone', dueOn: '2026-12-01' }], [], today, 10);
     expect(plan).toEqual({ create: [], session: [], dueCount: 0 });

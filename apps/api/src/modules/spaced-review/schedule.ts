@@ -51,6 +51,8 @@ export function nextReview(step: number, correct: boolean, today: string): NextR
 export interface PlannedCard {
   key: string;
   dueOn: string;
+  /** Vietnam day of the last answer, null or missing before the first one */
+  reviewedOn?: string | null;
 }
 
 export interface SessionPlan {
@@ -64,8 +66,9 @@ export interface SessionPlan {
 
 /**
  * Today's session. Only cards whose source still exists (`candidates`) count. New cards are
- * added only to fill the session up to `size`, so a member who comes back after weeks gets
- * their old cards first instead of a pile of new ones.
+ * added only to fill the day up to `size` cards: the cards already answered today count too,
+ * so finishing a session and opening the page again does not start another 10 new cards.
+ * A member who comes back after weeks gets their old cards first instead of a pile of new ones.
  */
 export function planSession(
   existing: PlannedCard[],
@@ -78,8 +81,9 @@ export function planSession(
   const due = existing
     .filter((card) => live.has(card.key) && card.dueOn <= today)
     .sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.key.localeCompare(b.key));
+  const answeredToday = existing.filter((card) => card.reviewedOn === today).length;
   const fresh = candidates.filter((key) => !known.has(key));
-  const create = fresh.slice(0, Math.max(0, size - due.length));
+  const create = fresh.slice(0, Math.max(0, size - answeredToday - due.length));
   return {
     create,
     session: [...due.map((card) => card.key), ...create].slice(0, size),
