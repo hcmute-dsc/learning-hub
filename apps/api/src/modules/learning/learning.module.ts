@@ -18,10 +18,14 @@ import { MembersController } from './members.controller';
 import { MyEnrollmentsController } from './my-enrollments.controller';
 import { ProfileService } from './profile.service';
 import { ProgressService } from './progress.service';
+import { StudyReminderJob } from './study-reminders/study-reminder.job';
+import { StudyReminderRepository } from './study-reminders/study-reminder.repository';
+import { StudyRemindersService } from './study-reminders/study-reminders.service';
 
 /**
  * E4: enrollments, lesson pages, lesson progress, track progress, "continue" item.
  * F12: badges and the learning streak (achievement.service.ts).
+ * learning-hub#136: daily study reminders (study-reminders/), started from main.ts.
  * Also the member profile (/members/:login), which adds user facts from users.
  * Depends on catalog (content), submissions (exercise states) and users. Used by reviews,
  * for the lesson-progress dates behind "inactive mentees" (LessonProgressRepository), and
@@ -48,6 +52,9 @@ import { ProgressService } from './progress.service';
     AchievementService,
     AchievementListener,
     CompletedTracksReader,
+    StudyReminderRepository,
+    StudyRemindersService,
+    StudyReminderJob,
   ],
   exports: [LessonProgressRepository, CompletedTracksReader],
 })

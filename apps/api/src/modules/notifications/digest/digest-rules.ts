@@ -72,6 +72,7 @@ export function buildDigestEmail(input: {
     textLines.push(`- ${item.title}`);
     if (item.body) textLines.push(`  ${item.body}`);
     textLines.push(`  ${origin}${item.link}`);
+    if (item.extra) textLines.push(`  ${item.extra.label}: ${origin}${item.extra.link}`);
   }
   if (more > 0) textLines.push(`… và ${more} thông báo khác`);
   textLines.push(
@@ -86,7 +87,10 @@ export function buildDigestEmail(input: {
     .map((item) => {
       const href = escapeHtml(`${origin}${item.link}`);
       const body = item.body ? `<br><span style="color:#555">${escapeHtml(item.body)}</span>` : '';
-      return `<li style="margin:0 0 12px"><a href="${href}">${escapeHtml(item.title)}</a>${body}</li>`;
+      const extra = item.extra
+        ? `<br><a href="${escapeHtml(`${origin}${item.extra.link}`)}">${escapeHtml(item.extra.label)}</a>`
+        : '';
+      return `<li style="margin:0 0 12px"><a href="${href}">${escapeHtml(item.title)}</a>${body}${extra}</li>`;
     })
     .join('');
   const html = [

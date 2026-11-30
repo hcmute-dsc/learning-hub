@@ -39,6 +39,8 @@ export const settingsUpdateSchema = z
     theme: z.enum(THEMES).optional(),
     showAchievements: z.boolean().optional(),
     leaderboardOptIn: z.boolean().optional(),
+    /** false stops study reminders (learning-hub#136) */
+    studyReminders: z.boolean().optional(),
   })
   .strict()
   .refine((input) => Object.values(input).some((v) => v !== undefined), {

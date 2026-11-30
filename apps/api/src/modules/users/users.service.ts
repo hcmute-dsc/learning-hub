@@ -130,7 +130,12 @@ export class UsersService {
   /** Personal settings (/settings). Fields left out keep their value. */
   async updateSettings(
     userId: string,
-    input: { theme?: Theme; showAchievements?: boolean; leaderboardOptIn?: boolean },
+    input: {
+      theme?: Theme;
+      showAchievements?: boolean;
+      leaderboardOptIn?: boolean;
+      studyReminders?: boolean;
+    },
   ) {
     await this.prisma.user.update({
       where: { id: userId },
@@ -138,6 +143,7 @@ export class UsersService {
         theme: input.theme,
         showAchievements: input.showAchievements,
         leaderboardOptIn: input.leaderboardOptIn,
+        studyReminders: input.studyReminders,
       },
     });
     return this.getMe(userId);
@@ -397,6 +403,7 @@ type UserWithRoles = {
   theme: string;
   showAchievements: boolean;
   leaderboardOptIn: boolean;
+  studyReminders: boolean;
   status: string;
   roles: { role: { code: string } }[];
 };
@@ -413,5 +420,6 @@ function toMe(user: UserWithRoles): Me {
     theme: user.theme as Theme,
     showAchievements: user.showAchievements,
     leaderboardOptIn: user.leaderboardOptIn,
+    studyReminders: user.studyReminders,
   };
 }

@@ -110,6 +110,7 @@ function toItem(row: {
     title: payload.title,
     body: payload.body,
     link: payload.link,
+    ...(payload.extra ? { extra: payload.extra } : {}),
     read: row.readAt !== null,
     createdAt: row.createdAt.toISOString(),
   };

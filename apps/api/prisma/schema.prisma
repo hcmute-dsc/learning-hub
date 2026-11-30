@@ -29,6 +29,8 @@ model User {
   showAchievements Boolean   @default(true) @map("show_achievements")
   /// true shows the member on the term leaderboard (E14, ADR-08). Off by default.
   leaderboardOptIn Boolean   @default(false) @map("leaderboard_opt_in")
+  /// false: no study reminders in the bell (learning-hub#136). On by default.
+  studyReminders   Boolean   @default(true) @map("study_reminders")
   /// Discord account linked from /settings (OAuth2 scope `identify`, learning-hub#76). Unique when set.
   /// Linking is NOT consent to appear on the leaderboard: only leaderboardOptIn is.
   discordUserId    String?   @unique @map("discord_user_id")
@@ -69,6 +71,7 @@ model User {
   trackMentorships       TrackMentor[]           @relation("TrackMentor")
   assignedTrackMentors   TrackMentor[]           @relation("TrackMentorAssignedBy")
   endedTrackMentors      TrackMentor[]           @relation("TrackMentorEndedBy")
+  studyRemindersSent     StudyReminder[]
 
   @@index([githubLogin])
   @@map("users")
@@ -191,6 +194,7 @@ model Track {
   certificates      Certificate[]
   contentReports    ContentReport[]
   trackMentors      TrackMentor[]
+  studyReminders    StudyReminder[]
 
   @@index([status, position])
   @@map("tracks")
@@ -333,6 +337,25 @@ model LessonProgress {
   @@id([userId, lessonId])
   @@index([userId, status])
   @@map("lesson_progress")
+}
+
+/// One study reminder sent to a member (learning-hub#136). Read by the daily job for the
+/// limits (1 per track per 7 days, stop after 3 in a row). The unique (user, day) is the
+/// job's claim, so a second API process or a restart never reminds anyone twice a day.
+model StudyReminder {
+  id      String   @id @db.Uuid
+  userId  String   @map("user_id") @db.Uuid
+  trackId String   @map("track_id") @db.Uuid
+  /// the Vietnam day of the run
+  day     DateTime @db.Date
+  sentAt  DateTime @default(now()) @map("sent_at") @db.Timestamptz
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track Track @relation(fields: [trackId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, day])
+  @@index([userId, trackId])
+  @@map("study_reminders")
 }
 
 /// Badges a member earned (F12). The list of badges and their rules live in code
@@ -672,7 +695,7 @@ model LeaderboardWeekPost {
 model Notification {
   id            String    @id @db.Uuid
   userId        String    @map("user_id") @db.Uuid
-  /// review_completed | review_requested | track_published | review_message | review_thanks | content_report | mentor_assignment (CHECK in SQL migration)
+  /// review_completed | review_requested | track_published | review_message | review_thanks | content_report | mentor_assignment | study_reminder | qa_reply | peer_review (CHECK in SQL migration)
   type          String
   /// { title, body?, link } — text is built when the row is written, so the bell needs no joins
   payload       Json
