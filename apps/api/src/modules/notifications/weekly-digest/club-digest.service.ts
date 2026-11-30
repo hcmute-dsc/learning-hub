@@ -119,12 +119,19 @@ export class ClubDigestService {
         'Discord chưa nhận bản tin. Thử lại sau ít phút.',
       );
     }
+    // The digest is on Discord now: a bookkeeping failure must not turn that into an
+    // error (the admin would see "failed" and the audit row would be lost). It only
+    // loses the "Cập nhật" link, like the leaderboard post.
     if (messageId) {
-      // updatedAt = postedAt: setting the message id is not an edit.
-      await this.prisma.clubDigestPost.update({
-        where: { weekId: week.id },
-        data: { discordMessageId: messageId, updatedAt: now },
-      });
+      try {
+        // updatedAt = postedAt: setting the message id is not an edit.
+        await this.prisma.clubDigestPost.update({
+          where: { weekId: week.id },
+          data: { discordMessageId: messageId, updatedAt: now },
+        });
+      } catch (err) {
+        this.logger.error({ err, week: week.id }, 'Club digest posted, message id not saved');
+      }
     } else {
       this.logger.warn({ week: week.id }, 'Club digest posted without a message id');
     }

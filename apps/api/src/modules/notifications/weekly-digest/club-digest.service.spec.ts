@@ -66,7 +66,7 @@ function setup(opts: { rows?: Row[]; facts?: Partial<ClubWeekFacts> } = {}) {
     { WEB_ORIGIN: 'https://hub.example' } as Env,
     events as unknown as EventEmitter2,
   );
-  return { service, rows, poster, events };
+  return { service, rows, poster, events, prisma: { clubDigestPost } };
 }
 
 const posted = (over: Partial<Row> = {}): Row => ({
@@ -112,6 +112,14 @@ describe('ClubDigestService', () => {
     poster.post.mockRejectedValueOnce(new Error('503'));
     await expect(service.postNow('admin', INPUT)).rejects.toMatchObject({ status: 502 });
     expect(rows).toEqual([]);
+  });
+
+  it('reports the post and audits it when saving the message id fails', async () => {
+    const { service, poster, events, prisma } = setup();
+    prisma.clubDigestPost.update.mockRejectedValueOnce(new Error('db down'));
+    await expect(service.postNow('admin', INPUT)).resolves.toMatchObject({ weekId: '2026-W47' });
+    expect(poster.post).toHaveBeenCalledTimes(1);
+    expect(events.emitAsync).toHaveBeenCalledWith(ClubDigestEvents.Posted, expect.anything());
   });
 
   it('refuses an empty week', async () => {
