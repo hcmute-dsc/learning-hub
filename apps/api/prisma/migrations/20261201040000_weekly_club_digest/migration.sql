@@ -1,5 +1,5 @@
 -- learning-hub#137: the weekly club digest on Discord, one row per ISO week. An admin posts
--- it from /admin/leaderboard after a preview, and may edit it later. DATABASE §3.19b.
+-- it from /admin/leaderboard after a preview, and may edit it later. DATABASE §3.16b.
 -- discord_message_id is NULL only while the posting request is sending it: the row is
 -- written first, so two clicks never post the same week twice.
 CREATE TABLE "club_digest_posts" (
