@@ -1,6 +1,7 @@
 import type { EventEmitter2 } from '@nestjs/event-emitter';
 import type { Clock } from '../../infrastructure/clock';
 import type { CatalogReader, TrackOutline } from '../catalog/catalog.reader';
+import type { CohortRepository } from './cohorts/cohort.repository';
 import type { EnrollmentRepository, EnrollmentRow } from './enrollment.repository';
 import { EnrollmentService } from './enrollment.service';
 import { LearningEvents } from './learning.events';
@@ -53,6 +54,7 @@ describe('EnrollmentService completion race', () => {
       } as unknown as ProgressService,
       { now: () => new Date('2026-11-18T03:00:00Z') } as Clock,
       { emitAsync: emit } as unknown as EventEmitter2,
+      {} as CohortRepository,
     );
 
     await Promise.all([
