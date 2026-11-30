@@ -74,4 +74,25 @@ export class ExerciseStateService {
     const completedExercises = [...states.values()].filter((st) => st === 'completed').length;
     return { submittedAt: rows.map((r) => r.submittedAt), completedExercises };
   }
+
+  /**
+   * When the member first completed each exercise, for the weekly goal (learning-hub#135).
+   * "Completed" is the rule of exercise-state.ts: a submission `approved`, or `passed`
+   * when the exercise needs no review. The moment is the approving review's time when
+   * there is one, else the submission's last update, as on the leaderboard (E14).
+   */
+  async firstCompletionsOf(userId: string): Promise<Date[]> {
+    const rows = await this.prisma.$queryRaw<{ completed_at: Date }[]>`
+      SELECT MIN(COALESCE(r.approved_at, s.updated_at)) AS completed_at
+        FROM submissions s
+        JOIN exercises e ON e.id = s.exercise_id
+        LEFT JOIN LATERAL (
+              SELECT MIN(rv.submitted_at) AS approved_at
+                FROM reviews rv
+               WHERE rv.submission_id = s.id AND rv.status = 'approved') r ON true
+       WHERE s.user_id = ${userId}::uuid
+         AND (s.status = 'approved' OR (s.status = 'passed' AND NOT e.requires_review))
+       GROUP BY s.exercise_id`;
+    return rows.map((r) => r.completed_at);
+  }
 }

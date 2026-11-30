@@ -10,6 +10,7 @@ import { ReleaseButton } from '@/components/review/ReleaseButton';
 import { ReviewCard } from '@/components/review/ReviewCard';
 import { ReviewForm } from '@/components/review/ReviewForm';
 import { ReviewThread } from '@/components/review/ReviewThread';
+import { PeerFeedbackList } from '@/components/peer-review/PeerFeedbackList';
 import { Avatar } from '@/components/ui/Avatar';
 import { api, apiOrNotFound } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
@@ -59,6 +60,8 @@ export default async function ReviewSubmissionPage({ params }: Params) {
               Bài nộp
             </h2>
             <SubmissionDetails submission={submission} />
+            {/* Advice from members who completed the project (learning-hub#142). */}
+            <PeerFeedbackList submissionId={submission.id} />
           </section>
 
           <details className="surface rounded-2xl p-5">

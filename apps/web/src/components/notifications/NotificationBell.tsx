@@ -166,6 +166,16 @@ export function NotificationBell() {
                       <span aria-hidden className="mt-1.5 h-2 w-2 rounded-full bg-brand-600" />
                     )}
                   </Link>
+                  {/* Beside the main link, not inside it: links must not nest (learning-hub#136). */}
+                  {item.extra && (
+                    <Link
+                      href={item.extra.link}
+                      onClick={() => readOne(item.id)}
+                      className="mb-1 ml-8 block text-xs text-brand-600 hover:underline"
+                    >
+                      {item.extra.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>

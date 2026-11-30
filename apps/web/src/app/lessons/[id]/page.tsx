@@ -11,6 +11,7 @@ import { RelatedExercises } from '@/components/learn/RelatedExercises';
 import { TrackSidebar } from '@/components/learn/TrackSidebar';
 import { editOnGitHubUrl } from '@/components/markdown/content-url';
 import { Markdown } from '@/components/markdown/Markdown';
+import { QaSection } from '@/components/qa/QaSection';
 import { apiOrNotFound, getMe } from '@/lib/api';
 import { loadTrack, loadTrackProgress } from '@/lib/track';
 
@@ -97,6 +98,7 @@ export default async function LessonPage({ params }: Params) {
           <RelatedExercises exercises={lesson.exercises} />
         </section>
         <LessonNav previous={lesson.previous} next={lesson.next} />
+        <QaSection target={{ kind: 'lesson', id: lesson.id }} />
       </article>
     </div>
   );

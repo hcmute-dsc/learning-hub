@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import type { Achievements, Me, SpacedReviewSummary, TrackProgress } from '@hub/shared';
+import type { Achievements, Me, SpacedReviewSummary, TrackProgress, WeeklyGoal } from '@hub/shared';
 import { AchievementsCard } from '@/components/achievements/AchievementsCard';
+import { WeeklyGoalCard } from '@/components/weekly-goal/WeeklyGoalCard';
 import { CohortChipLink } from '@/components/cohort/CohortChipLink';
 import { MyTracks } from '@/components/dashboard/MyTracks';
 import { ReviewWidget } from '@/components/dashboard/ReviewWidget';
@@ -19,16 +20,24 @@ const MENTORING_URL = 'https://mentoring.hcmute-dsc.io.vn';
 
 /** Member home, laid out like Exercism's dashboard: start cards left, my tracks right. */
 export default async function DashboardPage() {
-  const [{ data: me }, { data: enrollments }, { data: achievements }, cohorts, { data: review }] =
-    await Promise.all([
-      api<{ data: Me }>('/auth/me'),
-      api<{ data: TrackProgress[] }>('/me/enrollments'),
-      // null when the member hid badges and streak in /settings (F12)
-      api<{ data: Achievements | null }>('/me/achievements'),
-      loadMyCohortChips(),
-      // "Ôn tập 5 phút" (learning-hub#141); enabled false when turned off in /settings
-      api<{ data: SpacedReviewSummary }>('/me/spaced-review/summary'),
-    ]);
+  const [
+    { data: me },
+    { data: enrollments },
+    { data: achievements },
+    { data: weeklyGoal },
+    cohorts,
+    { data: review },
+  ] = await Promise.all([
+    api<{ data: Me }>('/auth/me'),
+    api<{ data: TrackProgress[] }>('/me/enrollments'),
+    // null when the member hid badges and streak in /settings (F12)
+    api<{ data: Achievements | null }>('/me/achievements'),
+    // same switch; the weekly goal leads, the daily streak stays below (learning-hub#135)
+    api<{ data: WeeklyGoal | null }>('/me/weekly-goal'),
+    loadMyCohortChips(),
+    // "Ôn tập 5 phút" (learning-hub#141); enabled false when turned off in /settings
+    api<{ data: SpacedReviewSummary }>('/me/spaced-review/summary'),
+  ]);
 
   return (
     <div className="space-y-8">
@@ -45,6 +54,7 @@ export default async function DashboardPage() {
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <StartCards cards={startCards(enrollments)} />
         <div className="space-y-8">
+          {weeklyGoal && <WeeklyGoalCard goal={weeklyGoal} />}
           {review.enabled && <ReviewWidget summary={review} />}
           {achievements && <AchievementsCard achievements={achievements} />}
           <MyTracks enrollments={enrollments} />

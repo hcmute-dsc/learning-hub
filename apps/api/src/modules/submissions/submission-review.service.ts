@@ -42,6 +42,15 @@ const REVIEW_SELECT = {
 
 type ReviewOutcome = 'approved' | 'changes_requested';
 
+/** The rubric lines of a project exercise; other types have none. */
+function rubricOf(exercise: ExerciseContext): { criterion: string; weight: number }[] {
+  if (exercise.type !== 'project') return [];
+  return projectSpec(exercise.spec).rubric.map((r) => ({
+    criterion: r.criterion,
+    weight: r.weight,
+  }));
+}
+
 /** Review queue filters: a track slug and/or the GitHub login of the member who submitted. */
 export interface QueueFilter {
   track?: string;
@@ -196,14 +205,43 @@ export class SubmissionReviewService {
       ...r,
       status: r.status as SubmissionStatus,
     });
-    const rubric =
-      exercise.type === 'project'
-        ? projectSpec(exercise.spec).rubric.map((r) => ({
-            criterion: r.criterion,
-            weight: r.weight,
-          }))
-        : [];
-    return { submission: typed(row), exercise, rubric, earlierAttempts: earlier.map(typed) };
+    return {
+      submission: typed(row),
+      exercise,
+      rubric: rubricOf(exercise),
+      earlierAttempts: earlier.map(typed),
+    };
+  }
+
+  /** The exercise and its project rubric (empty for other types); 404 when it is gone. */
+  async exerciseWithRubric(
+    exerciseId: string,
+  ): Promise<{ exercise: ExerciseContext; rubric: { criterion: string; weight: number }[] }> {
+    const exercise = await this.catalog.exercise(exerciseId);
+    return { exercise, rubric: rubricOf(exercise) };
+  }
+
+  /** True once the member has an approved submission of the exercise (peer review, #142). */
+  async hasApproved(userId: string, exerciseId: string): Promise<boolean> {
+    const count = await this.prisma.submission.count({
+      where: { userId, exerciseId, status: 'approved' },
+    });
+    return count > 0;
+  }
+
+  /** Oldest submissions of one exercise waiting for a mentor, except one member's (#142). */
+  async awaitingForExercise(
+    exerciseId: string,
+    exceptUserId: string,
+    take: number,
+  ): Promise<SubmissionForReview[]> {
+    const rows = await this.prisma.submission.findMany({
+      where: { exerciseId, status: 'awaiting_review', userId: { not: exceptUserId } },
+      orderBy: { submittedAt: 'asc' },
+      take,
+      select: REVIEW_SELECT,
+    });
+    return rows.map((r) => ({ ...r, status: r.status as SubmissionStatus }));
   }
 
   /**

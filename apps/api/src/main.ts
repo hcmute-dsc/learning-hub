@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { ENV, type Env } from './infrastructure/config/env';
+import { StudyReminderJob } from './modules/learning/study-reminders/study-reminder.job';
 import { OutboxWorker } from './modules/notifications/outbox/outbox.worker';
 
 // Prisma returns BigInt for github_id; JSON has no BigInt.
@@ -39,6 +40,7 @@ async function bootstrap(): Promise<void> {
   await app.listen(env.API_PORT);
   // Here, not in the module: the content:sync CLI boots the same AppModule and must not poll.
   app.get(OutboxWorker).start();
+  app.get(StudyReminderJob).start();
 }
 
 void bootstrap();

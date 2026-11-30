@@ -15,17 +15,23 @@ import {
   MentorshipEvents,
   type MenteeMentorChangedEvent,
 } from '../../mentorship/mentorship.events';
+import { QaEvents, type QaAnswerPostedEvent } from '../../qa/qa.events';
 import { SubmissionEvents, type SubmissionEvent } from '../../submissions/submissions.events';
+import { PeerReviewEvents, type PeerReviewEvent } from '../../peer-reviews/peer-reviews.events';
 import {
   OutboxTypes,
   type ContentReportClosedPayload,
   type MentorAssignmentPayload,
   type OutboxType,
+  type QaReplyPayload,
+  type PeerReviewPayload,
   type ReviewCompletedPayload,
   type ReviewRequestedPayload,
   type ReviewThreadPayload,
+  type StudyReminderPayload,
   type TrackPublishedPayload,
 } from '../outbox/outbox';
+import { LearningEvents, type StudyReminderDueEvent } from '../../learning/learning.events';
 
 /**
  * Turns domain events into `outbox_events` rows for the in-app bell (learning-hub#49).
@@ -99,6 +105,44 @@ export class InboxListener {
       previousMentor: person(e.previousMentorId, e.previousMentorLogin, e.previousMentorName),
     };
     return this.enqueue(OutboxTypes.MentorAssignment, payload);
+  }
+
+  /** A member who stopped learning gets a reminder (#136). */
+  @OnEvent(LearningEvents.StudyReminderDue)
+  onStudyReminderDue(e: StudyReminderDueEvent) {
+    const payload: StudyReminderPayload = {
+      userId: e.userId,
+      trackSlug: e.trackSlug,
+      trackTitle: e.trackTitle,
+      next: e.next,
+      leftInChapter: e.leftInChapter,
+      mentor: e.mentor,
+    };
+    return this.enqueue(OutboxTypes.StudyReminder, payload);
+  }
+
+  /** The asker hears about an answer from someone else (#139). */
+  @OnEvent(QaEvents.AnswerPosted)
+  onQaAnswerPosted(e: QaAnswerPostedEvent) {
+    if (!e.notifyAsker) return;
+    const payload: QaReplyPayload = {
+      askerId: e.askerId,
+      answererLogin: e.answererLogin,
+      targetTitle: e.targetTitle,
+      link: e.link,
+    };
+    return this.enqueue(OutboxTypes.QaReply, payload);
+  }
+
+  /** The author hears that someone advised them, never who (#142). */
+  @OnEvent(PeerReviewEvents.Given)
+  onPeerReviewGiven(e: PeerReviewEvent) {
+    const payload: PeerReviewPayload = {
+      submissionId: e.submissionId,
+      exerciseId: e.exerciseId,
+      memberId: e.memberId,
+    };
+    return this.enqueue(OutboxTypes.PeerReview, payload);
   }
 
   /** Only whole new tracks reach everyone's bell; lesson edits stay on Discord. */
