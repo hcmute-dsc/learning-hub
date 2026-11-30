@@ -97,6 +97,33 @@ describe('InboxListener', () => {
     ]);
   });
 
+  it('queues a bell row for the asker only when someone else answers (#139)', async () => {
+    const { listener, queued } = setup();
+    const e = {
+      answerId: 'a1',
+      questionId: 'q1',
+      askerId: 'an',
+      answererId: 'binh',
+      answererLogin: 'binh',
+      notifyAsker: true,
+      targetTitle: 'Bài 1',
+      link: '/exercises/e1#q-q1',
+    };
+    await listener.onQaAnswerPosted({ ...e, answererId: 'an', notifyAsker: false });
+    await listener.onQaAnswerPosted(e);
+    expect(queued()).toEqual([
+      {
+        type: OutboxTypes.QaReply,
+        payload: {
+          askerId: 'an',
+          answererLogin: 'binh',
+          targetTitle: 'Bài 1',
+          link: '/exercises/e1#q-q1',
+        },
+      },
+    ]);
+  });
+
   it('queues a review request for mentors', async () => {
     const { listener, queued } = setup();
     await listener.onAwaitingReview({

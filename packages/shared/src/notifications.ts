@@ -14,6 +14,8 @@ export const NOTIFICATION_TYPES = [
   'content_report',
   /** an admin gave, changed or removed a mentee's mentor in a track (learning-hub#131) */
   'mentor_assignment',
+  /** someone answered the member's question under a lesson or exercise (learning-hub#139) */
+  'qa_reply',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

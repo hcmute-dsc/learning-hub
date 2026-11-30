@@ -24,6 +24,7 @@ import { SubmissionsModule } from './modules/submissions/submissions.module';
 import { HealthController } from './modules/health/health.controller';
 import { IdentityModule } from './modules/identity/identity.module';
 import { UsersModule } from './modules/users/users.module';
+import { QaModule } from './modules/qa/qa.module';
 
 const env = loadEnv();
 
@@ -65,6 +66,7 @@ const env = loadEnv();
     ReportsModule,
     ContentReportsModule,
     MentorshipModule,
+    QaModule,
   ],
   controllers: [HealthController],
   providers: [

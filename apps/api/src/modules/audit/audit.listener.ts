@@ -21,6 +21,7 @@ import {
   type TrackMentorEvent,
 } from '../mentorship/mentorship.events';
 import { ReportEvents, type ReportExportedEvent } from '../reports/reports.events';
+import { QaEvents, type QaModeratedEvent } from '../qa/qa.events';
 import { ReviewEvents, type ReviewCompletedEvent } from '../reviews/reviews.events';
 import {
   UserEvents,
@@ -181,6 +182,18 @@ export class AuditListener {
       trackSlug: e.trackSlug,
       repo: e.repo,
       issueUrl: e.issueUrl,
+    });
+  }
+
+  /** Ids and the track only: the post text stays in questions/answers (#139). */
+  @OnEvent(QaEvents.Moderated)
+  onQaModerated(e: QaModeratedEvent) {
+    const action = e.hidden ? 'qa.hide' : 'qa.unhide';
+    return this.write(action, `qa_${e.entity}`, e.entityId, e.actorId, {
+      entity: e.entity,
+      questionId: e.questionId,
+      authorId: e.authorId,
+      trackSlug: e.trackSlug,
     });
   }
 

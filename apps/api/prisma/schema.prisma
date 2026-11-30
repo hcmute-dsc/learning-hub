@@ -69,6 +69,8 @@ model User {
   trackMentorships       TrackMentor[]           @relation("TrackMentor")
   assignedTrackMentors   TrackMentor[]           @relation("TrackMentorAssignedBy")
   endedTrackMentors      TrackMentor[]           @relation("TrackMentorEndedBy")
+  questions              Question[]
+  answers                Answer[]
 
   @@index([githubLogin])
   @@map("users")
@@ -191,6 +193,7 @@ model Track {
   certificates      Certificate[]
   contentReports    ContentReport[]
   trackMentors      TrackMentor[]
+  questions         Question[]
 
   @@index([status, position])
   @@map("tracks")
@@ -607,6 +610,56 @@ model ContentReport {
   @@map("content_reports")
 }
 
+/// "Hỏi đáp" under a lesson or an exercise (learning-hub#139). Public to signed-in members.
+model Question {
+  id         String   @id @db.Uuid
+  authorId   String   @map("author_id") @db.Uuid
+  /// track of the target, copied in so mentors can count a track's open questions
+  trackId    String   @map("track_id") @db.Uuid
+  /// lesson | exercise
+  targetKind String   @map("target_kind")
+  /// lesson or exercise id
+  targetId   String   @map("target_id") @db.Uuid
+  /// optional, up to 150 characters
+  title      String?
+  /// Markdown, 1–4000 characters
+  body       String
+  /// open | resolved | hidden (hidden by a mentor or admin)
+  status     String   @default("open")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  author  User     @relation(fields: [authorId], references: [id])
+  track   Track    @relation(fields: [trackId], references: [id], onDelete: Restrict)
+  answers Answer[]
+
+  @@index([targetKind, targetId, createdAt(sort: Desc)])
+  @@index([trackId, status])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@map("questions")
+}
+
+model Answer {
+  id         String   @id @db.Uuid
+  questionId String   @map("question_id") @db.Uuid
+  authorId   String   @map("author_id") @db.Uuid
+  /// Markdown, 1–4000 characters
+  body       String
+  /// hidden by a mentor or admin
+  hidden     Boolean  @default(false)
+  /// marked helpful by the asker or staff
+  helpful    Boolean  @default(false)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  author   User     @relation(fields: [authorId], references: [id])
+
+  @@index([questionId, createdAt])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@map("answers")
+}
+
 // ---------------------------------------------------------------- operations
 
 model AuditLog {
@@ -672,7 +725,7 @@ model LeaderboardWeekPost {
 model Notification {
   id            String    @id @db.Uuid
   userId        String    @map("user_id") @db.Uuid
-  /// review_completed | review_requested | track_published | review_message | review_thanks | content_report | mentor_assignment (CHECK in SQL migration)
+  /// review_completed | review_requested | track_published | review_message | review_thanks | content_report | mentor_assignment | study_reminder | qa_reply | peer_review (CHECK in SQL migration)
   type          String
   /// { title, body?, link } — text is built when the row is written, so the bell needs no joins
   payload       Json

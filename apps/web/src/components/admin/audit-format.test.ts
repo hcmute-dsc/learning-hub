@@ -163,3 +163,15 @@ describe('mentee mentor audit lines (US-11, learning-hub#120)', () => {
     ).toBe('@an · git: @old → chưa có');
   });
 });
+
+describe('Q&A moderation audit lines (learning-hub#139)', () => {
+  it('shows the track and what was hidden or shown again', () => {
+    expect(actionLabel('qa.hide')).toBe('Ẩn bài hỏi đáp');
+    expect(
+      describeAudit({ action: 'qa.hide', metadata: { trackSlug: 'git', entity: 'answer' } }),
+    ).toBe('git: câu trả lời');
+    expect(
+      describeAudit({ action: 'qa.unhide', metadata: { trackSlug: 'git', entity: 'question' } }),
+    ).toBe('git: câu hỏi');
+  });
+});

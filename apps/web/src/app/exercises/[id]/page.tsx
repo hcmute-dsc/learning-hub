@@ -8,6 +8,7 @@ import { HintsPanel } from '@/components/exercise/HintsPanel';
 import { bannerReview } from '@/components/exercise/exercise-status';
 import { TrackSidebar } from '@/components/learn/TrackSidebar';
 import { Markdown } from '@/components/markdown/Markdown';
+import { QaSection } from '@/components/qa/QaSection';
 import { apiOrNotFound } from '@/lib/api';
 import { loadTrack, loadTrackProgress } from '@/lib/track';
 import { trackIconLabel } from '@/lib/track-icon';
@@ -106,6 +107,7 @@ export default async function ExercisePage({ params }: Params) {
             {actions}
             {history}
           </div>
+          <QaSection target={{ kind: 'exercise', id: exercise.id }} />
         </div>
       </article>
     </div>

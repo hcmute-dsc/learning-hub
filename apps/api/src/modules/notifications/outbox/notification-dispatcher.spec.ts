@@ -80,6 +80,30 @@ describe('NotificationDispatcher', () => {
     ]);
   });
 
+  it('rings only the asker for a new answer, linking to the question (#139)', async () => {
+    const { dispatcher, delivered } = setup();
+    await dispatcher.dispatch(8n, OutboxTypes.QaReply, {
+      askerId: 'an',
+      answererLogin: 'binh',
+      targetTitle: 'Bài 1',
+      link: '/lessons/l1#q-q1',
+    });
+    expect(delivered).toEqual([
+      {
+        eventId: 8n,
+        userIds: ['an'],
+        notice: {
+          type: 'qa_reply',
+          payload: {
+            title: 'binh đã trả lời câu hỏi của bạn',
+            body: 'Ở "Bài 1". Bấm để xem câu trả lời.',
+            link: '/lessons/l1#q-q1',
+          },
+        },
+      },
+    ]);
+  });
+
   it('notifies only the reviewed member', async () => {
     const { dispatcher, delivered } = setup();
     await dispatcher.dispatch(1n, OutboxTypes.ReviewCompleted, {

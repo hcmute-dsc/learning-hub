@@ -20,6 +20,8 @@ export const OutboxTypes = {
   ContentReportClosed: 'inbox.content_report_closed',
   /** payload: MentorAssignmentPayload → bell rows for the mentee and both mentors (#131) */
   MentorAssignment: 'inbox.mentor_assignment',
+  /** payload: QaReplyPayload → one bell row for the asker (#139) */
+  QaReply: 'inbox.qa_reply',
   /** payload: EmailDigestPayload → one email */
   EmailDigest: 'email.digest',
   /** payload: WeeklyPost (weekly-post.ts) → one embed on the club channel (learning-hub#76) */
@@ -75,6 +77,14 @@ export interface MentorAssignmentPayload {
   mentor: { id: string; login: string; name: string } | null;
   /** null when the mentee had no mentor before */
   previousMentor: { id: string; login: string; name: string } | null;
+}
+
+/** Someone else answered a member's question under a lesson or exercise (#139). */
+export interface QaReplyPayload {
+  askerId: string;
+  answererLogin: string;
+  targetTitle: string;
+  link: string;
 }
 
 export interface TrackPublishedPayload {

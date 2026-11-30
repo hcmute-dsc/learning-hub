@@ -152,6 +152,25 @@ export function contentReportClosedNotice(info: {
   };
 }
 
+/**
+ * To the asker when someone else answers (#139). No answer text: under an exercise it can
+ * hold the solution, and the page decides who may read it.
+ */
+export function qaReplyNotice(info: {
+  answererLogin: string;
+  targetTitle: string;
+  link: string;
+}): InboxNotice {
+  return {
+    type: 'qa_reply',
+    payload: {
+      title: `${oneLine(info.answererLogin, 40)} đã trả lời câu hỏi của bạn`,
+      body: `Ở "${oneLine(info.targetTitle)}". Bấm để xem câu trả lời.`,
+      link: info.link,
+    },
+  };
+}
+
 /** One bell text and who receives it. */
 export interface AddressedNotice {
   userId: string;
