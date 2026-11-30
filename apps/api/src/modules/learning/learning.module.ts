@@ -18,10 +18,14 @@ import { MembersController } from './members.controller';
 import { MyEnrollmentsController } from './my-enrollments.controller';
 import { ProfileService } from './profile.service';
 import { ProgressService } from './progress.service';
+import { WeeklyGoalRepository } from './weekly-goal.repository';
+import { WeeklyGoalService } from './weekly-goal.service';
+import { WeeklyGoalsController } from './weekly-goals.controller';
 
 /**
  * E4: enrollments, lesson pages, lesson progress, track progress, "continue" item.
- * F12: badges and the learning streak (achievement.service.ts).
+ * F12: badges and the learning streak (achievement.service.ts), the weekly goal with
+ * "nghỉ phép" weeks (weekly-goal.service.ts, learning-hub#135).
  * Also the member profile (/members/:login), which adds user facts from users.
  * Depends on catalog (content), submissions (exercise states) and users. Used by reviews,
  * for the lesson-progress dates behind "inactive mentees" (LessonProgressRepository), and
@@ -35,6 +39,7 @@ import { ProgressService } from './progress.service';
     LessonsController,
     MembersController,
     AchievementsController,
+    WeeklyGoalsController,
   ],
   providers: [
     EnrollmentRepository,
@@ -48,6 +53,8 @@ import { ProgressService } from './progress.service';
     AchievementService,
     AchievementListener,
     CompletedTracksReader,
+    WeeklyGoalRepository,
+    WeeklyGoalService,
   ],
   exports: [LessonProgressRepository, CompletedTracksReader],
 })

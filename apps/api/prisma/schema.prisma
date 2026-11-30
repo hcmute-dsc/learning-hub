@@ -69,6 +69,8 @@ model User {
   trackMentorships       TrackMentor[]           @relation("TrackMentor")
   assignedTrackMentors   TrackMentor[]           @relation("TrackMentorAssignedBy")
   endedTrackMentors      TrackMentor[]           @relation("TrackMentorEndedBy")
+  weeklyGoals            WeeklyGoal[]
+  vacationWeeks          VacationWeek[]
 
   @@index([githubLogin])
   @@map("users")
@@ -700,4 +702,34 @@ model NotificationPreference {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("notification_preferences")
+}
+
+/// Weekly goal (PRD F12, learning-hub#135): lessons + exercises per Vietnam week. One row
+/// per week the member changed it; a goal applies from `week_start` until the next row,
+/// so changing it never rewrites past weeks. Target 1-20 and Monday-only: CHECKs in SQL.
+model WeeklyGoal {
+  userId    String   @map("user_id") @db.Uuid
+  /// the Monday of the week the goal was set in (Vietnam time)
+  weekStart DateTime @map("week_start") @db.Date
+  target    Int
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, weekStart])
+  @@map("weekly_goals")
+}
+
+/// "Nghỉ phép" week (learning-hub#135): does not break the weekly-goal chain. One per
+/// calendar month of its Monday: unique expression index in the SQL migration.
+model VacationWeek {
+  userId    String   @map("user_id") @db.Uuid
+  /// Monday of the vacation week (Vietnam time)
+  weekStart DateTime @map("week_start") @db.Date
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, weekStart])
+  @@map("vacation_weeks")
 }
