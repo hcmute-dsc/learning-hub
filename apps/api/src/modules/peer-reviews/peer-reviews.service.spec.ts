@@ -25,20 +25,59 @@ const stored = {
   createdAt: NOW,
 };
 
-function setup() {
+/**
+ * Peer reviews kept in memory (`givenToday` rows already given today), and the advisory
+ * lock as a real queue: a second transaction waits until the first one ends, like
+ * pg_advisory_xact_lock.
+ */
+function setup(givenToday = 0) {
+  const rows: { submissionId: string; reviewerId: string }[] = Array.from(
+    { length: givenToday },
+    (_, i) => ({ submissionId: `old${i}`, reviewerId: 'an' }),
+  );
+  const peerReview = {
+    count: jest.fn(
+      async ({ where }: { where: { reviewerId: string; submissionId?: string } }) =>
+        rows.filter(
+          (r) =>
+            r.reviewerId === where.reviewerId &&
+            (!where.submissionId || r.submissionId === where.submissionId),
+        ).length,
+    ),
+    create: jest.fn(async ({ data }: { data: { submissionId: string; reviewerId: string } }) => {
+      await new Promise((r) => setTimeout(r, 5)); // the insert takes a moment
+      rows.push(data);
+      return { ...stored, ...data };
+    }),
+    findMany: jest.fn().mockResolvedValue([stored]),
+  };
+  let lockTail: Promise<void> = Promise.resolve();
   const prisma = {
-    peerReview: {
-      count: jest.fn().mockResolvedValue(0),
-      create: jest.fn().mockResolvedValue(stored),
-      findMany: jest.fn().mockResolvedValue([stored]),
-    },
+    peerReview,
+    $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) => {
+      let release!: () => void;
+      const tx = {
+        peerReview,
+        $executeRaw: jest.fn(async () => {
+          const previous = lockTail;
+          lockTail = new Promise<void>((r) => (release = r));
+          await previous;
+          return 1;
+        }),
+      };
+      try {
+        return await fn(tx);
+      } finally {
+        release?.();
+      }
+    }),
   };
   const submissions = {
-    forReview: jest.fn().mockResolvedValue({
-      submission: { id: 's1', userId: 'binh', status: 'awaiting_review' },
+    forReview: jest.fn(async (id: string) => ({
+      submission: { id, userId: 'binh', status: 'awaiting_review' },
       exercise: { id: 'e1', type: 'project' },
       rubric: [{ criterion: 'Đúng yêu cầu', weight: 1 }],
-    }),
+    })),
     hasApproved: jest.fn().mockResolvedValue(true),
     owner: jest.fn().mockResolvedValue({ userId: 'binh', exerciseId: 'e1' }),
   };
@@ -57,7 +96,7 @@ function setup() {
     events as unknown as EventEmitter2,
     { now: () => NOW } as Clock,
   );
-  return { service, prisma, submissions, people, events };
+  return { service, prisma, rows, submissions, people, events };
 }
 
 describe('PeerReviewsService', () => {
@@ -101,6 +140,20 @@ describe('PeerReviewsService', () => {
     });
     await expect(sent).rejects.toMatchObject({ status: 409 });
     expect(events.emitAsync).not.toHaveBeenCalled();
+  });
+
+  it('saves only one of two parallel posts sent at 4 today (the count runs under a lock)', async () => {
+    const { service, rows, events } = setup(4);
+    const input = { notes: [{ criterion: 'Đúng yêu cầu', note: '' }], summary: 'Ổn' };
+    const results = await Promise.allSettled([
+      service.give(member('an'), 's1', input),
+      service.give(member('an'), 's2', input),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    const rejected = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
+    expect(rejected.reason.status).toBe(409);
+    expect(rows).toHaveLength(5);
+    expect(events.emitAsync).toHaveBeenCalledTimes(1);
   });
 
   it('is open to any signed-in member: the rules decide per submission', () => {

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import type { Prisma } from '@prisma/client';
 import {
   PEER_REVIEW_DAILY_LIMIT,
   type PeerReviewInput,
@@ -109,31 +110,37 @@ export class PeerReviewsService {
     input: PeerReviewInput,
   ): Promise<PeerReviewView> {
     const { submission, exercise, rubric } = await this.submissions.forReview(submissionId);
-    const [hasApproved, doneToday, alreadyGiven] = await Promise.all([
+    const [hasApproved, alreadyGiven] = await Promise.all([
       this.submissions.hasApproved(viewer.id, exercise.id),
-      this.doneToday(viewer.id),
       this.prisma.peerReview.count({ where: { submissionId, reviewerId: viewer.id } }),
     ]);
-    assertCanGive(viewer, {
-      exerciseType: exercise.type,
-      hasApproved,
-      doneToday,
-      submission,
-      alreadyGiven: alreadyGiven > 0,
-    });
-    const notes = matchRubric(rubric, input.notes);
 
     let row: StoredPeerReview;
     try {
-      row = await this.prisma.peerReview.create({
-        data: {
-          id: newId(),
-          submissionId,
-          reviewerId: viewer.id,
-          notes: notes as object[],
-          summary: input.summary,
-        },
-        select: ROW_SELECT,
+      row = await this.prisma.$transaction(async (tx) => {
+        // One member's peer reviews are counted and written one at a time: without the
+        // lock, parallel posts on different submissions could all count 4 and all be
+        // saved, past the daily limit. The lock ends with the transaction.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`peer-review:${viewer.id}`}, 0))`;
+        const doneToday = await this.doneToday(viewer.id, tx);
+        assertCanGive(viewer, {
+          exerciseType: exercise.type,
+          hasApproved,
+          doneToday,
+          submission,
+          alreadyGiven: alreadyGiven > 0,
+        });
+        const notes = matchRubric(rubric, input.notes);
+        return tx.peerReview.create({
+          data: {
+            id: newId(),
+            submissionId,
+            reviewerId: viewer.id,
+            notes: notes as object[],
+            summary: input.summary,
+          },
+          select: ROW_SELECT,
+        });
       });
     } catch (err) {
       // Two clicks at once: the unique (submission, reviewer) keeps one.
@@ -168,8 +175,12 @@ export class PeerReviewsService {
     );
   }
 
-  private doneToday(reviewerId: string): Promise<number> {
-    return this.prisma.peerReview.count({
+  /** Peer reviews given since 00:00 Vietnam time; `give` counts inside its transaction. */
+  private doneToday(
+    reviewerId: string,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<number> {
+    return db.peerReview.count({
       where: { reviewerId, createdAt: { gte: vnDayStart(this.clock.now()) } },
     });
   }
