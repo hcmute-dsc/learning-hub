@@ -7,10 +7,13 @@ import { DigestService } from '../digest/digest.service';
 import {
   contentReportClosedNotice,
   mentorAssignmentNotices,
+  qaReplyNotice,
+  peerReviewNotice,
   reviewCompletedNotice,
   reviewMessageNotice,
   reviewRequestedNotice,
   reviewThanksNotice,
+  studyReminderNotice,
   trackPublishedNotice,
 } from '../inbox/inbox-messages';
 import { InboxService } from '../inbox/inbox.service';
@@ -21,10 +24,13 @@ import {
   OutboxTypes,
   type ContentReportClosedPayload,
   type MentorAssignmentPayload,
+  type QaReplyPayload,
+  type PeerReviewPayload,
   type EmailDigestPayload,
   type ReviewCompletedPayload,
   type ReviewRequestedPayload,
   type ReviewThreadPayload,
+  type StudyReminderPayload,
   type TrackPublishedPayload,
 } from './outbox';
 
@@ -130,6 +136,27 @@ export class NotificationDispatcher {
         )) {
           await this.inbox.deliver(eventId, [userId], notice);
         }
+        return;
+      }
+      case OutboxTypes.StudyReminder: {
+        const p = payload as StudyReminderPayload;
+        await this.inbox.deliver(eventId, [p.userId], studyReminderNotice(p));
+        return;
+      }
+      case OutboxTypes.QaReply: {
+        const p = payload as QaReplyPayload;
+        await this.inbox.deliver(eventId, [p.askerId], qaReplyNotice(p));
+        return;
+      }
+      case OutboxTypes.PeerReview: {
+        const p = payload as PeerReviewPayload;
+        const exercise = await this.catalog.exercise(p.exerciseId);
+        const notice = peerReviewNotice({
+          exerciseId: p.exerciseId,
+          submissionId: p.submissionId,
+          exerciseTitle: exercise.title,
+        });
+        await this.inbox.deliver(eventId, [p.memberId], notice);
         return;
       }
       case OutboxTypes.EmailDigest:

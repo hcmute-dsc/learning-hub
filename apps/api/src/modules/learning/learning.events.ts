@@ -8,7 +8,24 @@ export const LearningEvents = {
   TrackCompleted: 'learning.track_completed',
   /** a member earned a badge (F12); emitted once per member and badge */
   BadgeAwarded: 'learning.badge_awarded',
+  /** the daily job chose to remind a member who stopped learning (learning-hub#136) */
+  StudyReminderDue: 'learning.study_reminder_due',
 } as const;
+
+/**
+ * Everything the bell text needs is carried, so the notifications module reads nothing
+ * from learning (learning-hub#136).
+ */
+export interface StudyReminderDueEvent {
+  userId: string;
+  trackSlug: string;
+  trackTitle: string;
+  next: { kind: 'lesson' | 'exercise'; id: string; title: string };
+  /** items left in the chapter of `next`, `next` included */
+  leftInChapter: number;
+  /** the member's active mentor in this track, if any */
+  mentor: { login: string; name: string } | null;
+}
 
 export interface EnrolledEvent {
   enrollmentId: string;

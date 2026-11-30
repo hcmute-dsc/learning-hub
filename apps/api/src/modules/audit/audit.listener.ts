@@ -6,11 +6,16 @@ import {
   type CertificateRevokedEvent,
 } from '../certificates/certificates.events';
 import { ContentEvents, type ContentVersionEvent } from '../content/content.events';
+import { CohortEvents, type CohortChangedEvent } from '../learning/cohorts/cohort.events';
 import {
   ContentReportEvents,
   type ContentReportIssueCreatedEvent,
   type ContentReportStatusChangedEvent,
 } from '../content-reports/content-reports.events';
+import {
+  ClubDigestEvents,
+  type ClubDigestEvent,
+} from '../notifications/weekly-digest/club-digest.events';
 import {
   LeaderboardPostEvents,
   type LeaderboardPostEvent,
@@ -21,6 +26,7 @@ import {
   type TrackMentorEvent,
 } from '../mentorship/mentorship.events';
 import { ReportEvents, type ReportExportedEvent } from '../reports/reports.events';
+import { QaEvents, type QaModeratedEvent } from '../qa/qa.events';
 import { ReviewEvents, type ReviewCompletedEvent } from '../reviews/reviews.events';
 import { ShowcaseEvents, type ShowcaseEntryRemovedEvent } from '../showcase/showcase.events';
 import {
@@ -129,6 +135,23 @@ export class AuditListener {
     });
   }
 
+  /** An admin posted or edited the weekly club digest (learning-hub#137): counts only. */
+  @OnEvent(ClubDigestEvents.Posted)
+  onClubDigestPosted(e: ClubDigestEvent) {
+    return this.write('club_digest.post', 'club_digest_week', e.weekId, e.actorId, {
+      members: e.members,
+      hidden: e.hidden,
+    });
+  }
+
+  @OnEvent(ClubDigestEvents.Updated)
+  onClubDigestUpdated(e: ClubDigestEvent) {
+    return this.write('club_digest.update', 'club_digest_week', e.weekId, e.actorId, {
+      members: e.members,
+      hidden: e.hidden,
+    });
+  }
+
   /** Which table and filters, and how many rows: never the rows themselves. */
   @OnEvent(ReportEvents.Exported)
   onReportExported(e: ReportExportedEvent) {
@@ -176,12 +199,44 @@ export class AuditListener {
     });
   }
 
+  @OnEvent(CohortEvents.Created)
+  onCohortCreated(e: CohortChangedEvent) {
+    return this.writeCohort('cohort.create', e);
+  }
+
+  @OnEvent(CohortEvents.Updated)
+  onCohortUpdated(e: CohortChangedEvent) {
+    return this.writeCohort('cohort.update', e);
+  }
+
+  @OnEvent(CohortEvents.Deleted)
+  onCohortDeleted(e: CohortChangedEvent) {
+    return this.writeCohort('cohort.delete', e);
+  }
+
+  private writeCohort(action: string, e: CohortChangedEvent) {
+    const { actorId, cohortId, ...details } = e;
+    return this.write(action, 'cohort', cohortId, actorId, details);
+  }
+
   @OnEvent(ContentReportEvents.IssueCreated)
   onContentReportIssueCreated(e: ContentReportIssueCreatedEvent) {
     return this.write('content_report.issue', 'content_report', e.reportId, e.actorId, {
       trackSlug: e.trackSlug,
       repo: e.repo,
       issueUrl: e.issueUrl,
+    });
+  }
+
+  /** Ids and the track only: the post text stays in questions/answers (#139). */
+  @OnEvent(QaEvents.Moderated)
+  onQaModerated(e: QaModeratedEvent) {
+    const action = e.hidden ? 'qa.hide' : 'qa.unhide';
+    return this.write(action, `qa_${e.entity}`, e.entityId, e.actorId, {
+      entity: e.entity,
+      questionId: e.questionId,
+      authorId: e.authorId,
+      trackSlug: e.trackSlug,
     });
   }
 

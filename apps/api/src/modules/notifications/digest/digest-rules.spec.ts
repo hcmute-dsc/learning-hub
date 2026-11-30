@@ -56,6 +56,22 @@ describe('buildDigestEmail', () => {
     expect(email?.html).toContain('unsubscribe?token=abc');
   });
 
+  it('adds the second link of a notification, e.g. the mentor profile (#136)', () => {
+    const email = buildDigestEmail({
+      ...base,
+      items: [
+        {
+          title: 'Bạn đang ở bài "Commit" của Git',
+          body: null,
+          link: '/lessons/1',
+          extra: { label: 'Hồ sơ mentor Châu', link: '/u/chau' },
+        },
+      ],
+    });
+    expect(email?.text).toContain('Hồ sơ mentor Châu: https://learn.example.org/u/chau');
+    expect(email?.html).toContain('href="https://learn.example.org/u/chau"');
+  });
+
   it('escapes titles from content repos in the HTML part', () => {
     const email = buildDigestEmail({
       ...base,

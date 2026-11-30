@@ -38,6 +38,7 @@ checker-example/               stand-in for the private checker repo: reference 
 | `notifications`   | Discord messages and server-error alerts; the in-app bell and the email digest: domain events → `outbox_events` → `OutboxWorker` → `notifications` rows / SMTP | `inbox.listener.ts`, `outbox/outbox.worker.ts`          |
 | `leaderboard`     | opt-in term leaderboard (ADR-08): counts completed exercises on the fly (`ranking.ts`, `term.ts`), stores nothing; imports no business module                  | `ranking.ts`, `leaderboard.repository.ts`               |
 | `content-reports` | "Báo lỗi nội dung" (learning-hub#121): members report, admins and mentors handle; GitHub issues through the `IssueTracker` port; depends on `catalog`          | `content-report-rules.ts`, `content-reports.service.ts` |
+| `peer-reviews`    | members advise each other on project submissions (learning-hub#142), anonymous to the author; depends on `submissions`, `users`                                | `peer-review-rules.ts`                                  |
 
 ## Rules that keep the code maintainable
 

@@ -31,10 +31,10 @@ export function AchievementsToggle({ show }: { show: boolean }) {
           className="mt-1 size-4 accent-brand-600"
         />
         <span>
-          <span className="font-medium">Hiện huy hiệu và chuỗi ngày học</span>
+          <span className="font-medium">Hiện mục tiêu tuần, huy hiệu và chuỗi ngày học</span>
           <span className="muted block text-sm">
-            Tắt thì huy hiệu và chuỗi ngày học bị ẩn trên bảng điều khiển và hồ sơ của bạn. Huy hiệu
-            vẫn được ghi nhận, bật lại là thấy.
+            Tắt thì mục tiêu tuần, huy hiệu và chuỗi ngày học bị ẩn trên bảng điều khiển và hồ sơ
+            của bạn. Huy hiệu vẫn được ghi nhận, bật lại là thấy.
           </span>
         </span>
       </label>

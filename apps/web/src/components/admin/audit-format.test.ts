@@ -80,6 +80,12 @@ describe('describeAudit', () => {
     expect(describeAudit({ action: 'user.discord_unlink', metadata: {} })).toBe('Discord: —');
   });
 
+  it('describes the weekly club digest actions (learning-hub#137)', () => {
+    expect(describeAudit({ action: 'club_digest.post', metadata: { members: 4, hidden: 1 } })).toBe(
+      '4 thành viên được nêu tên, ẩn 1',
+    );
+  });
+
   it('describes the weekly leaderboard post actions (learning-hub#83)', () => {
     expect(describeAudit({ action: 'leaderboard.update', metadata: { members: 3 } })).toBe(
       '3 thành viên trong bài',
@@ -136,6 +142,25 @@ describe('track mentor audit lines (learning-hub#120)', () => {
   });
 });
 
+describe('cohort audit lines (learning-hub#134)', () => {
+  it('shows the track, the code, the dates and the number of milestones', () => {
+    expect(actionLabel('cohort.update')).toBe('Sửa đợt học');
+    expect(
+      describeAudit({
+        action: 'cohort.create',
+        metadata: {
+          trackSlug: 'git',
+          code: 'jam-1',
+          title: 'Study Jam',
+          startsOn: '2026-12-01',
+          endsOn: '2026-12-27',
+          milestones: 4,
+        },
+      }),
+    ).toBe('git · jam-1: 2026-12-01 → 2026-12-27, 4 mốc');
+  });
+});
+
 describe('mentee mentor audit lines (US-11, learning-hub#120)', () => {
   it('shows the mentee, the track and the change of mentor', () => {
     expect(actionLabel('mentor.assign')).toBe('Gán mentor cho mentee');
@@ -161,6 +186,18 @@ describe('mentee mentor audit lines (US-11, learning-hub#120)', () => {
         },
       }),
     ).toBe('@an · git: @old → chưa có');
+  });
+});
+
+describe('Q&A moderation audit lines (learning-hub#139)', () => {
+  it('shows the track and what was hidden or shown again', () => {
+    expect(actionLabel('qa.hide')).toBe('Ẩn bài hỏi đáp');
+    expect(
+      describeAudit({ action: 'qa.hide', metadata: { trackSlug: 'git', entity: 'answer' } }),
+    ).toBe('git: câu trả lời');
+    expect(
+      describeAudit({ action: 'qa.unhide', metadata: { trackSlug: 'git', entity: 'question' } }),
+    ).toBe('git: câu hỏi');
   });
 });
 

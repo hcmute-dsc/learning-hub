@@ -12,6 +12,23 @@ function setup() {
 }
 
 describe('InboxListener', () => {
+  it('queues peer advice for the author with ids only, never the reviewer (#142)', async () => {
+    const { listener, queued } = setup();
+    await listener.onPeerReviewGiven({
+      peerReviewId: 'p1',
+      submissionId: 's1',
+      exerciseId: 'e1',
+      memberId: 'binh',
+      reviewerId: 'an',
+    });
+    expect(queued()).toEqual([
+      {
+        type: OutboxTypes.PeerReview,
+        payload: { submissionId: 's1', exerciseId: 'e1', memberId: 'binh' },
+      },
+    ]);
+  });
+
   it('queues a review result with ids only', async () => {
     const { listener, queued } = setup();
     await listener.onReviewCompleted({
@@ -92,6 +109,33 @@ describe('InboxListener', () => {
           mentee: { id: 'an', login: 'an-dev', name: 'Nguyễn An' },
           mentor: null,
           previousMentor: { id: 'binh', login: 'binh', name: 'Trần Bình' },
+        },
+      },
+    ]);
+  });
+
+  it('queues a bell row for the asker only when someone else answers (#139)', async () => {
+    const { listener, queued } = setup();
+    const e = {
+      answerId: 'a1',
+      questionId: 'q1',
+      askerId: 'an',
+      answererId: 'binh',
+      answererLogin: 'binh',
+      notifyAsker: true,
+      targetTitle: 'Bài 1',
+      link: '/exercises/e1#q-q1',
+    };
+    await listener.onQaAnswerPosted({ ...e, answererId: 'an', notifyAsker: false });
+    await listener.onQaAnswerPosted(e);
+    expect(queued()).toEqual([
+      {
+        type: OutboxTypes.QaReply,
+        payload: {
+          askerId: 'an',
+          answererLogin: 'binh',
+          targetTitle: 'Bài 1',
+          link: '/exercises/e1#q-q1',
         },
       },
     ]);

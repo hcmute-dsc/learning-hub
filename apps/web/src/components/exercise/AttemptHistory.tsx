@@ -3,6 +3,7 @@ import type { SubmissionView } from '@hub/shared';
 import { formatDateTime, formatPercent } from '@/lib/format';
 import { ReviewCard, reviewAnchor } from '@/components/review/ReviewCard';
 import { ReviewThread } from '@/components/review/ReviewThread';
+import { PeerFeedbackList } from '@/components/peer-review/PeerFeedbackList';
 import { SUBMISSION_STATUS_LABEL } from '@/lib/labels';
 import { TONE_CLASS, submissionTone, type Tone } from './exercise-status';
 
@@ -19,9 +20,16 @@ const DOT_CLASS: Record<Tone, string> = {
 /**
  * Past attempts of one exercise as a compact timeline, newest first as the API returns
  * them (FRONTEND-DESIGN §2 AttemptHistory). A project attempt shows the mentor's
- * finished review under it (E7), and the conversation with the mentor (learning-hub#41).
+ * finished review under it (E7), the conversation with the mentor (learning-hub#41) and
+ * advice from other members (`isProject`, learning-hub#142).
  */
-export function AttemptHistory({ submissions }: { submissions: SubmissionView[] }) {
+export function AttemptHistory({
+  submissions,
+  isProject = false,
+}: {
+  submissions: SubmissionView[];
+  isProject?: boolean;
+}) {
   return (
     <section aria-labelledby="attempt-history" className="surface rounded-2xl p-5">
       <h2 id="attempt-history" className="flex items-center justify-between gap-2 font-semibold">
@@ -77,6 +85,7 @@ export function AttemptHistory({ submissions }: { submissions: SubmissionView[] 
                     <ReviewThread reviewId={s.review.id} />
                   </>
                 )}
+                {isProject && <PeerFeedbackList submissionId={s.id} />}
               </li>
             );
           })}

@@ -82,6 +82,11 @@ export class EnrollmentRepository {
     });
   }
 
+  /** The cohort code the member joined (learning-hub#134), checked by the caller. */
+  setCohort(id: string, cohort: string): Promise<EnrollmentRow> {
+    return this.prisma.enrollment.update({ where: { id }, data: { cohort }, select: columns });
+  }
+
   /**
    * Marks an active enrollment completed. Returns null when it was no longer active:
    * listeners of one event run in parallel (emitAsync), so two of them can try to

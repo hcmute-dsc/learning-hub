@@ -19,6 +19,13 @@ describe('settingsUpdateSchema', () => {
     expect(settingsUpdateSchema.safeParse({ leaderboardOptIn: 'yes' }).success).toBe(false);
   });
 
+  it('accepts the study reminder switch alone (learning-hub#136)', () => {
+    expect(settingsUpdateSchema.parse({ studyReminders: false })).toEqual({
+      studyReminders: false,
+    });
+    expect(settingsUpdateSchema.safeParse({ studyReminders: 'off' }).success).toBe(false);
+  });
+
   it('rejects an empty body, unknown fields and wrong types', () => {
     expect(settingsUpdateSchema.safeParse({}).success).toBe(false);
     expect(settingsUpdateSchema.safeParse({ leaderboard: true }).success).toBe(false);

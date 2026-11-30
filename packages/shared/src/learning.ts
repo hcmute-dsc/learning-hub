@@ -40,7 +40,10 @@ export interface ItemRef {
 
 // ------------------------------------------------------------------ E4: enrollment & progress
 
-/** POST /api/v1/tracks/:slug/enrollments  body (optional): { cohort } → 201 new, 200 existing */
+/**
+ * POST /api/v1/tracks/:slug/enrollments  body (optional): { cohort } → 201 new, 200 existing.
+ * `cohort` is the code of an existing, not ended cohort of this track (learning-hub#134).
+ */
 export const enrollSchema = z
   .object({ cohort: z.string().trim().min(1).max(40).optional() })
   .strict()
