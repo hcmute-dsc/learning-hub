@@ -1,9 +1,9 @@
-import type { ComponentPropsWithoutRef } from 'react';
+import { Children, isValidElement, type ComponentPropsWithoutRef } from 'react';
 import type { GlossaryTerm } from '@hub/shared';
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown';
 import rehypeHighlight from 'rehype-highlight';
 import rehypeRaw from 'rehype-raw';
-import rehypeSanitize from 'rehype-sanitize';
+import rehypeSanitize, { defaultSchema, type Options as SanitizeSchema } from 'rehype-sanitize';
 import remarkGfm from 'remark-gfm';
 import { rewriteContentUrl, type ContentOrigin } from './content-url';
 import type { DownloadLinks } from '@/components/track/downloads';
@@ -14,6 +14,8 @@ import { rehypeGlossaryTerms } from './glossary-terms';
 import { MermaidDiagram } from './MermaidDiagram';
 import { mermaidSource } from './mermaid-source';
 import { MEMBER_LINK_REL, rehypeMarkImagesInLinks, remarkMemberText } from './member-text';
+import { OsTabs } from './OsTabs';
+import { parseOsAttribute, remarkOsTabs } from './os-tabs';
 import { TableWrap } from './TableWrap';
 
 /**
@@ -31,6 +33,10 @@ import { TableWrap } from './TableWrap';
  *
  * ```mermaid fences are not highlighted: the `pre` component hands them to
  * MermaidDiagram, which draws them in the browser.
+ *
+ * Adjacent fences with `os=windows|macos|linux` in their meta become one set of tabs
+ * (learning-hub#181): remarkOsTabs wraps them in <div data-os-tabs>, SANITIZE_SCHEMA lets
+ * exactly those two attributes through, and the `div` component renders OsTabs.
  *
  * `from="member"` is for text a member typed (a content report, learning-hub#125): HTML is
  * shown as text instead of parsed, line breaks are kept (as in a GitHub issue), images
@@ -66,10 +72,10 @@ export function Markdown({
   return (
     <div className="markdown">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkOsTabs]}
         rehypePlugins={[
           rehypeRaw,
-          rehypeSanitize,
+          [rehypeSanitize, SANITIZE_SCHEMA],
           // After sanitize: the data-glossary it adds must not come from the author.
           [rehypeGlossaryTerms, terms],
           [rehypeHighlight, { detect: false, plainText: ['mermaid'] }],
@@ -87,6 +93,23 @@ export function Markdown({
     </div>
   );
 }
+
+/**
+ * The default GitHub-like schema, plus the two attributes of a set of OS tabs (os-tabs.ts) on
+ * <div>: `data-os-tabs` (a marker, any value) and `data-os` (only a list of known OSes).
+ * An author who writes them in raw HTML gets the same tabs, nothing more.
+ */
+const SANITIZE_SCHEMA: SanitizeSchema = {
+  ...defaultSchema,
+  attributes: {
+    ...defaultSchema.attributes,
+    div: [
+      ...(defaultSchema.attributes?.div ?? []),
+      'dataOsTabs',
+      ['dataOs', /^(windows|macos|linux)(,(windows|macos|linux))*$/],
+    ],
+  },
+};
 
 /**
  * The page title is the only <h1>, so Markdown headings move one level down to keep
@@ -108,6 +131,17 @@ const COMPONENTS: Components = {
   },
   // Wide tables scroll inside their own box instead of squeezing the columns.
   table: ({ node: _node, ...props }) => <TableWrap {...props} />,
+  div: ({ node, ...props }) => {
+    if (node?.properties?.dataOsTabs === undefined) return <div {...props} />;
+    // One block per <div data-os> child, in order (os-tabs.ts). Anything else, e.g.
+    // hand-written HTML, renders as a plain div.
+    const blocks = node.children
+      .filter((child) => child.type === 'element')
+      .map((child) => parseOsAttribute(child.properties.dataOs));
+    const panels = Children.toArray(props.children).filter(isValidElement);
+    const valid = blocks.length === panels.length && blocks.every((b) => b.length > 0);
+    return valid ? <OsTabs blocks={blocks} panels={panels} /> : <div {...props} />;
+  },
 };
 
 /** COMPONENTS plus the notes on <dfn data-glossary> that rehypeGlossaryTerms added. */

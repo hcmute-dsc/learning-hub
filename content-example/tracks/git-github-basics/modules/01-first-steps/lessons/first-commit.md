@@ -14,6 +14,16 @@ terms: [init, repository, commit]
 
 Lệnh init biến thư mục hiện tại thành một repository. Sau đó mỗi commit chốt một thay đổi.
 
+Tạo một file README trống. Lệnh khác nhau theo hệ điều hành, nên hub hiện chúng thành tab:
+
+```powershell os=windows
+New-Item README.md
+```
+
+```bash os=macos,linux
+touch README.md
+```
+
 ```bash
 git init
 git add README.md

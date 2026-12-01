@@ -1158,3 +1158,48 @@ describe('downloads', () => {
     expectIssue(result, TRACK, 'was not given the repo files');
   });
 });
+
+// ------------------------------------------------------------------ os= fences (learning-hub#181)
+
+describe('os= fences', () => {
+  const fence = (meta: string, code = 'curl http://localhost:8080') =>
+    `\`\`\`${meta}\n${code}\n\`\`\``;
+  const withBody = (...blocks: string[]) =>
+    parseWith((f) =>
+      edit(f, FIRST_COMMIT, '# Commit đầu tiên\n', `# Commit đầu tiên\n\n${blocks.join('\n\n')}\n`),
+    );
+
+  it('accepts one block per OS, comma lists, and separate groups that reuse an OS', () => {
+    const r = withBody(
+      fence('powershell os=windows'),
+      fence('bash os=macos,linux'),
+      'Rồi chạy lại:',
+      fence('powershell os=windows'),
+    );
+    expect(r.issues.filter((i) => i.path === FIRST_COMMIT)).toEqual([]);
+  });
+
+  it('accepts the example lesson, which uses os= tabs', () => {
+    expect(example.get(FIRST_COMMIT)).toContain('os=windows');
+  });
+
+  it('reports an unknown os value', () => {
+    const r = withBody(fence('bash os=ubuntu'));
+    expectIssue(r, FIRST_COMMIT, 'os "ubuntu" is not one of windows, macos, linux');
+  });
+
+  it('reports an empty os= and wrong case', () => {
+    expectIssue(withBody(fence('bash os=')), FIRST_COMMIT, 'os "" is not one of');
+    expectIssue(withBody(fence('bash os=Windows')), FIRST_COMMIT, 'os "Windows" is not one of');
+  });
+
+  it('reports an OS that has two blocks in one group', () => {
+    const r = withBody(fence('powershell os=windows'), fence('bash os=linux,windows'));
+    expectIssue(r, FIRST_COMMIT, 'windows already has a block in this group');
+  });
+
+  it('does not look inside other code blocks', () => {
+    const r = withBody('````markdown\n```bash os=dos\nx\n```\n````');
+    expect(r.issues.filter((i) => i.path === FIRST_COMMIT)).toEqual([]);
+  });
+});
