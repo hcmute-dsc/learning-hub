@@ -1,19 +1,24 @@
 import type { Metadata } from 'next';
+import type { TrackItemsProgress } from '@hub/shared';
 import { CohortChipLink } from '@/components/cohort/CohortChipLink';
 import { JoinCohortBanner } from '@/components/cohort/JoinCohortBanner';
 import { EnrollButton } from '@/components/learn/EnrollButton';
 import { ModuleOutline } from '@/components/learn/ModuleOutline';
 import { OpenModuleFromHash } from '@/components/learn/OpenModuleFromHash';
-import { plainInlineMarkdown } from '@/components/markdown/inline-markdown';
+import { SignInToLearn } from '@/components/learn/SignInToLearn';
+import { JsonLd } from '@/components/seo/JsonLd';
 import { countDone, openModuleIndex } from '@/components/learn/track-progress';
 import { ProgressPanel } from '@/components/track/ProgressPanel';
 import { StatCards } from '@/components/track/StatCards';
 import { TrackHeader } from '@/components/track/TrackHeader';
 import { TrackMentors } from '@/components/track/TrackMentors';
+import { TrackOutcomes } from '@/components/track/TrackOutcomes';
 import { TrackTabs } from '@/components/track/TrackTabs';
 import { trackTabs } from '@/components/track/track-docs';
 import { countByKind, listTrackItems } from '@/components/track/track-items';
+import { getMe } from '@/lib/api';
 import { loadCohortInvite, loadMyCohortChips } from '@/lib/cohort';
+import { courseJsonLd, metaDescription, publicPageMetadata } from '@/lib/seo';
 import { canSeeTrackStats, loadTrack, loadTrackMentors, loadTrackProgress } from '@/lib/track';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -21,13 +26,28 @@ type Params = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const track = await loadTrack(slug);
-  return {
+  return publicPageMetadata({
     title: track.title,
-    description: track.summary ? plainInlineMarkdown(track.summary) : undefined,
-  };
+    description: metaDescription(track.summary, `Lộ trình ${track.title} miễn phí của HCMUTE DSC.`),
+    path: `/tracks/${track.slug}`,
+  });
 }
 
-/** Track overview, in the spirit of Exercism's track page (e.g. exercism.org/tracks/go). */
+/** What a visitor who is not signed in "has done": nothing, and not enrolled. */
+const GUEST_PROGRESS: TrackItemsProgress = {
+  enrolled: false,
+  completed: false,
+  lessons: {},
+  exercises: {},
+  next: null,
+};
+
+/**
+ * Track overview, in the spirit of Exercism's track page (e.g. exercism.org/tracks/go).
+ * Public (learning-hub#165): visitors who are not signed in, and accounts still waiting for
+ * approval, see the outline and "Đăng nhập để học"; the member-only calls (progress,
+ * cohorts) are skipped for them. Lessons and exercises still need sign-in.
+ */
 export default async function TrackPage({
   params,
   searchParams,
@@ -37,14 +57,21 @@ export default async function TrackPage({
   // Load the track first: a bad slug (422) or an archived track (404) becomes notFound()
   // there. loadTrackProgress has no such mapping, so it must not fail first.
   const track = await loadTrack(slug);
+  const me = await getMe();
+  const member = me?.status === 'active';
   const [progress, canSeeStats, mentors, chips, invite] = await Promise.all([
-    loadTrackProgress(slug),
+    member ? loadTrackProgress(slug) : GUEST_PROGRESS,
     canSeeTrackStats(),
     loadTrackMentors(slug),
-    loadMyCohortChips(),
+    member ? loadMyCohortChips() : [],
     // the invitation link /tracks/<slug>?cohort=<code> (learning-hub#134)
-    typeof cohort === 'string' ? loadCohortInvite(slug, cohort) : null,
+    member && typeof cohort === 'string' ? loadCohortInvite(slug, cohort) : null,
   ]);
+  // after sign-in, come back here, with the cohort invitation if there was one
+  const returnTo =
+    typeof cohort === 'string'
+      ? `/tracks/${track.slug}?cohort=${encodeURIComponent(cohort)}`
+      : `/tracks/${track.slug}`;
   const chip = chips.find((c) => c.trackSlug === slug);
 
   const items = listTrackItems(track.modules, progress);
@@ -63,14 +90,19 @@ export default async function TrackPage({
         lessonCount={byKind.lessons.total}
         exerciseCount={byKind.exercises.total}
         action={
-          <EnrollButton
-            slug={track.slug}
-            enrolled={progress.enrolled}
-            completed={progress.completed}
-            next={progress.next}
-          />
+          member ? (
+            <EnrollButton
+              slug={track.slug}
+              enrolled={progress.enrolled}
+              completed={progress.completed}
+              next={progress.next}
+            />
+          ) : (
+            <SignInToLearn returnTo={returnTo} />
+          )
         }
       />
+      <JsonLd data={courseJsonLd(track)} />
 
       {invite && <JoinCohortBanner slug={track.slug} invite={invite} />}
       {chip && !invite && <CohortChipLink chip={chip} />}
@@ -87,6 +119,8 @@ export default async function TrackPage({
           enrolled={progress.enrolled}
         />
       )}
+
+      {!member && <TrackOutcomes modules={track.modules} />}
 
       <TrackMentors mentors={mentors} />
 
@@ -116,6 +150,16 @@ export default async function TrackPage({
           </>
         )}
       </section>
+
+      {!member && track.modules.length > 0 && (
+        <div className="surface flex flex-col items-start gap-3 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <p className="font-medium">
+            Miễn phí cho thành viên HCMUTE DSC. Bài học, bài tập và góp ý của mentor mở ra sau khi
+            đăng nhập.
+          </p>
+          <SignInToLearn returnTo={returnTo} />
+        </div>
+      )}
 
       <p className="muted text-xs">
         Nguồn: {track.source.repo} @ <code>{track.source.commitSha.slice(0, 7)}</code>

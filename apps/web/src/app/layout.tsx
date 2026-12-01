@@ -3,13 +3,32 @@ import type { ReactNode } from 'react';
 import { SiteFooter } from '@/components/site/SiteFooter';
 import { SiteHeader } from '@/components/site/SiteHeader';
 import { getMe } from '@/lib/api';
-import { SITE_NAME } from '@/lib/club';
+import { CLUB_SHORT_NAME, SITE_NAME } from '@/lib/club';
+import { SITE_URL } from '@/lib/seo';
 import './globals.css';
 
+const DESCRIPTION = `Học lập trình bằng cách làm cùng ${CLUB_SHORT_NAME}: lộ trình miễn phí, bài học ngắn, bài tập nộp qua GitHub và góp ý từ mentor.`;
+
+/**
+ * Defaults for every page (learning-hub#165). Public pages add their own description and
+ * canonical address with publicPageMetadata (lib/seo.ts); relative URLs resolve against
+ * `metadataBase`.
+ */
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
-  description: 'Học đi đôi với hành cùng HCMUTE Developer Student Club',
+  description: DESCRIPTION,
+  applicationName: SITE_NAME,
   icons: { apple: '/brand/apple-touch-icon.png' },
+  openGraph: {
+    type: 'website',
+    siteName: SITE_NAME,
+    locale: 'vi_VN',
+    title: SITE_NAME,
+    description: DESCRIPTION,
+    images: [{ url: '/brand/hcmute-dsc-mark.png', alt: CLUB_SHORT_NAME }],
+  },
+  twitter: { card: 'summary', title: SITE_NAME, description: DESCRIPTION },
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

@@ -1,8 +1,14 @@
 import type { Metadata } from 'next';
 import { CardGrid, type CardItem } from '@/components/home/CardGrid';
 import { CONTRIBUTE_LINKS } from '@/lib/contribute';
+import { publicPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = { title: 'Đóng góp' };
+export const metadata: Metadata = publicPageMetadata({
+  title: 'Đóng góp',
+  description:
+    'Cách đóng góp cho HCMUTE DSC Learning Hub: viết bài học, thêm lộ trình mới hoặc sửa code, tất cả qua pull request trên GitHub.',
+  path: '/contribute',
+});
 
 const WAYS: CardItem[] = [
   {

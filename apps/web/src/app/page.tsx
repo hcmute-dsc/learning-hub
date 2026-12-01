@@ -1,6 +1,46 @@
+import type { Metadata } from 'next';
+import type { CSSProperties } from 'react';
+import Link from 'next/link';
+import type { Paginated, TrackSummary } from '@hub/shared';
+import { parseFilters } from '@/components/catalog/catalog';
+import { TrackCard } from '@/components/catalog/TrackCard';
 import { CardGrid, type CardItem } from '@/components/home/CardGrid';
 import { HomeHero } from '@/components/home/HomeHero';
-import { CLUB_LINKS, CLUB_PROJECTS, CLUB_SHORT_NAME } from '@/lib/club';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { api } from '@/lib/api';
+import { CLUB_LINKS, CLUB_PROJECTS, CLUB_SHORT_NAME, SITE_NAME } from '@/lib/club';
+import { publicPageMetadata, SITE_URL } from '@/lib/seo';
+
+/** The front page anyone can open (learning-hub#165). */
+export const metadata: Metadata = publicPageMetadata({
+  description: `Học lập trình bằng cách làm cùng ${CLUB_SHORT_NAME}: lộ trình miễn phí như SQL, Git và GitHub, bài học ngắn, bài tập nộp qua GitHub và góp ý từ mentor.`,
+  path: '/',
+});
+
+/** How many tracks the front page shows; the rest are one click away on /tracks. */
+const HOME_TRACKS = 6;
+
+/**
+ * The newest tracks from the public catalog. The front page must still open when the API
+ * is down, so a failure shows the link to the catalog instead of an error page.
+ */
+async function loadHomeTracks(): Promise<TrackSummary[]> {
+  try {
+    return (await api<Paginated<TrackSummary>>(`/tracks?pageSize=${HOME_TRACKS}`)).data;
+  } catch {
+    return [];
+  }
+}
+
+/** Search engines read the site's name and its club from this (WebSite + Organization). */
+const SITE_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE_NAME,
+  url: SITE_URL,
+  inLanguage: 'vi',
+  publisher: { '@type': 'Organization', name: CLUB_SHORT_NAME, url: CLUB_LINKS.site },
+};
 
 const HOW_IT_WORKS: CardItem[] = [
   {
@@ -20,22 +60,6 @@ const HOW_IT_WORKS: CardItem[] = [
   },
 ];
 
-const TRACKS: CardItem[] = [
-  {
-    icon: '🗄️',
-    title: '30 ngày học SQL',
-    description:
-      'Từ SELECT tới index, transaction và window function với PostgreSQL 16. 32 bài học, dự án cuối khóa.',
-    link: { href: '/tracks/sql-30-days', label: 'Bắt đầu học' },
-  },
-  {
-    icon: '✍️',
-    title: 'Viết thêm lộ trình',
-    description: 'Nội dung do chính thành viên CLB viết và review bằng pull request.',
-    link: { href: CLUB_LINKS.contribute, label: 'Đóng góp nội dung' },
-  },
-];
-
 const PROJECTS: CardItem[] = CLUB_PROJECTS.map((p) => ({
   icon: p.icon,
   title: p.label,
@@ -43,21 +67,51 @@ const PROJECTS: CardItem[] = CLUB_PROJECTS.map((p) => ({
   link: { href: p.href, label: new URL(p.href).host },
 }));
 
-export default function HomePage() {
+export default async function HomePage() {
+  const tracks = await loadHomeTracks();
+  const noFilters = parseFilters({});
   return (
     <>
+      <JsonLd data={SITE_JSON_LD} />
       <HomeHero />
       <CardGrid
         id="how-it-works"
         title={`Học theo cách của ${CLUB_SHORT_NAME}`}
         items={HOW_IT_WORKS}
       />
-      <CardGrid
-        id="tracks"
-        title="Lộ trình"
-        intro="Đăng nhập bằng GitHub để tham gia và lưu tiến độ."
-        items={TRACKS}
-      />
+      <section aria-labelledby="tracks" className="mt-14">
+        <h2 id="tracks" className="text-center text-2xl font-bold">
+          Lộ trình
+        </h2>
+        <p className="muted mx-auto mt-2 max-w-2xl text-center">
+          Xem nội dung từng lộ trình trước khi học. Đăng nhập bằng GitHub để tham gia và lưu tiến
+          độ.
+        </p>
+        {tracks.length > 0 && (
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {tracks.map((track, index) => (
+              <li
+                key={track.id}
+                className="motion-fade-up"
+                style={{ '--i': index } as CSSProperties}
+              >
+                <TrackCard track={track} filters={noFilters} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-6 text-center">
+          <Link href="/tracks" className="font-medium text-brand-600 hover:underline">
+            Xem tất cả lộ trình →
+          </Link>
+          <span className="muted mx-2" aria-hidden>
+            ·
+          </span>
+          <Link href={CLUB_LINKS.contribute} className="font-medium text-brand-600 hover:underline">
+            Đóng góp một lộ trình mới
+          </Link>
+        </p>
+      </section>
       <CardGrid
         id="club-projects"
         title={`Các dự án khác của ${CLUB_SHORT_NAME}`}

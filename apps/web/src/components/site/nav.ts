@@ -19,10 +19,13 @@ export interface NavItem {
   icon?: string;
 }
 
+/** The track catalog: public, so guests get it too (learning-hub#165). */
+const TRACKS_LINK: NavItem = { href: '/tracks', label: 'Lộ trình', icon: '🧭' };
+
 /** Main links for people who are signed in. */
 const MEMBER_LINKS: NavItem[] = [
   { href: '/dashboard', label: 'Bảng điều khiển', icon: '🏠' },
-  { href: '/tracks', label: 'Lộ trình', icon: '🧭' },
+  TRACKS_LINK,
   { href: '/leaderboard', label: 'Xếp hạng', icon: '🏆' },
 ];
 
@@ -42,12 +45,12 @@ export function canReview(me: Me | null): boolean {
 }
 
 /**
- * Main links in the top bar, 4 for everyone: members end with Trưng bày, mentors and
- * admins with Review. Guests get none: every page behind them asks to sign in, so the
- * bar shows only the "Đăng nhập" button.
+ * Main links in the top bar, 4 for members: members end with Trưng bày, mentors and
+ * admins with Review. Guests get "Lộ trình" only, the one public section
+ * (learning-hub#165), next to the "Đăng nhập" button.
  */
 export function mainLinksFor(me: Me | null): NavItem[] {
-  if (!me) return [];
+  if (!me) return [TRACKS_LINK];
   return [...MEMBER_LINKS, canReview(me) ? REVIEW_LINK : SHOWCASE_LINK];
 }
 

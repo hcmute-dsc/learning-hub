@@ -7,6 +7,7 @@ import { getMe } from '@/lib/api';
 import { GlossaryList } from '@/components/track/GlossaryList';
 import { TrackTabs } from '@/components/track/TrackTabs';
 import { GLOSSARY_LABEL, trackTabs } from '@/components/track/track-docs';
+import { publicPageMetadata } from '@/lib/seo';
 import { canSeeTrackStats, loadTrack, loadTrackGlossary } from '@/lib/track';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -14,7 +15,11 @@ type Params = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const track = await loadTrack(slug);
-  return { title: `${GLOSSARY_LABEL} · ${track.title}` };
+  return publicPageMetadata({
+    title: `${GLOSSARY_LABEL} · ${track.title}`,
+    description: `Từ tiếng Anh của lộ trình ${track.title}: viết đầy đủ là gì, nghĩa đen là gì và dùng để làm gì.`,
+    path: `/tracks/${track.slug}/glossary`,
+  });
 }
 
 /**
@@ -53,11 +58,14 @@ export default async function TrackGlossaryPage({ params }: Params) {
               ✎ Sửa trên GitHub
             </a>
           )}
-          <ReportContentButton
-            target={{ kind: 'glossary', track: track.slug }}
-            title={GLOSSARY_LABEL}
-            trackTitle={track.title}
-          />
+          {/* public page (learning-hub#165); reporting needs an account */}
+          {me?.status === 'active' && (
+            <ReportContentButton
+              target={{ kind: 'glossary', track: track.slug }}
+              title={GLOSSARY_LABEL}
+              trackTitle={track.title}
+            />
+          )}
         </div>
       </header>
 

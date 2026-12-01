@@ -3,6 +3,8 @@ import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import type { Me, ProblemDetails } from '@hub/shared';
+import { loginHref } from './login-href';
+import { PAGE_PATH_HEADER } from './page-path';
 
 const API = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
 
@@ -38,7 +40,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (res.ok) return (await res.json()) as T;
 
   const problem = (await res.json().catch(() => null)) as ProblemDetails | null;
-  if (res.status === 401) redirect('/login');
+  // back to this page after GitHub sign-in (learning-hub#165)
+  if (res.status === 401) redirect(loginHref((await headers()).get(PAGE_PATH_HEADER)));
   if (problem?.code === 'ACCOUNT_PENDING') redirect('/pending');
   throw new ApiError(
     problem ?? {

@@ -13,7 +13,7 @@ import { REVIEW_LINK, accountLinksFor, mainLinksFor } from './nav';
  *
  *   [HCMUTE DSC logo → home]  main links (≤ 4)          [🔔] [avatar ▾ account menu]
  *
- * Which links each role gets is decided in nav.ts (guests: none, only "Đăng nhập").
+ * Which links each role gets is decided in nav.ts (guests: "Lộ trình" and "Đăng nhập").
  * Below md the main links move into the account menu, so the bar never wraps or scrolls.
  */
 export function SiteHeader({ me }: { me: Me | null }) {

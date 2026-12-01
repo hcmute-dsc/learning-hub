@@ -19,8 +19,8 @@ const person = (roles: Me['roles'], status: Me['status'] = 'active'): Me => ({
 const labels = (items: { label: string }[]) => items.map((i) => i.label);
 
 describe('mainLinksFor', () => {
-  it('gives guests none, since every page behind them asks to sign in', () => {
-    expect(mainLinksFor(null)).toEqual([]);
+  it('gives guests the public track catalog only (learning-hub#165)', () => {
+    expect(mainLinksFor(null).map((l) => l.href)).toEqual(['/tracks']);
   });
 
   it('gives members four links, the showcase last, and no Review', () => {

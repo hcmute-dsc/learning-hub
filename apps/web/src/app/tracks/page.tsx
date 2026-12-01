@@ -9,10 +9,19 @@ import {
   progressBySlug,
   tracksQuery,
 } from '@/components/catalog/catalog';
-import { api } from '@/lib/api';
+import { api, getMe } from '@/lib/api';
 import { CLUB_LINKS } from '@/lib/club';
+import { publicPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = { title: 'Lộ trình' };
+/** Public (learning-hub#165). A filtered list points search engines at the full one. */
+export const metadata: Metadata = publicPageMetadata({
+  title: 'Lộ trình',
+  description:
+    'Các lộ trình học lập trình miễn phí của HCMUTE DSC: bài học ngắn, bài tập thực hành nộp qua GitHub và góp ý từ mentor.',
+  path: '/tracks',
+});
+
+const NO_ENROLLMENTS = { data: [] as TrackProgress[] };
 
 /** Track catalog, laid out like Exercism's /tracks: hero, toolbar, grid of cards. */
 export default async function TracksPage({
@@ -21,9 +30,13 @@ export default async function TracksPage({
   searchParams: Promise<{ q?: string; level?: string; tag?: string | string[] }>;
 }) {
   const filters = parseFilters(await searchParams);
+  const me = await getMe();
   const [{ data: tracks, page }, { data: enrollments }, { data: tags }] = await Promise.all([
     api<Paginated<TrackSummary>>(`/tracks?${tracksQuery(filters)}`),
-    api<{ data: TrackProgress[] }>('/me/enrollments'),
+    // visitors and accounts waiting for approval have no enrollments to show
+    me?.status === 'active'
+      ? api<{ data: TrackProgress[] }>('/me/enrollments')
+      : Promise.resolve(NO_ENROLLMENTS),
     api<{ data: string[] }>('/tracks/tags'),
   ]);
   const progress = progressBySlug(enrollments);

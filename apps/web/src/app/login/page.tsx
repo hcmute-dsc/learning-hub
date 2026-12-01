@@ -1,18 +1,31 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { getMe } from '@/lib/api';
+import { githubLoginHref, returnPathOrNull } from '@/lib/login-href';
 
-export const metadata: Metadata = { title: 'Đăng nhập' };
+// Nothing to find here for search engines (learning-hub#165): no index, links still followed.
+export const metadata: Metadata = { title: 'Đăng nhập', robots: { index: false, follow: true } };
 
 const ERRORS: Record<string, string> = {
   state: 'Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.',
   suspended: 'Tài khoản của bạn đang bị tạm khóa. Liên hệ Ban chủ nhiệm nếu đây là nhầm lẫn.',
 };
 
+/**
+ * Sign in with GitHub. `?next=` is the page to come back to (learning-hub#165): a track's
+ * "Đăng nhập để học", or a lesson opened while signed out. Someone already signed in goes
+ * straight there.
+ */
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string | string[] }>;
 }) {
-  const { error } = await searchParams;
+  const { error, next } = await searchParams;
+  const returnPath = returnPathOrNull(typeof next === 'string' ? next : null);
+  const me = await getMe();
+  if (me) redirect(me.status === 'active' ? (returnPath ?? '/dashboard') : '/pending');
+
   return (
     <section className="surface mx-auto max-w-md rounded-2xl p-8">
       <h1 className="text-2xl font-bold">Đăng nhập</h1>
@@ -26,7 +39,7 @@ export default async function LoginPage({
         </p>
       )}
       <a
-        href="/api/v1/auth/github/login"
+        href={githubLoginHref(returnPath)}
         className="mt-6 block rounded-lg bg-[#24292f] px-4 py-2.5 text-center font-medium text-white hover:bg-black"
       >
         Đăng nhập với GitHub

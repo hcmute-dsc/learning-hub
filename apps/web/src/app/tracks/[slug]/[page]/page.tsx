@@ -13,6 +13,7 @@ import {
   TRACK_DOC_LABEL,
   trackTabs,
 } from '@/components/track/track-docs';
+import { publicPageMetadata } from '@/lib/seo';
 import { canSeeTrackStats, loadTrack, loadTrackDoc } from '@/lib/track';
 
 type Params = { params: Promise<{ slug: string; page: string }> };
@@ -21,7 +22,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug, page } = await params;
   if (!isTrackDocPage(page)) notFound();
   const track = await loadTrack(slug);
-  return { title: `${TRACK_DOC_LABEL[page]} · ${track.title}` };
+  return publicPageMetadata({
+    title: `${TRACK_DOC_LABEL[page]} · ${track.title}`,
+    description: `${TRACK_DOC_INTRO[page]} Lộ trình ${track.title}.`,
+    path: `/tracks/${track.slug}/${page}`,
+  });
 }
 
 /**
@@ -60,11 +65,14 @@ export default async function TrackDocPage({ params }: Params) {
               ✎ Sửa trên GitHub
             </a>
           )}
-          <ReportContentButton
-            target={{ kind: 'track_page', track: track.slug, page }}
-            title={TRACK_DOC_LABEL[page]}
-            trackTitle={track.title}
-          />
+          {/* public page (learning-hub#165); reporting needs an account */}
+          {me?.status === 'active' && (
+            <ReportContentButton
+              target={{ kind: 'track_page', track: track.slug, page }}
+              title={TRACK_DOC_LABEL[page]}
+              trackTitle={track.title}
+            />
+          )}
         </div>
       </header>
 
