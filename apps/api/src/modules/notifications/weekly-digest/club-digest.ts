@@ -1,10 +1,14 @@
 import {
   CLUB_DIGEST_NOTE_MAX,
+  DIGEST_MAX_PRAISED,
+  DIGEST_PRAISE_MIN_PERCENT,
   hasNews,
+  TOP_TRACK_MIN_MEMBERS,
   type ClubDigest,
   type ClubDigestFinisher,
+  type ClubDigestPraised,
 } from '@hub/shared';
-import type { ClubWeekFacts } from '../../leaderboard/club-week.reader';
+import type { ApprovedReview, ClubWeekFacts } from '../../leaderboard/club-week.reader';
 import { escapeDiscord } from '../messages';
 import type { ClubPost } from '../ports/notification-channel';
 
@@ -65,9 +69,57 @@ export function reviewSummary(rows: ClubWeekFacts['reviewers']): ClubDigest['rev
   return { count, topMentor: top && top.count > 0 ? top : null };
 }
 
+/**
+ * Rubric score in percent (rounded), like rubricTotal in reviews/review-rules.ts; null
+ * when the stored scores are not a usable [{ weight, score }] list.
+ */
+export function rubricPercent(stored: unknown): number | null {
+  if (!Array.isArray(stored)) return null;
+  let earned = 0;
+  let possible = 0;
+  for (const line of stored as { weight?: unknown; score?: unknown }[]) {
+    if (typeof line?.weight !== 'number' || typeof line?.score !== 'number') return null;
+    earned += line.score;
+    possible += line.weight;
+  }
+  return possible > 0 ? Math.round((earned / possible) * 100) : null;
+}
+
+/**
+ * "Bài được mentor khen" (learning-hub#153): approved reviews scored at least
+ * DIGEST_PRAISE_MIN_PERCENT on the rubric. Best score first, then the earliest review;
+ * one work per member, at most `max`.
+ */
+export function praisedWork(
+  reviews: ApprovedReview[],
+  max: number = DIGEST_MAX_PRAISED,
+): ClubDigestPraised[] {
+  const scored = reviews
+    .map((r) => ({ r, percent: rubricPercent(r.rubricScores) }))
+    .filter(
+      (x): x is { r: ApprovedReview; percent: number } =>
+        x.percent !== null && x.percent >= DIGEST_PRAISE_MIN_PERCENT,
+    )
+    .sort((a, b) => b.percent - a.percent || a.r.reviewedAt.getTime() - b.r.reviewedAt.getTime());
+  const seen = new Set<string>();
+  const praised: ClubDigestPraised[] = [];
+  for (const { r } of scored) {
+    if (seen.has(r.userId)) continue;
+    seen.add(r.userId);
+    praised.push({
+      user: { id: r.userId, displayName: r.displayName },
+      exercise: r.exercise,
+      mentor: r.mentor,
+    });
+    if (praised.length === max) break;
+  }
+  return praised;
+}
+
 export function digestFromFacts(facts: ClubWeekFacts): ClubDigest {
   return {
     finishers: groupFinishers(facts),
+    praised: praisedWork(facts.approvedReviews),
     topTrack: mostActiveTrack(facts.trackActivity),
     reviews: reviewSummary(facts.reviewers),
   };
@@ -104,6 +156,22 @@ function finisherLine(f: ClubDigestFinisher): string {
   return `• **${escapeDiscord(f.user.displayName, 60)}** ${parts.join('; ')}`;
 }
 
+function praisedBlock(praised: ClubDigestPraised[]): string {
+  if (!praised.length) return '';
+  const lines = praised.map(
+    (p) =>
+      `• **${escapeDiscord(p.user.displayName, 60)}** — bài “${escapeDiscord(p.exercise, 80)}” (mentor ${escapeDiscord(p.mentor, 60)})`,
+  );
+  return ['**🌟 Được mentor khen**', ...lines].join('\n');
+}
+
+/** "Track sôi nổi nhất" line; the member count only from TOP_TRACK_MIN_MEMBERS up. */
+export function topTrackLine(topTrack: ClubDigest['topTrack']): string {
+  if (!topTrack) return '';
+  const by = topTrack.members >= TOP_TRACK_MIN_MEMBERS ? ` bởi ${topTrack.members} thành viên` : '';
+  return `**🔥 Track sôi nổi nhất:** ${escapeDiscord(topTrack.title, 80)} — ${topTrack.completions} bài hoàn thành${by}`;
+}
+
 /**
  * The Discord post, or null when there is nothing to say. Members in `hiddenUserIds`
  * are left out. Nobody is pinged: the digest names, the leaderboard post tags.
@@ -119,13 +187,10 @@ export function buildDigestPost(input: {
   if (!hasNews(digest, input.hiddenUserIds)) return null;
   const hidden = new Set(input.hiddenUserIds);
   const finishers = digest.finishers.filter((f) => !hidden.has(f.user.id));
+  const praised = praisedBlock(digest.praised.filter((p) => !hidden.has(p.user.id)));
 
   const note = input.note.trim() ? escapeDiscord(input.note, CLUB_DIGEST_NOTE_MAX) : '';
-  let track = '';
-  if (digest.topTrack) {
-    const t = digest.topTrack;
-    track = `**🔥 Track sôi nổi nhất:** ${escapeDiscord(t.title, 80)} — ${t.completions} bài hoàn thành bởi ${t.members} thành viên`;
-  }
+  const track = topTrackLine(digest.topTrack);
   let review = '';
   if (digest.reviews.count > 0) {
     const top = digest.reviews.topMentor;
@@ -135,8 +200,8 @@ export function buildDigestPost(input: {
     review = `**📝 Review:** ${digest.reviews.count} bài đã được review.${thanks}`;
   }
   // Discord refuses an embed description over 4096 characters: the names get what is left.
-  const budget = DESCRIPTION_MAX - [note, track, review].join('\n\n').length - 40;
-  const blocks = [note, finishersBlock(finishers, budget), track, review].filter(Boolean);
+  const budget = DESCRIPTION_MAX - [note, praised, track, review].join('\n\n').length - 40;
+  const blocks = [note, finishersBlock(finishers, budget), praised, track, review].filter(Boolean);
 
   return {
     content: '📰 Bản tin tuần của HCMUTE DSC',

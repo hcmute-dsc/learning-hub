@@ -17,9 +17,35 @@ export interface ClubDigestFinisher {
   tracks: string[];
 }
 
+/**
+ * Work a mentor praised last week (learning-hub#153): an approved review whose rubric
+ * score is at least DIGEST_PRAISE_MIN_PERCENT. There is no separate "praise" button, so a
+ * (near) full rubric score is the mentor's praise. Opted-in members only, one per member.
+ */
+export interface ClubDigestPraised {
+  user: { id: string; displayName: string };
+  /** exercise title */
+  exercise: string;
+  /** the mentor who reviewed it (staff: naming them is fine) */
+  mentor: string;
+}
+
+/** Rubric score (percent) from which an approved review counts as praise. */
+export const DIGEST_PRAISE_MIN_PERCENT = 90;
+/** Praised works in one digest. */
+export const DIGEST_MAX_PRAISED = 2;
+
+/**
+ * Below this many members the top track's member count is left out of the Discord post:
+ * on a small track "by 1 member" tells who it was, and they may not have opted in (#153).
+ */
+export const TOP_TRACK_MIN_MEMBERS = 3;
+
 export interface ClubDigest {
   /** opted-in members only */
   finishers: ClubDigestFinisher[];
+  /** at most DIGEST_MAX_PRAISED, opted-in members only, best score first */
+  praised: ClubDigestPraised[];
   /** the track with the most exercises completed last week, by every member (counts only) */
   topTrack: { title: string; slug: string; completions: number; members: number } | null;
   /** finished reviews last week, and the mentor who did the most */
@@ -34,6 +60,7 @@ export function hasNews(digest: ClubDigest, hiddenUserIds: string[] = []): boole
   const hidden = new Set(hiddenUserIds);
   return (
     digest.finishers.some((f) => !hidden.has(f.user.id)) ||
+    digest.praised.some((p) => !hidden.has(p.user.id)) ||
     digest.topTrack !== null ||
     digest.reviews.count > 0
   );
@@ -55,6 +82,11 @@ export interface ClubDigestStatus {
   /** posting: a request is sending it right now */
   state: 'not_posted' | 'posting' | 'posted';
   postedAt: string | null;
+  /**
+   * false when the post is on Discord but its message id could not be saved: the week
+   * stays "posted" (never posted twice), but "Cập nhật" cannot find the message.
+   */
+  editable: boolean;
   updatedAt: string | null;
   /** the admin's note and hidden members of the post on Discord (empty before posting) */
   note: string;
@@ -63,8 +95,16 @@ export interface ClubDigestStatus {
   preview: ClubDigest;
 }
 
+/** ISO week id, e.g. "2026-W47". */
+export const CLUB_DIGEST_WEEK_ID = /^[0-9]{4}-W[0-9]{2}$/;
+
 /** What the admin edits before posting or updating. */
 export const clubDigestInputSchema = z.object({
+  /**
+   * The week the admin previewed. The API answers 409 (errors[0].path "weekId") when last
+   * week is another one by now, e.g. the page was opened on Sunday and posted on Monday.
+   */
+  weekId: z.string().regex(CLUB_DIGEST_WEEK_ID),
   /** a short opening line, shown above the digest */
   note: z.string().trim().max(CLUB_DIGEST_NOTE_MAX).default(''),
   /** finishers left out of the post (a member asked not to be named) */

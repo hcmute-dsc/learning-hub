@@ -822,8 +822,11 @@ model LeaderboardWeekPost {
 model ClubDigestPost {
   /// ISO week, e.g. "2026-W47"
   weekId           String   @id @map("week_id")
-  /// NULL only while the posting request is sending it (the row is the lock)
+  /// NULL while the posting request is sending it, or when Discord accepted the post but
+  /// the id could not be saved (then sentAt is set)
   discordMessageId String?  @map("discord_message_id")
+  /// when Discord accepted the post; a row with it is never freed for a re-post (#153)
+  sentAt           DateTime? @map("sent_at") @db.Timestamptz
   /// admin's opening line, at most 500 characters (CHECK in SQL migration)
   note             String   @default("")
   /// finishers the admin left out of the post

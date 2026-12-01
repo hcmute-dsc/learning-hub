@@ -2,13 +2,24 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { CLUB_DIGEST_NOTE_MAX, type ClubDigestStatus } from '@hub/shared';
+import {
+  CLUB_DIGEST_NOTE_MAX,
+  DIGEST_PRAISE_MIN_PERCENT,
+  TOP_TRACK_MIN_MEMBERS,
+  type ClubDigestStatus,
+} from '@hub/shared';
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
 import { sendJson } from '@/lib/client-api';
 import { formatDateTime } from '@/lib/format';
 import { useMutation } from '@/lib/use-mutation';
 import { ConfirmDialog } from './ConfirmDialog';
-import { DIGEST_STATE_LABEL, digestActions, toggleHidden } from './club-digest';
+import {
+  DIGEST_STATE_LABEL,
+  digestActions,
+  isWeekChanged,
+  toggleHidden,
+  WEEK_CHANGED_MESSAGE,
+} from './club-digest';
 
 /**
  * Weekly club digest (learning-hub#137): the admin reads last week's digest, adds a note,
@@ -28,6 +39,7 @@ export function ClubDigestPanel({ status }: { status: ClubDigestStatus }) {
     setDone(null);
     const res = await run(() =>
       sendJson<ClubDigestStatus>(`/admin/club-digest/${action}`, 'POST', {
+        weekId: status.weekId,
         note,
         hiddenUserIds: hidden,
       }),
@@ -78,11 +90,38 @@ export function ClubDigestPanel({ status }: { status: ClubDigestStatus }) {
         )}
       </div>
 
+      <div>
+        <h3 className="text-sm font-semibold">
+          Được mentor khen (review đạt từ {DIGEST_PRAISE_MIN_PERCENT}% điểm rubric)
+        </h3>
+        {preview.praised.length === 0 ? (
+          <p className="muted mt-1 text-sm italic">Chưa có.</p>
+        ) : (
+          <ul className="mt-1 space-y-1 text-sm">
+            {preview.praised.map((p) => (
+              <li key={p.user.id}>
+                <label className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={!hidden.includes(p.user.id)}
+                    onChange={() => setHidden((list) => toggleHidden(list, p.user.id))}
+                  />
+                  <span>
+                    <strong>{p.user.displayName}</strong> — bài “{p.exercise}” (mentor {p.mentor})
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
       <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
         <dt className="muted">Track sôi nổi nhất</dt>
         <dd>
           {preview.topTrack
-            ? `${preview.topTrack.title} — ${preview.topTrack.completions} bài, ${preview.topTrack.members} thành viên`
+            ? `${preview.topTrack.title} — ${preview.topTrack.completions} bài, ${preview.topTrack.members} thành viên${preview.topTrack.members < TOP_TRACK_MIN_MEMBERS ? ` (dưới ${TOP_TRACK_MIN_MEMBERS} người nên Discord không ghi số người)` : ''}`
             : 'Chưa có'}
         </dd>
         <dt className="muted">Review</dt>
@@ -131,7 +170,13 @@ export function ClubDigestPanel({ status }: { status: ClubDigestStatus }) {
           {done}
         </p>
       )}
-      <ProblemAlert problem={problem} />
+      {isWeekChanged(problem) ? (
+        <p role="alert" className="text-sm text-amber-700 dark:text-amber-400">
+          {WEEK_CHANGED_MESSAGE}
+        </p>
+      ) : (
+        <ProblemAlert problem={problem} />
+      )}
       <ConfirmDialog
         open={confirming}
         title={`Đăng bản tin tuần ${status.weekId}?`}
