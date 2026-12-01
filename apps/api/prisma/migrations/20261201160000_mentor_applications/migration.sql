@@ -1,7 +1,7 @@
 -- learning-hub#143: a member who completed a track asks to mentor it ("Đăng ký làm mentor");
 -- an admin approves (mentor role + track_mentors row) or rejects on /admin/mentors. Rows are
 -- kept as history. A new mentor can start as "Mentor tập sự" with a guide mentor.
--- DATABASE §3.16k.
+-- DATABASE §3.16n.
 
 -- CreateTable
 CREATE TABLE "mentor_applications" (

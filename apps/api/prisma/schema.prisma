@@ -651,7 +651,7 @@ model TrackMentor {
   @@map("track_mentors")
 }
 
-/// "Đăng ký làm mentor" (learning-hub#143, DATABASE §3.16k): a member who completed a track
+/// "Đăng ký làm mentor" (learning-hub#143, DATABASE §3.16n): a member who completed a track
 /// asks to mentor it; an admin approves or rejects on /admin/mentors. Rows are kept as
 /// history. One pending row per (user, track): partial unique index in the SQL migration.
 model MentorApplication {
