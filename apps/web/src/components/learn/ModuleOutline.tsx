@@ -1,5 +1,6 @@
 import type { Difficulty, ExerciseType, TrackItemsProgress } from '@hub/shared';
 import { ProgressBar } from '@/components/learn/ProgressBar';
+import { InlineMarkdown } from '@/components/markdown/InlineMarkdown';
 import { ItemRow } from '@/components/track/ItemRow';
 import { exerciseTone, lessonTone } from '@/components/track/track-items';
 import {
@@ -70,7 +71,11 @@ export function ModuleOutline({
             {module.title}
             {finished && <span className="sr-only"> (đã hoàn thành)</span>}
           </h3>
-          {module.summary && <p className="muted mt-1 text-sm">{module.summary}</p>}
+          {module.summary && (
+            <p className="muted mt-1 text-sm">
+              <InlineMarkdown text={module.summary} />
+            </p>
+          )}
           {enrolled && count.total > 0 && (
             <div className="mt-3 flex items-center gap-3 text-sm">
               <div className="max-w-48 flex-1">

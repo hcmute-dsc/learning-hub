@@ -4,6 +4,7 @@ import { JoinCohortBanner } from '@/components/cohort/JoinCohortBanner';
 import { EnrollButton } from '@/components/learn/EnrollButton';
 import { ModuleOutline } from '@/components/learn/ModuleOutline';
 import { OpenModuleFromHash } from '@/components/learn/OpenModuleFromHash';
+import { plainInlineMarkdown } from '@/components/markdown/inline-markdown';
 import { countDone, openModuleIndex } from '@/components/learn/track-progress';
 import { ProgressPanel } from '@/components/track/ProgressPanel';
 import { StatCards } from '@/components/track/StatCards';
@@ -20,7 +21,10 @@ type Params = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const track = await loadTrack(slug);
-  return { title: track.title, description: track.summary ?? undefined };
+  return {
+    title: track.title,
+    description: track.summary ? plainInlineMarkdown(track.summary) : undefined,
+  };
 }
 
 /** Track overview, in the spirit of Exercism's track page (e.g. exercism.org/tracks/go). */

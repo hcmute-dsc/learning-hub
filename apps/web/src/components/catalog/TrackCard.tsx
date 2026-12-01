@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { TrackSummary } from '@hub/shared';
 import { ProgressBar } from '@/components/learn/ProgressBar';
 import { HexIcon } from '@/components/ui/HexIcon';
+import { plainInlineMarkdown } from '@/components/markdown/inline-markdown';
 import { LEVEL_LABEL } from '@/lib/labels';
 import { trackIconLabel } from '@/lib/track-icon';
 import { toggleTagHref, type CatalogFilters } from './catalog';
@@ -46,7 +47,12 @@ export function TrackCard({
         </span>
       </span>
 
-      {track.summary && <span className="muted mt-3 line-clamp-2 text-sm">{track.summary}</span>}
+      {/* The whole card is a link, so the summary loses its links here (learning-hub#164). */}
+      {track.summary && (
+        <span className="muted mt-3 line-clamp-2 text-sm">
+          {plainInlineMarkdown(track.summary)}
+        </span>
+      )}
 
       <span className="mt-3 flex flex-1 flex-wrap content-start gap-1.5">
         <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">

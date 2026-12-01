@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { TrackLevel } from '@hub/shared';
 import { Breadcrumbs } from '@/components/learn/Breadcrumbs';
+import { InlineMarkdown } from '@/components/markdown/InlineMarkdown';
 import { HexIcon } from '@/components/ui/HexIcon';
 import { LEVEL_LABEL } from '@/lib/labels';
 import { trackIconLabel } from '@/lib/track-icon';
@@ -39,7 +40,11 @@ export function TrackHeader({
 
           <div className="min-w-0 flex-1">
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
-            {summary && <p className="muted mt-2 max-w-2xl sm:text-lg">{summary}</p>}
+            {summary && (
+              <p className="muted mt-2 max-w-2xl sm:text-lg">
+                <InlineMarkdown text={summary} />
+              </p>
+            )}
 
             <ul aria-label="Thông tin lộ trình" className="mt-4 flex flex-wrap gap-2 text-sm">
               {level && <Chip icon="📶">{LEVEL_LABEL[level]}</Chip>}
