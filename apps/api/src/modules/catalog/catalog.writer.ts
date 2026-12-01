@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { exerciseIndex, type ContentTree, type DownloadBundle } from '@hub/content';
 import { Prisma } from '@prisma/client';
-import { downloadBlobRows, trackRowData, trackSnapshotHash } from './catalog-rows';
+import { downloadBlobRows, lessonRowData, trackRowData, trackSnapshotHash } from './catalog-rows';
 import type { CatalogChanges, DbSnapshot } from './catalog.types';
 
 type Tx = Prisma.TransactionClient;
@@ -92,19 +92,7 @@ export class CatalogWriter {
         }
         for (const l of m.lessons) {
           if (!plan.upsert.lesson.has(l.uid)) continue;
-          const data = {
-            moduleId: m.uid,
-            slug: l.slug,
-            title: l.title,
-            bodyMd: l.bodyMd,
-            estMinutes: l.estMinutes,
-            terms: l.terms,
-            position: l.position,
-            status: 'active',
-            sourcePath: l.sourcePath,
-            contentHash: l.hash,
-            ...v,
-          };
+          const data = { moduleId: m.uid, ...lessonRowData(l), ...v };
           await tx.lesson.upsert({
             where: { id: l.uid },
             create: { id: l.uid, ...data },

@@ -49,7 +49,15 @@ function trackRow(over: Partial<TrackDetailRow> = {}): TrackDetailRow {
         slug: '01-foundations',
         title: 'Nền tảng',
         summary: null,
-        lessons: [{ id: 'l1', slug: 'day-01', title: 'Ngày 1', estMinutes: 30 }],
+        lessons: [
+          {
+            id: 'l1',
+            slug: 'day-01',
+            title: 'Ngày 1',
+            summary: 'Chạy câu `SELECT` đầu tiên.',
+            estMinutes: 30,
+          },
+        ],
         exercises: [
           { id: 'e1', slug: 'ex-01', title: 'Bài tập 1', type: 'quiz', difficulty: 'easy' },
         ],
@@ -125,8 +133,22 @@ describe('toTrackDetail', () => {
       id: 'l1',
       slug: 'day-01',
       title: 'Ngày 1',
+      summary: 'Chạy câu `SELECT` đầu tiên.',
       estMinutes: 30,
     });
+  });
+
+  it('gives each lesson its summary for the outline, null when it has none (learning-hub#171)', () => {
+    const base = trackRow().modules[0];
+    const row = trackRow({
+      modules: [
+        { ...base, lessons: [...base.lessons, { ...base.lessons[0], id: 'l2', summary: null }] },
+      ],
+    });
+    expect(toTrackDetail(row, null).modules[0].lessons.map((l) => l.summary)).toEqual([
+      'Chạy câu `SELECT` đầu tiên.',
+      null,
+    ]);
   });
 });
 
@@ -231,6 +253,7 @@ describe('toLessonContext', () => {
     id: 'l1',
     slug: 'day-01',
     title: 'Ngày 1',
+    summary: 'Chạy câu `SELECT` đầu tiên.',
     bodyMd: '# Ngày 1',
     estMinutes: 30,
     terms: [],
@@ -262,6 +285,11 @@ describe('toLessonContext', () => {
       repo: SQL_REPO,
       commitSha: 'c0ffee1',
     });
+  });
+
+  it('returns the summary for the top of the lesson page (learning-hub#171)', () => {
+    expect(toLessonContext(lesson).summary).toBe('Chạy câu `SELECT` đầu tiên.');
+    expect(toLessonContext({ ...lesson, summary: null }).summary).toBeNull();
   });
 
   it('names its track, module and linked exercises', () => {

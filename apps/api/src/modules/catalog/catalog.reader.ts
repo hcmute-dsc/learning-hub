@@ -38,6 +38,8 @@ export interface LessonContext {
   id: string;
   slug: string;
   title: string;
+  /** one paragraph of inline Markdown (learning-hub#171), null when the lesson has none */
+  summary: string | null;
   bodyMd: string;
   estMinutes: number | null;
   sourcePath: string;

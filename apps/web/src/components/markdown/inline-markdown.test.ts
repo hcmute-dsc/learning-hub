@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { plainInlineMarkdown, splitInlineMarkdown } from './inline-markdown';
+import {
+  plainInlineMarkdown,
+  splitInlineMarkdown,
+  splitInlineMarkdownWithoutLinks,
+} from './inline-markdown';
 
 describe('splitInlineMarkdown', () => {
   it('keeps plain text as one part', () => {
@@ -71,5 +75,29 @@ describe('plainInlineMarkdown', () => {
 
   it('leaves text without Markdown unchanged', () => {
     expect(plainInlineMarkdown('Không có gì đặc biệt')).toBe('Không có gì đặc biệt');
+  });
+});
+
+// learning-hub#171: a lesson summary sits inside the outline row, which is a link itself.
+describe('splitInlineMarkdownWithoutLinks', () => {
+  it('keeps code and turns links into text joined with the words around them', () => {
+    expect(
+      splitInlineMarkdownWithoutLinks(
+        'Dùng `SELECT`, xem [bảng mẫu](/tracks/sql) và [docs](https://x.io).',
+      ),
+    ).toEqual([
+      { kind: 'text', text: 'Dùng ' },
+      { kind: 'code', text: 'SELECT' },
+      { kind: 'text', text: ', xem bảng mẫu và docs.' },
+    ]);
+  });
+
+  it('leaves text without links as splitInlineMarkdown does', () => {
+    const text = 'Lệnh `git init` tạo kho.';
+    expect(splitInlineMarkdownWithoutLinks(text)).toEqual(splitInlineMarkdown(text));
+  });
+
+  it('gives nothing for an empty summary', () => {
+    expect(splitInlineMarkdownWithoutLinks('')).toEqual([]);
   });
 });

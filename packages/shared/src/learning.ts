@@ -202,6 +202,12 @@ export interface LessonView {
   id: string;
   slug: string;
   title: string;
+  /**
+   * Front matter `summary` (CONTENT-SPECIFICATION §3.3, learning-hub#171): one paragraph with
+   * inline Markdown (`[text](/path)` links and `code`), at most 400 characters. Null when the
+   * lesson has none.
+   */
+  summary: string | null;
   /** Markdown from the content repo. The web MUST sanitize when rendering (SECURITY §3). */
   bodyMd: string;
   estMinutes: number | null;

@@ -311,10 +311,11 @@ function parseLesson(
   if (!data) return null;
   checkMarkdown(lessonPath, body, ctx.issues);
 
-  const { terms, ...lesson } = {
+  const { terms, summary, ...lesson } = {
     uid: data.uid,
     slug: data.slug,
     title: data.title,
+    summary: data.summary ?? null,
     bodyMd: body.trim(),
     estMinutes: data.estimatedMinutes ?? null,
     objectives: data.objectives,
@@ -323,10 +324,15 @@ function parseLesson(
     position,
     sourcePath: lessonPath,
   };
-  // Empty `terms` is left out of the hash, so lessons written before the glossary existed
-  // keep their hash and are not reported as changed.
-  const hash = contentHash(terms.length > 0 ? { ...lesson, terms } : lesson);
-  return { ...lesson, terms, hash };
+  // Empty `terms` and a missing `summary` are left out of the hash, so lessons written before
+  // the glossary (learning-hub#106) or summaries (#171) existed keep their hash and are not
+  // reported as changed.
+  const hash = contentHash({
+    ...lesson,
+    ...(terms.length > 0 && { terms }),
+    ...(summary !== null && { summary }),
+  });
+  return { ...lesson, summary, terms, hash };
 }
 
 function parseExercise(

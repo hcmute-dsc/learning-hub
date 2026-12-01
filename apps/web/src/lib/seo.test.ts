@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { courseJsonLd, jsonLdScript, metaDescription, publicPageMetadata, SITE_URL } from './seo';
+import {
+  courseJsonLd,
+  jsonLdScript,
+  lessonMetadata,
+  metaDescription,
+  publicPageMetadata,
+  SITE_URL,
+} from './seo';
 
 const track = {
   slug: 'sql-30-days',
@@ -87,5 +94,28 @@ describe('jsonLdScript', () => {
     const out = jsonLdScript({ name: '</script><script>alert(1)</script>' });
     expect(out).not.toContain('</script>');
     expect(JSON.parse(out)).toEqual({ name: '</script><script>alert(1)</script>' });
+  });
+});
+
+// learning-hub#171
+describe('lessonMetadata', () => {
+  it('uses the lesson summary without Markdown as the description', () => {
+    expect(
+      lessonMetadata({
+        title: 'Ngày 1',
+        summary: 'Chạy `SELECT` đầu tiên, xem [cài đặt](/tracks/sql-30-days/setup).',
+      }),
+    ).toEqual({ title: 'Ngày 1', description: 'Chạy SELECT đầu tiên, xem cài đặt.' });
+  });
+
+  it('keeps only the title for a lesson without summary', () => {
+    expect(lessonMetadata({ title: 'Ngày 1', summary: null })).toEqual({ title: 'Ngày 1' });
+  });
+
+  it('cuts a long summary like other descriptions', () => {
+    const summary = 'Một câu khá dài về truy vấn dữ liệu. '.repeat(11).trim();
+    const description = lessonMetadata({ title: 'Ngày 1', summary }).description!;
+    expect(description.length).toBeLessThanOrEqual(160);
+    expect(description.endsWith('…')).toBe(true);
   });
 });

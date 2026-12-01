@@ -17,7 +17,13 @@ export interface ModuleOutlineData {
   slug: string;
   title: string;
   summary: string | null;
-  lessons: { id: string; title: string; estMinutes: number | null }[];
+  lessons: {
+    id: string;
+    title: string;
+    /** one-paragraph summary from the front matter (learning-hub#171), null when none */
+    summary: string | null;
+    estMinutes: number | null;
+  }[];
   exercises: { id: string; title: string; type: ExerciseType; difficulty: Difficulty }[];
 }
 
@@ -109,6 +115,7 @@ export function ModuleOutline({
                 kind="lesson"
                 href={lessonHref(l.id)}
                 title={l.title}
+                summary={l.summary}
                 tone={lessonTone(status)}
                 statusText={enrolled ? LESSON_PROGRESS_LABEL[status].text : null}
                 meta={l.estMinutes ? `${l.estMinutes} phút` : null}

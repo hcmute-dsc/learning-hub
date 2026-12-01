@@ -49,6 +49,23 @@ export function splitInlineMarkdown(text: string): InlineMarkdownPart[] {
 }
 
 /**
+ * `splitInlineMarkdown` with every link reduced to its text, `code` kept. For a summary shown
+ * inside another link, such as a lesson row of the track outline (learning-hub#171): an `<a>`
+ * inside an `<a>` is invalid HTML and the click would be ambiguous.
+ */
+export function splitInlineMarkdownWithoutLinks(text: string): InlineMarkdownPart[] {
+  const parts: InlineMarkdownPart[] = [];
+  for (const part of splitInlineMarkdown(text)) {
+    const kind = part.kind === 'link' ? 'text' : part.kind;
+    const last = parts.at(-1);
+    // Join the link text with the words around it, so the row reads as one run of text.
+    if (kind === 'text' && last?.kind === 'text') last.text += part.text;
+    else parts.push({ kind, text: part.text });
+  }
+  return parts;
+}
+
+/**
  * The same text without Markdown, for places that cannot hold links or code: the
  * `<meta name="description">` tag and the track cards, which are links themselves.
  */

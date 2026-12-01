@@ -108,11 +108,25 @@ export const moduleFileSchema = z
   .strict();
 export type ModuleFile = z.infer<typeof moduleFileSchema>;
 
+/** Longest lesson `summary`, in characters (§3.3). */
+export const LESSON_SUMMARY_MAX = 400;
+
 export const lessonFrontMatterSchema = z
   .object({
     uid,
     slug,
     title: z.string().min(1).max(160),
+    /**
+     * What the lesson teaches, in one paragraph: shown under its title in the track outline
+     * and at the top of the lesson page (§3.3, learning-hub#171). Same inline Markdown as a
+     * track summary: `[text](/path)` links and `code`.
+     */
+    summary: yamlText()
+      .trim()
+      .min(1)
+      .max(LESSON_SUMMARY_MAX)
+      .refine((text) => !/\n\s*\n/.test(text), 'summary must be one paragraph (no blank line)')
+      .optional(),
     estimatedMinutes: z.number().int().positive().max(600).optional(),
     objectives: z.array(z.string().min(1)).default([]),
     prerequisites: z.array(itemRef).default([]),

@@ -10,9 +10,11 @@ import { NewWords } from '@/components/learn/NewWords';
 import { RelatedExercises } from '@/components/learn/RelatedExercises';
 import { TrackSidebar } from '@/components/learn/TrackSidebar';
 import { editOnGitHubUrl } from '@/components/markdown/content-url';
+import { InlineMarkdown } from '@/components/markdown/InlineMarkdown';
 import { Markdown } from '@/components/markdown/Markdown';
 import { QaSection } from '@/components/qa/QaSection';
 import { apiOrNotFound, getMe } from '@/lib/api';
+import { lessonMetadata } from '@/lib/seo';
 import { loadDownloadLinks, loadTrack, loadTrackProgress } from '@/lib/track';
 
 type Params = { params: Promise<{ id: string }> };
@@ -23,8 +25,7 @@ async function loadLesson(id: string): Promise<LessonView> {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { id } = await params;
-  const lesson = await loadLesson(id);
-  return { title: lesson.title };
+  return lessonMetadata(await loadLesson(id));
 }
 
 /**
@@ -67,6 +68,11 @@ export default async function LessonPage({ params }: Params) {
             ]}
           />
           <h1 className="mt-3 text-3xl font-bold leading-tight sm:text-4xl">{lesson.title}</h1>
+          {lesson.summary && (
+            <p className="muted mt-3 text-lg leading-relaxed">
+              <InlineMarkdown text={lesson.summary} />
+            </p>
+          )}
           <div className="muted mt-3 flex flex-wrap items-center gap-3 text-sm">
             <LessonStatusBadge status={lesson.progress} />
             {lesson.estMinutes && <span>⏱ {lesson.estMinutes} phút đọc</span>}

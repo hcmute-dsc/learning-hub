@@ -8,6 +8,8 @@ export interface LessonNode {
   uid: string;
   slug: string;
   title: string;
+  /** front matter `summary` (§3.3, learning-hub#171): one paragraph of inline Markdown, or null */
+  summary: string | null;
   bodyMd: string;
   estMinutes: number | null;
   objectives: string[];

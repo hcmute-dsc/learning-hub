@@ -271,6 +271,8 @@ model Lesson {
   moduleId         String   @map("module_id") @db.Uuid
   slug             String
   title            String
+  /// front matter `summary` (one paragraph, inline Markdown): track outline and lesson page
+  summary          String?
   bodyMd           String   @map("body_md")
   estMinutes       Int?     @map("est_minutes") @db.SmallInt
   /// glossary terms this lesson introduces (front matter `terms:`), as written

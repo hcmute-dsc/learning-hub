@@ -36,6 +36,7 @@ export class LessonService {
       id: lesson.id,
       slug: lesson.slug,
       title: lesson.title,
+      summary: lesson.summary,
       bodyMd: lesson.bodyMd,
       estMinutes: lesson.estMinutes,
       track: { slug: lesson.track.slug, title: lesson.track.title },

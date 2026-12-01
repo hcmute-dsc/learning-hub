@@ -1,6 +1,12 @@
-import type { TrackNode } from '@hub/content';
+import type { LessonNode, TrackNode } from '@hub/content';
 import { Prisma } from '@prisma/client';
-import { downloadBlobRows, STALE_HASH, trackRowData, trackSnapshotHash } from './catalog-rows';
+import {
+  downloadBlobRows,
+  lessonRowData,
+  STALE_HASH,
+  trackRowData,
+  trackSnapshotHash,
+} from './catalog-rows';
 
 const node: TrackNode = {
   uid: '00000000-0000-4000-8000-000000000001',
@@ -88,5 +94,48 @@ describe('track downloads rows (learning-hub#170)', () => {
     expect(rows[0]).toMatchObject({ trackId: 't1', sha256: file.sha256, sizeBytes: 4 });
     expect(new Uint8Array(rows[0].content)).toEqual(bytes);
     expect(downloadBlobRows('t1', [])).toEqual([]);
+  });
+});
+
+describe('lessonRowData', () => {
+  const lesson: LessonNode = {
+    uid: '00000000-0000-4000-8000-000000000101',
+    slug: 'select-basics',
+    title: 'SELECT cơ bản',
+    summary: 'Lấy cột bằng `SELECT`, xem [bảng mẫu](/tracks/sql-30-days).',
+    bodyMd: '# SELECT',
+    estMinutes: 15,
+    objectives: [],
+    prerequisites: [],
+    terms: ['select'],
+    position: 2,
+    sourcePath: 'tracks/sql-30-days/modules/01/lessons/select-basics.md',
+    hash: 'b'.repeat(64),
+  };
+
+  // learning-hub#171: the outline and the lesson page read it from the row.
+  it('writes the summary of the front matter', () => {
+    expect(lessonRowData(lesson).summary).toBe(
+      'Lấy cột bằng `SELECT`, xem [bảng mẫu](/tracks/sql-30-days).',
+    );
+  });
+
+  it('writes null for a lesson without summary', () => {
+    expect(lessonRowData({ ...lesson, summary: null }).summary).toBeNull();
+  });
+
+  it('keeps the other columns as before', () => {
+    expect(lessonRowData(lesson)).toEqual({
+      slug: 'select-basics',
+      title: 'SELECT cơ bản',
+      summary: lesson.summary,
+      bodyMd: '# SELECT',
+      estMinutes: 15,
+      terms: ['select'],
+      position: 2,
+      status: 'active',
+      sourcePath: 'tracks/sql-30-days/modules/01/lessons/select-basics.md',
+      contentHash: 'b'.repeat(64),
+    });
   });
 });

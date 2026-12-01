@@ -98,7 +98,14 @@ export interface TrackDetailRow extends TrackRow, TrackDocsRow {
     slug: string;
     title: string;
     summary: string | null;
-    lessons: { id: string; slug: string; title: string; estMinutes: number | null }[];
+    lessons: {
+      id: string;
+      slug: string;
+      title: string;
+      /** front matter `summary` (learning-hub#171), null when the lesson has none */
+      summary: string | null;
+      estMinutes: number | null;
+    }[];
     exercises: { id: string; slug: string; title: string; type: string; difficulty: string }[];
   }[];
 }
@@ -136,10 +143,11 @@ export function toTrackDetail(track: TrackDetailRow, published: Source | null) {
       summary: m.summary,
       // Fields picked one by one: GET /tracks/:slug is public (learning-hub#165), so a
       // wider Prisma select must never pass a lesson or exercise body through.
-      lessons: m.lessons.map(({ id, slug, title, estMinutes }) => ({
+      lessons: m.lessons.map(({ id, slug, title, summary, estMinutes }) => ({
         id,
         slug,
         title,
+        summary,
         estMinutes,
       })),
       exercises: m.exercises.map(({ id, slug, title, type, difficulty }) => ({
@@ -242,6 +250,8 @@ export interface LessonRow {
   id: string;
   slug: string;
   title: string;
+  /** front matter `summary` (§3.3, learning-hub#171), null when the lesson has none */
+  summary: string | null;
   bodyMd: string;
   estMinutes: number | null;
   /** front matter `terms:` (§3.1c) */
@@ -267,6 +277,7 @@ export function toLessonContext(lesson: LessonRow, published: Source | null = nu
     id: lesson.id,
     slug: lesson.slug,
     title: lesson.title,
+    summary: lesson.summary,
     bodyMd: lesson.bodyMd,
     estMinutes: lesson.estMinutes,
     sourcePath: lesson.sourcePath,

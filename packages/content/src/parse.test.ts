@@ -1022,8 +1022,56 @@ describe('glossary', () => {
 
   it('keeps the hash of a lesson without terms as it was before terms existed', () => {
     const lesson = gitTrack(parseContent(example)).modules[0].lessons[0];
-    const { hash, terms: _t, ...rest } = lesson;
+    const { hash, terms: _t, summary: _s, ...rest } = lesson;
     expect(hash).toBe(contentHash(rest));
+  });
+});
+
+// ------------------------------------------------------------------ lesson summary (§3.3, learning-hub#171)
+
+describe('lesson summary', () => {
+  const TITLE = 'title: Git là gì và vì sao cần nó';
+  const lessons = (result: ParseResult) =>
+    result.tree.tracks.find((t) => t.slug === 'git-github-basics')!.modules[0].lessons;
+  const withSummary = (...lines: string[]) =>
+    parseWith((files) => edit(files, WHAT_IS_GIT, TITLE, [TITLE, ...lines].join('\n')));
+
+  it('is optional: a lesson without summary has null and keeps the hash it had before', () => {
+    const lesson = lessons(parseContent(example))[0];
+    expect(lesson.summary).toBeNull();
+    const { hash, summary: _s, terms: _t, ...rest } = lesson;
+    expect(hash).toBe(contentHash(rest));
+  });
+
+  it('reads the summary, trimmed, and changes the hash of that lesson only', () => {
+    const before = lessons(parseContent(example));
+    const result = withSummary('summary: "  Vì sao cần `git` để lưu lịch sử. "');
+    expect(result.issues).toEqual([]);
+    const after = lessons(result);
+    expect(after[0].summary).toBe('Vì sao cần `git` để lưu lịch sử.');
+    expect(after[0].hash).not.toBe(before[0].hash);
+    expect(after[1].hash).toBe(before[1].hash);
+  });
+
+  it('accepts 400 characters and rejects 401', () => {
+    expect(withSummary(`summary: ${'a'.repeat(400)}`).issues).toEqual([]);
+    expectIssue(withSummary(`summary: ${'a'.repeat(401)}`), WHAT_IS_GIT, 'summary');
+  });
+
+  it('accepts a folded block, rejects an empty summary or two paragraphs', () => {
+    const folded = withSummary('summary: >-', '  Dòng một', '  dòng hai.');
+    expect(folded.issues).toEqual([]);
+    expect(lessons(folded)[0].summary).toBe('Dòng một dòng hai.');
+    expectIssue(withSummary('summary: "   "'), WHAT_IS_GIT, 'summary');
+    expectIssue(
+      withSummary('summary: |', '  Đoạn một.', '', '  Đoạn hai.'),
+      WHAT_IS_GIT,
+      'one paragraph',
+    );
+  });
+
+  it('says why a bare null is not text', () => {
+    expectIssue(withSummary('summary: ~'), WHAT_IS_GIT, 'YAML reads a bare NULL');
   });
 });
 

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { InlineMarkdown } from '@/components/markdown/InlineMarkdown';
 import type { ItemTone } from './track-items';
 import { TONE_DOT_CLASS, ToneIcon } from './tone';
 
@@ -10,6 +11,7 @@ export function ItemRow({
   kind,
   href,
   title,
+  summary,
   tone,
   statusText,
   meta,
@@ -18,6 +20,8 @@ export function ItemRow({
   kind: 'lesson' | 'exercise';
   href: string;
   title: string;
+  /** lesson summary (learning-hub#171), clamped to two lines; links show as text only */
+  summary?: string | null;
   tone: ItemTone;
   /** null hides the status (e.g. lessons before enrolling) */
   statusText: string | null;
@@ -47,6 +51,11 @@ export function ItemRow({
             <span className="sr-only">{kind === 'lesson' ? 'Bài học' : 'Bài tập'}: </span>
             {title}
           </span>
+          {summary && (
+            <span className="muted mt-0.5 line-clamp-2 text-sm">
+              <InlineMarkdown text={summary} links={false} />
+            </span>
+          )}
           {statusText && (
             <span className="muted block text-xs">
               <span className="sr-only">Trạng thái: </span>

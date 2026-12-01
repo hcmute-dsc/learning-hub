@@ -34,6 +34,15 @@ export function metaDescription(text: string | null | undefined, fallback: strin
 }
 
 /**
+ * Tab title and `<meta name="description">` of a lesson page: the summary without its
+ * Markdown (learning-hub#171). A lesson without summary keeps the site's description.
+ */
+export function lessonMetadata(lesson: { title: string; summary: string | null }): Metadata {
+  if (!lesson.summary) return { title: lesson.title };
+  return { title: lesson.title, description: metaDescription(lesson.summary, lesson.title) };
+}
+
+/**
  * Metadata of one public page. `title` is the page's own title: the layout's template
  * adds the site name in the tab, and the share cards add it here.
  */

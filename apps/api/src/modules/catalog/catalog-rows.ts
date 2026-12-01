@@ -1,4 +1,4 @@
-import type { DownloadBundle, TrackNode } from '@hub/content';
+import type { DownloadBundle, LessonNode, TrackNode } from '@hub/content';
 import { Prisma } from '@prisma/client';
 
 /**
@@ -48,6 +48,23 @@ export const STALE_HASH = 'stale';
  */
 export function trackSnapshotHash(row: { contentHash: string; outcomes: string[] }): string {
   return row.outcomes.length === 0 ? STALE_HASH : row.contentHash;
+}
+
+/** The columns CatalogWriter writes for one lesson (without its module and content version). */
+export function lessonRowData(l: LessonNode) {
+  return {
+    slug: l.slug,
+    title: l.title,
+    // under the title in the track outline and on the lesson page (learning-hub#171)
+    summary: l.summary,
+    bodyMd: l.bodyMd,
+    estMinutes: l.estMinutes,
+    terms: l.terms,
+    position: l.position,
+    status: 'active',
+    sourcePath: l.sourcePath,
+    contentHash: l.hash,
+  };
 }
 
 /** `tracks.downloads`: bundles and files without the bytes (read by download-views.ts). */
