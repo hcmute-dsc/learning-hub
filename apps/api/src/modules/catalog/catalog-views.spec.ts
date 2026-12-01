@@ -100,6 +100,28 @@ describe('toTrackDetail', () => {
     expect(detail.modules[0].lessons.map((l) => l.id)).toEqual(['l1']);
     expect(detail.modules[0].exercises.map((e) => e.id)).toEqual(['e1']);
   });
+
+  // learning-hub#165: the track page is public, lesson and exercise bodies are not.
+  it('passes no lesson or exercise body through, even if the query loads one', () => {
+    const base = trackRow().modules[0];
+    const row = trackRow({
+      modules: [
+        {
+          ...base,
+          lessons: base.lessons.map((l) => ({ ...l, bodyMd: '# secret' })),
+          exercises: base.exercises.map((e) => ({ ...e, promptMd: 'secret', solution: 'x' })),
+        },
+      ],
+    });
+    const json = JSON.stringify(toTrackDetail(row, null));
+    expect(json).not.toContain('secret');
+    expect(toTrackDetail(row, null).modules[0].lessons[0]).toEqual({
+      id: 'l1',
+      slug: 'day-01',
+      title: 'Ngày 1',
+      estMinutes: 30,
+    });
+  });
 });
 
 describe('track pages (learning-hub#44)', () => {
