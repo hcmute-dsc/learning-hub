@@ -5,8 +5,10 @@ import {
   defaultMilestones,
   formatDay,
   inviteHref,
+  nextMilestone,
   standingLabel,
   weekLabel,
+  withModule,
 } from './cohort-format';
 
 describe('cohort labels', () => {
@@ -69,5 +71,65 @@ describe('defaultMilestones', () => {
       { moduleId: 'b', title: 'Chương b', dueOn: '2026-12-16' },
     ]);
     expect(defaultMilestones(modules, '2026-12-20', '2026-12-07')).toEqual([]);
+  });
+});
+
+describe('nextMilestone (learning-hub#179)', () => {
+  const modules = [
+    { id: 'm1', title: 'Chặng 1' },
+    { id: 'm2', title: 'Chặng 2' },
+    { id: 'm3', title: 'Chặng 3' },
+  ];
+
+  it('adds chapter 1, then 2, then 3', () => {
+    const first = nextMilestone(modules, [], '2026-12-31');
+    expect(first).toEqual({ moduleId: 'm1', title: 'Chặng 1', dueOn: '2026-12-31' });
+    const second = nextMilestone(modules, [first!], '2026-12-31');
+    expect(second?.moduleId).toBe('m2');
+    expect(nextMilestone(modules, [first!, second!], '2026-12-31')?.title).toBe('Chặng 3');
+  });
+
+  it('fills a gap left by a removed milestone first', () => {
+    const list = [
+      { moduleId: 'm1', title: 'Chặng 1', dueOn: '' },
+      { moduleId: 'm3', title: 'Chặng 3', dueOn: '' },
+    ];
+    expect(nextMilestone(modules, list, '')?.moduleId).toBe('m2');
+  });
+
+  it('continues after the last milestone once every chapter has one', () => {
+    const list = modules.map((m) => ({ moduleId: m.id, title: m.title, dueOn: '' }));
+    expect(nextMilestone(modules, list, '')?.moduleId).toBe('m1');
+    expect(nextMilestone(modules, list.slice(0, 2).concat(list[0]), '')?.moduleId).toBe('m3');
+  });
+
+  it('returns null when the track has no chapters', () => {
+    expect(nextMilestone([], [], '')).toBeNull();
+  });
+});
+
+describe('withModule (learning-hub#179)', () => {
+  const modules = [
+    { id: 'm1', title: 'Chặng 1' },
+    { id: 'm2', title: 'Chặng 2' },
+  ];
+
+  it('renames the milestone when its title is still the old chapter title', () => {
+    expect(withModule({ moduleId: 'm1', title: 'Chặng 1', dueOn: 'd' }, 'm2', modules)).toEqual({
+      moduleId: 'm2',
+      title: 'Chặng 2',
+      dueOn: 'd',
+    });
+  });
+
+  it('renames an empty title', () => {
+    expect(withModule({ moduleId: 'm1', title: '  ', dueOn: '' }, 'm2', modules).title).toBe(
+      'Chặng 2',
+    );
+  });
+
+  it('keeps a title the admin typed', () => {
+    const custom = { moduleId: 'm1', title: 'Tuần 1: làm quen', dueOn: '' };
+    expect(withModule(custom, 'm2', modules)).toEqual({ ...custom, moduleId: 'm2' });
   });
 });

@@ -67,3 +67,45 @@ export function defaultMilestones(
     return { moduleId: m.id, title: m.title, dueOn: due > endsOn ? endsOn : due };
   });
 }
+
+type ModuleOption = { id: string; title: string };
+
+/**
+ * The milestone that "Thêm mốc" adds (learning-hub#179): the first chapter that has no
+ * milestone yet, in track order; when every chapter has one, the chapter after the last
+ * milestone's. Due on the cohort's end day, which the admin then moves.
+ */
+export function nextMilestone(
+  modules: ModuleOption[],
+  milestones: CohortMilestoneInput[],
+  endsOn: string,
+): CohortMilestoneInput | null {
+  if (modules.length === 0) return null;
+  const used = new Set(milestones.map((m) => m.moduleId));
+  let next = modules.find((m) => !used.has(m.id));
+  if (!next) {
+    const lastIndex = modules.findIndex((m) => m.id === milestones.at(-1)?.moduleId);
+    next = modules[(lastIndex + 1) % modules.length];
+  }
+  return { moduleId: next.id, title: next.title, dueOn: endsOn };
+}
+
+/**
+ * A milestone moved to another chapter (learning-hub#179). Its title follows the chapter
+ * while it is empty or still the old chapter's title; a title the admin typed is kept.
+ */
+export function withModule(
+  milestone: CohortMilestoneInput,
+  moduleId: string,
+  modules: ModuleOption[],
+): CohortMilestoneInput {
+  const oldTitle = modules.find((m) => m.id === milestone.moduleId)?.title;
+  const newTitle = modules.find((m) => m.id === moduleId)?.title;
+  const title = milestone.title.trim();
+  const followsChapter = title === '' || title === oldTitle;
+  return {
+    ...milestone,
+    moduleId,
+    title: followsChapter && newTitle ? newTitle : milestone.title,
+  };
+}

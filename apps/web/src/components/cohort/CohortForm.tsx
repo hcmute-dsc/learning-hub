@@ -5,7 +5,7 @@ import type { AdminCohortRow, AdminCohortsView, CohortMilestoneInput } from '@hu
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
-import { defaultMilestones } from './cohort-format';
+import { defaultMilestones, nextMilestone, withModule } from './cohort-format';
 
 const FIELD = 'rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm';
 const BUTTON =
@@ -132,7 +132,11 @@ export function CohortForm({
             <select
               aria-label={`Chương của mốc ${i + 1}`}
               value={m.moduleId}
-              onChange={(e) => change(i, { moduleId: e.target.value })}
+              onChange={(e) =>
+                setMilestones((list) =>
+                  list.map((x, j) => (j === i ? withModule(x, e.target.value, modules) : x)),
+                )
+              }
               className={FIELD}
             >
               {modules.map((mod) => (
@@ -180,10 +184,10 @@ export function CohortForm({
             type="button"
             disabled={modules.length === 0}
             onClick={() =>
-              setMilestones((list) => [
-                ...list,
-                { moduleId: modules[0].id, title: modules[0].title, dueOn: endsOn },
-              ])
+              setMilestones((list) => {
+                const next = nextMilestone(modules, list, endsOn);
+                return next ? [...list, next] : list;
+              })
             }
             className={BUTTON}
           >
