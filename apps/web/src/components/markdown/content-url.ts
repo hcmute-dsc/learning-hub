@@ -1,4 +1,5 @@
 import { canEditOnGitHub, isGithubRepo, type Role } from '@hub/shared';
+import { downloadHref, type DownloadLinks } from '@/components/track/downloads';
 
 /**
  * Lessons are Markdown files inside a Git content repo, so their relative links and
@@ -42,6 +43,8 @@ export function githubBlobUrl(origin: ContentOrigin): string | null {
  * Rewrites one URL found in a Markdown document.
  * - absolute URLs, protocol-relative URLs and in-page anchors (#x) are kept;
  * - with no origin everything is kept (nothing to resolve against);
+ * - a link to a file or folder of the track's downloads (`downloads`, learning-hub#170) →
+ *   the hub's file viewer or the bundle's card, so members never need the repo;
  * - GitHub repo: images → raw.githubusercontent.com so the browser gets the file
  *   itself; other links → github.com/blob so the reader sees the file rendered by GitHub;
  * - `local:` folder (development): images → the API's /local-content endpoint
@@ -51,16 +54,19 @@ export function rewriteContentUrl(
   url: string,
   kind: 'image' | 'link',
   origin: ContentOrigin | null,
+  downloads: DownloadLinks | null = null,
 ): string {
   if (!origin) return url;
   if (url === '' || url.startsWith('#') || url.startsWith('//') || HAS_SCHEME.test(url)) {
     return url;
   }
-  const github = isGithubRepo(origin.repo);
-  if (!github && !(kind === 'image' && origin.repo.startsWith('local:'))) return url;
-
   const { pathPart, suffix } = splitSuffix(url);
   const resolved = resolvePosix(origin.path, pathPart);
+  const hubLink = kind === 'link' && downloads ? downloadHref(resolved, downloads) : null;
+  if (hubLink) return hubLink;
+
+  const github = isGithubRepo(origin.repo);
+  if (!github && !(kind === 'image' && origin.repo.startsWith('local:'))) return url;
   if (!github)
     return LOCAL_IMAGE_BASE + resolved.split('/').map(encodeURIComponent).join('/') + suffix;
   const base =

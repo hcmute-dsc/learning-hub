@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canEditOnGitHub } from '@hub/shared';
+import { downloadLinks } from '@/components/track/downloads';
 import {
   editOnGitHubUrl,
   githubBlobUrl,
@@ -110,5 +111,62 @@ describe('editOnGitHubUrl', () => {
     expect(editOnGitHubUrl(origin, ['member'])).toBeNull();
     expect(editOnGitHubUrl(origin, undefined)).toBeNull();
     expect(editOnGitHubUrl({ ...origin, repo: 'local:content-example' }, ['admin'])).toBeNull();
+  });
+});
+
+describe('rewriteContentUrl with track downloads (learning-hub#170)', () => {
+  const lesson: ContentOrigin = {
+    repo: 'hcmute-dsc/learning-hub-track-sql-30-days',
+    commitSha: 'abc123',
+    path: 'tracks/sql-30-days/modules/00-start/lessons/01-intro.md',
+  };
+  const links = downloadLinks('tracks/sql-30-days/track.yaml', {
+    track: { slug: 'sql-30-days', title: 'SQL' },
+    bundles: [
+      {
+        slug: 'setup',
+        title: 'Bộ file',
+        size: 3,
+        files: [
+          { path: 'docker-compose.yml', size: 1, text: true },
+          { path: 'setup/01-schema.sql', size: 2, text: true },
+        ],
+      },
+    ],
+  });
+
+  it('sends a relative link to a bundle file to the hub viewer', () => {
+    expect(rewriteContentUrl('../../../docker-compose.yml', 'link', lesson, links)).toBe(
+      '/tracks/sql-30-days/downloads/setup/docker-compose.yml',
+    );
+    expect(rewriteContentUrl('../../../setup/01-schema.sql#L3', 'link', lesson, links)).toBe(
+      '/tracks/sql-30-days/downloads/setup/setup/01-schema.sql',
+    );
+  });
+
+  it('sends a link to a bundle folder to the bundle card on "Cài đặt"', () => {
+    expect(rewriteContentUrl('../../../setup/', 'link', lesson, links)).toBe(
+      '/tracks/sql-30-days/setup#tai-ve-setup',
+    );
+  });
+
+  it('works for local content too, where other links are kept', () => {
+    const local = { ...lesson, repo: 'local:content-example' };
+    expect(rewriteContentUrl('../../../docker-compose.yml', 'link', local, links)).toBe(
+      '/tracks/sql-30-days/downloads/setup/docker-compose.yml',
+    );
+    expect(rewriteContentUrl('other.md', 'link', local, links)).toBe('other.md');
+  });
+
+  it('leaves images, other files and absolute URLs as before', () => {
+    expect(rewriteContentUrl('../../../setup/01-schema.sql', 'image', lesson, links)).toBe(
+      'https://raw.githubusercontent.com/hcmute-dsc/learning-hub-track-sql-30-days/abc123/tracks/sql-30-days/setup/01-schema.sql',
+    );
+    expect(rewriteContentUrl('02-select.md', 'link', lesson, links)).toBe(
+      'https://github.com/hcmute-dsc/learning-hub-track-sql-30-days/blob/abc123/tracks/sql-30-days/modules/00-start/lessons/02-select.md',
+    );
+    expect(rewriteContentUrl('https://x.dev/setup/', 'link', lesson, links)).toBe(
+      'https://x.dev/setup/',
+    );
   });
 });

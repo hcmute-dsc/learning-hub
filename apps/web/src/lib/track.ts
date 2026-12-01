@@ -2,6 +2,7 @@ import 'server-only';
 import type {
   TrackDocPage,
   TrackDocView,
+  TrackDownloadsView,
   TrackGlossaryView,
   TrackItemsProgress,
   TrackLevel,
@@ -9,6 +10,7 @@ import type {
   TrackStats,
 } from '@hub/shared';
 import type { ModuleOutlineData } from '@/components/learn/ModuleOutline';
+import { downloadLinks, type DownloadLinks } from '@/components/track/downloads';
 import { canSeeStats, type TrackDocFlags } from '@/components/track/track-docs';
 import { api, ApiError, apiOrNotFound, getMe } from './api';
 
@@ -27,6 +29,8 @@ export interface TrackDetail {
   docs: TrackDocFlags;
   /** the track has a "Từ vựng" page (glossary.yaml, learning-hub#106) */
   hasGlossary?: boolean;
+  /** the "Cài đặt" tab offers files to download (learning-hub#170) */
+  hasDownloads?: boolean;
   source: { repo: string; commitSha: string; path: string };
   modules: ModuleOutlineData[];
 }
@@ -49,6 +53,26 @@ export async function loadTrackDoc(slug: string, page: TrackDocPage): Promise<Tr
       `/tracks/${encodeURIComponent(slug)}/docs/${encodeURIComponent(page)}`,
     )
   ).data;
+}
+
+/** Download bundles of a track (members only, learning-hub#170); 404 page for a bad slug. */
+export async function loadTrackDownloads(slug: string): Promise<TrackDownloadsView> {
+  return (
+    await apiOrNotFound<{ data: TrackDownloadsView }>(
+      `/tracks/${encodeURIComponent(slug)}/downloads`,
+    )
+  ).data;
+}
+
+/**
+ * Links from a lesson or track page into the track's downloads (`downloadLinks`), or null
+ * when the track has none or the viewer is not a signed-in member.
+ */
+export async function loadDownloadLinks(
+  track: Pick<TrackDetail, 'slug' | 'hasDownloads' | 'source'>,
+): Promise<DownloadLinks | null> {
+  if (!track.hasDownloads || (await getMe())?.status !== 'active') return null;
+  return downloadLinks(track.source.path, await loadTrackDownloads(track.slug));
 }
 
 /** "Từ vựng" of a track (404 page when the track has no glossary). */

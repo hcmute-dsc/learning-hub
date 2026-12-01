@@ -32,12 +32,22 @@ async function memberHeaders(): Promise<Record<string, string>> {
  * stay in the API; this only redirects on 401 / pending accounts.
  */
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await request(path, init, 'application/json');
+  return (await res.json()) as T;
+}
+
+/** `api` for an endpoint that answers plain text (a download file, learning-hub#170). */
+export async function apiText(path: string): Promise<string> {
+  return (await request(path, {}, 'text/plain')).text();
+}
+
+async function request(path: string, init: RequestInit, accept: string): Promise<Response> {
   const res = await fetch(`${API}/api/v1${path}`, {
     ...init,
-    headers: { Accept: 'application/json', ...(await memberHeaders()), ...(init.headers ?? {}) },
+    headers: { Accept: accept, ...(await memberHeaders()), ...(init.headers ?? {}) },
     cache: 'no-store',
   });
-  if (res.ok) return (await res.json()) as T;
+  if (res.ok) return res;
 
   const problem = (await res.json().catch(() => null)) as ProblemDetails | null;
   // back to this page after GitHub sign-in (learning-hub#165)
@@ -59,8 +69,17 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
  * error page. Every other error is rethrown.
  */
 export async function apiOrNotFound<T>(path: string): Promise<T> {
+  return orNotFound(() => api<T>(path));
+}
+
+/** `apiText` with the not-found page for 404 and 422, like `apiOrNotFound`. */
+export async function apiTextOrNotFound(path: string): Promise<string> {
+  return orNotFound(() => apiText(path));
+}
+
+async function orNotFound<T>(load: () => Promise<T>): Promise<T> {
   try {
-    return await api<T>(path);
+    return await load();
   } catch (e) {
     if (e instanceof ApiError && (e.problem.status === 404 || e.problem.status === 422)) {
       notFound();

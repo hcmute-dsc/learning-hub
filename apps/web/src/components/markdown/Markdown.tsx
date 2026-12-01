@@ -6,6 +6,7 @@ import rehypeRaw from 'rehype-raw';
 import rehypeSanitize from 'rehype-sanitize';
 import remarkGfm from 'remark-gfm';
 import { rewriteContentUrl, type ContentOrigin } from './content-url';
+import type { DownloadLinks } from '@/components/track/downloads';
 import { glossaryHref } from '@/components/track/glossary';
 import { CodeBlock } from './CodeBlock';
 import { GlossaryNote } from './GlossaryNote';
@@ -42,6 +43,7 @@ export function Markdown({
   source,
   origin = null,
   glossary = null,
+  downloads = null,
   from = 'content',
 }: {
   source: string;
@@ -54,6 +56,8 @@ export function Markdown({
    * (glossary-terms.ts, GlossaryNote.tsx). Null or no terms: the text is left as is.
    */
   glossary?: { trackSlug: string; terms: GlossaryTerm[] } | null;
+  /** The track's download files (learning-hub#170): relative links to them open the hub viewer */
+  downloads?: DownloadLinks | null;
 }) {
   if (from === 'member') return <MemberMarkdown source={source} />;
   const terms = glossary?.terms ?? [];
@@ -74,7 +78,7 @@ export function Markdown({
           const safe = defaultUrlTransform(url);
           if (!safe) return safe;
           const kind = key === 'src' && node.tagName === 'img' ? 'image' : 'link';
-          return rewriteContentUrl(safe, kind, origin);
+          return rewriteContentUrl(safe, kind, origin, downloads);
         }}
         components={components}
       >

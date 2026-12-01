@@ -13,7 +13,7 @@ import { editOnGitHubUrl } from '@/components/markdown/content-url';
 import { Markdown } from '@/components/markdown/Markdown';
 import { QaSection } from '@/components/qa/QaSection';
 import { apiOrNotFound, getMe } from '@/lib/api';
-import { loadTrack, loadTrackProgress } from '@/lib/track';
+import { loadDownloadLinks, loadTrack, loadTrackProgress } from '@/lib/track';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -40,6 +40,8 @@ export default async function LessonPage({ params }: Params) {
     getMe(),
   ]);
   const editUrl = editOnGitHubUrl(lesson.source, me?.roles);
+  // Relative links to setup files open the hub viewer, not the repo (learning-hub#170).
+  const downloads = await loadDownloadLinks(track);
   const sidebar = <TrackSidebar track={track} progress={progress} currentId={lesson.id} />;
 
   return (
@@ -89,6 +91,7 @@ export default async function LessonPage({ params }: Params) {
           source={lesson.bodyMd}
           origin={lesson.source}
           glossary={{ trackSlug: lesson.track.slug, terms: lesson.terms ?? [] }}
+          downloads={downloads}
         />
 
         <NewWords trackSlug={lesson.track.slug} terms={lesson.terms ?? []} />
