@@ -1,6 +1,6 @@
 import type { TrackNode } from '@hub/content';
 import { Prisma } from '@prisma/client';
-import { STALE_HASH, trackRowData, trackSnapshotHash } from './catalog-rows';
+import { downloadBlobRows, STALE_HASH, trackRowData, trackSnapshotHash } from './catalog-rows';
 
 const node: TrackNode = {
   uid: '00000000-0000-4000-8000-000000000001',
@@ -20,6 +20,7 @@ const node: TrackNode = {
   setupMd: null,
   resourcesMd: null,
   glossary: null,
+  downloads: null,
   sourcePath: 'tracks/docker-basics/track.yaml',
   hash: 'a'.repeat(64),
   modules: [],
@@ -54,5 +55,38 @@ describe('trackSnapshotHash', () => {
   it('reports a track stored before outcomes were kept as changed', () => {
     expect(trackSnapshotHash({ contentHash: 'a'.repeat(64), outcomes: [] })).toBe(STALE_HASH);
     expect(STALE_HASH).not.toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+describe('track downloads rows (learning-hub#170)', () => {
+  const bytes = new Uint8Array([0xff, 0xfe, 0x41, 0x00]);
+  const file = { path: 'setup/a.csv', size: 4, sha256: 'f'.repeat(64), text: false, bytes };
+  const bundles = [
+    { slug: 'setup', title: 'Bộ file', files: [file] },
+    { slug: 'again', title: 'Lần nữa', files: [{ ...file, path: 'b.csv' }] },
+  ];
+
+  it('stores the bundle list without the bytes, and SQL NULL when there is none', () => {
+    expect(trackRowData({ ...node, downloads: bundles }).downloads).toEqual([
+      {
+        slug: 'setup',
+        title: 'Bộ file',
+        files: [{ path: 'setup/a.csv', size: 4, sha256: file.sha256, text: false }],
+      },
+      {
+        slug: 'again',
+        title: 'Lần nữa',
+        files: [{ path: 'b.csv', size: 4, sha256: file.sha256, text: false }],
+      },
+    ]);
+    expect(trackRowData(node).downloads).toBe(Prisma.DbNull);
+  });
+
+  it('stores the same bytes once, exactly as read', () => {
+    const rows = downloadBlobRows('t1', bundles);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ trackId: 't1', sha256: file.sha256, sizeBytes: 4 });
+    expect(new Uint8Array(rows[0].content)).toEqual(bytes);
+    expect(downloadBlobRows('t1', [])).toEqual([]);
   });
 });

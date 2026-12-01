@@ -47,6 +47,20 @@ const yamlText = () =>
     },
   });
 
+/**
+ * One entry of `downloads:` in track.yaml (§3.1, learning-hub#170): files and folders of the
+ * track that members download from the "Cài đặt" tab. The zip is named `<track>-<slug>.zip`.
+ * Paths and limits are checked in downloads.ts, against the files of the repo.
+ */
+export const downloadBundleSchema = z
+  .object({
+    slug,
+    title: z.string().min(1).max(120),
+    paths: z.array(z.string().min(1).max(300)).min(1).max(50),
+  })
+  .strict();
+export type DownloadBundleFile = z.infer<typeof downloadBundleSchema>;
+
 export const trackFileSchema = z
   .object({
     uid,
@@ -71,6 +85,13 @@ export const trackFileSchema = z
     position: z.number().int().default(0),
     status: z.enum(['active', 'archived']).default('active'),
     modules: z.array(name).min(1),
+    downloads: z
+      .array(downloadBundleSchema)
+      .max(10)
+      .refine((bundles) => new Set(bundles.map((b) => b.slug)).size === bundles.length, {
+        message: 'each download needs its own slug',
+      })
+      .optional(),
   })
   .strict();
 export type TrackFile = z.infer<typeof trackFileSchema>;

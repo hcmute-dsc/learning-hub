@@ -59,3 +59,29 @@ describe('GithubContentSource network errors (#87)', () => {
     await expect(source.getHead()).rejects.toMatchObject({ status: 404 });
   });
 });
+
+describe('GithubContentSource files (#170)', () => {
+  const SHA = 'a'.repeat(40);
+
+  it('lists blobs, but not symlinks, so content cannot point outside the repo', async () => {
+    const tree = {
+      truncated: false,
+      tree: [
+        { path: 'tracks/x/track.yaml', type: 'blob', mode: '100644' },
+        { path: 'tracks/x/setup', type: 'tree', mode: '040000' },
+        { path: 'tracks/x/setup/passwd', type: 'blob', mode: '120000' },
+      ],
+    };
+    const { source } = setup([new Response(JSON.stringify(tree), { status: 200 })]);
+    await expect(source.listFiles(SHA)).resolves.toEqual(['tracks/x/track.yaml']);
+  });
+
+  it('reads a file byte for byte (a UTF-16 CSV stays UTF-16)', async () => {
+    const utf16 = new Uint8Array([0xff, 0xfe, 0x69, 0x00, 0x64, 0x00]);
+    const { source, http } = setup([new Response(utf16, { status: 200 })]);
+    await expect(source.readBytes(SHA, 'tracks/x/setup/data.csv')).resolves.toEqual(utf16);
+    expect((http.mock.calls[0] as unknown as [string])[0]).toBe(
+      `https://raw.githubusercontent.com/hcmute-dsc/x/${SHA}/tracks/x/setup/data.csv`,
+    );
+  });
+});

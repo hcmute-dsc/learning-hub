@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { exerciseIndex, type ContentTree } from '@hub/content';
+import { exerciseIndex, type ContentTree, type DownloadBundle } from '@hub/content';
 import { Prisma } from '@prisma/client';
-import { trackRowData, trackSnapshotHash } from './catalog-rows';
+import { downloadBlobRows, trackRowData, trackSnapshotHash } from './catalog-rows';
 import type { CatalogChanges, DbSnapshot } from './catalog.types';
 
 type Tx = Prisma.TransactionClient;
@@ -69,6 +69,7 @@ export class CatalogWriter {
           create: { id: t.uid, ...data },
           update: data,
         });
+        await this.replaceDownloadBlobs(tx, t.uid, t.downloads ?? []);
       }
       for (const m of t.modules) {
         if (plan.upsert.module.has(m.uid)) {
@@ -154,5 +155,15 @@ export class CatalogWriter {
     );
     if (pairs.length)
       await tx.exercisePrerequisite.createMany({ data: pairs, skipDuplicates: true });
+  }
+
+  /**
+   * The bytes of a track's downloads (§3.1, learning-hub#170), replaced with the track row.
+   * One row per sha256, so a file listed in two bundles is stored once.
+   */
+  private async replaceDownloadBlobs(tx: Tx, trackId: string, bundles: DownloadBundle[]) {
+    await tx.trackDownloadBlob.deleteMany({ where: { trackId } });
+    const data = downloadBlobRows(trackId, bundles);
+    if (data.length) await tx.trackDownloadBlob.createMany({ data });
   }
 }

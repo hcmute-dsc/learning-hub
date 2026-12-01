@@ -42,6 +42,24 @@ export interface HintNode {
   bodyMd: string;
 }
 
+/** One file of a download bundle (§3.1, learning-hub#170). */
+export interface DownloadFile {
+  /** relative to the track folder, e.g. `setup/01-schema.sql` */
+  path: string;
+  size: number;
+  sha256: string;
+  /** valid UTF-8 without NUL bytes: shown in the viewer. Others are only downloaded. */
+  text: boolean;
+  bytes: Uint8Array;
+}
+
+/** One entry of `downloads:` in track.yaml, with its files read. */
+export interface DownloadBundle {
+  slug: string;
+  title: string;
+  files: DownloadFile[];
+}
+
 export interface ExerciseNode {
   uid: string;
   slug: string;
@@ -109,6 +127,8 @@ export interface TrackNode {
   resourcesMd: string | null;
   /** `glossary.yaml`, in file order (§3.1c). Null when the track has none. */
   glossary: GlossaryEntry[] | null;
+  /** `downloads:` of track.yaml with the files read (§3.1). Null when the track has none. */
+  downloads: DownloadBundle[] | null;
   sourcePath: string;
   hash: string;
   modules: ModuleNode[];

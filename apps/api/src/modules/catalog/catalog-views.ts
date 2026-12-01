@@ -7,6 +7,7 @@ import type {
   TrackSummary,
 } from '@hub/shared';
 import type { ExerciseContext, LessonContext, OutlineItem, StoredHint } from './catalog.reader';
+import { storedDownloads } from './download-views';
 import { lessonTerms, storedGlossary } from './glossary-views';
 
 /**
@@ -78,6 +79,8 @@ export interface TrackDocsRow {
   title: string;
   setupMd: string | null;
   resourcesMd: string | null;
+  /** `tracks.downloads` as stored (JSON), null when the track has none (learning-hub#170) */
+  downloads: unknown;
   sourcePath: string;
   contentVersion: Source;
 }
@@ -123,6 +126,8 @@ export function toTrackDetail(track: TrackDetailRow, published: Source | null) {
     docs: trackDocFlags(track),
     /** the track has a "Từ vựng" page: GET /tracks/:slug/glossary */
     hasGlossary: storedGlossary(track.glossary).length > 0,
+    /** the "Cài đặt" tab offers files: GET /tracks/:slug/downloads (members only, #170) */
+    hasDownloads: hasDownloads(track),
     source: { ...source, path: track.sourcePath },
     modules: track.modules.map((m) => ({
       id: m.id,
@@ -148,13 +153,25 @@ export function toTrackDetail(track: TrackDetailRow, published: Source | null) {
   };
 }
 
-/** Which optional pages a track has. An empty text counts as none. */
+/**
+ * Which optional pages a track has. An empty text counts as none. Downloads live on the
+ * "Cài đặt" tab (learning-hub#170), so a track with downloads has that page even without
+ * docs/setup.md.
+ */
 export function trackDocFlags(track: {
   setupMd: string | null;
   resourcesMd: string | null;
+  downloads: unknown;
 }): Record<TrackDocPage, boolean> {
-  return { setup: Boolean(track.setupMd), resources: Boolean(track.resourcesMd) };
+  return {
+    setup: Boolean(track.setupMd) || hasDownloads(track),
+    resources: Boolean(track.resourcesMd),
+  };
 }
+
+/** The track offers files on its "Cài đặt" tab (learning-hub#170). */
+export const hasDownloads = (track: { downloads: unknown }) =>
+  storedDownloads(track.downloads).length > 0;
 
 /**
  * One track page ("Cài đặt" or "Tài liệu thêm"), or null when the track has none. The source
@@ -166,12 +183,14 @@ export function toTrackDoc(
   page: TrackDocPage,
   published: Source | null,
 ): TrackDocView | null {
-  const bodyMd = page === 'setup' ? track.setupMd : track.resourcesMd;
-  if (!bodyMd) return null;
+  const downloads = page === 'setup' && hasDownloads(track);
+  const bodyMd = (page === 'setup' ? track.setupMd : track.resourcesMd) || (downloads ? '' : null);
+  if (bodyMd === null) return null;
   const trackDir = track.sourcePath.slice(0, track.sourcePath.lastIndexOf('/'));
   return {
     page,
     bodyMd,
+    hasDownloads: downloads,
     track: { slug: track.slug, title: track.title },
     source: {
       ...sourceFor(published ?? track.contentVersion, track.slug),

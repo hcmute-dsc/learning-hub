@@ -109,10 +109,57 @@ export interface TrackDocView {
   page: TrackDocPage;
   /** Markdown from the content repo. The web MUST sanitize when rendering (SECURITY §3). */
   bodyMd: string;
+  /**
+   * "Cài đặt" only: the track offers files to download (learning-hub#170), listed by
+   * GET /tracks/:slug/downloads. `bodyMd` is empty when the track has downloads but no setup.md.
+   */
+  hasDownloads: boolean;
   track: { slug: string; title: string };
   /** Source for "Sửa trên GitHub" links and relative images */
   source: { repo: string; commitSha: string; path: string };
 }
+
+// ------------------------------------------------------------------ E4: track downloads
+
+/**
+ * Track downloads (CONTENT-SPECIFICATION §3.1, learning-hub#170): files of the track, such as
+ * `docker-compose.yml` and `setup/`, that members get on the "Cài đặt" tab instead of cloning
+ * the content repo. Signed-in members only (SECURITY §2).
+ */
+export interface TrackDownloadFile {
+  /** relative to the track folder, e.g. `setup/01-schema.sql` */
+  path: string;
+  size: number;
+  /** UTF-8 text: shown in the viewer with a Copy button. Other files are only downloaded. */
+  text: boolean;
+}
+
+export interface TrackDownloadBundle {
+  slug: string;
+  title: string;
+  /** sum of the file sizes, in bytes */
+  size: number;
+  files: TrackDownloadFile[];
+}
+
+/** GET /api/v1/tracks/:slug/downloads → { data: TrackDownloadsView } */
+export interface TrackDownloadsView {
+  track: { slug: string; title: string };
+  /** empty when the track has no `downloads:` */
+  bundles: TrackDownloadBundle[];
+}
+
+const kebab = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** `:bundle` of the download routes: the bundle's slug from track.yaml */
+export const downloadBundleSlugSchema = z.string().max(80).regex(kebab);
+/** `:archive` of GET /tracks/:slug/downloads/:archive: `<bundle>.zip` */
+export const downloadArchiveSchema = z
+  .string()
+  .max(84)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*\.zip$/);
+/** GET …/files/*path?download=1 answers with Content-Disposition: attachment */
+export const downloadFileQuerySchema = z.object({ download: z.literal('1').optional() });
+export type DownloadFileQuery = z.infer<typeof downloadFileQuerySchema>;
 
 // ------------------------------------------------------------------ E4: glossary
 

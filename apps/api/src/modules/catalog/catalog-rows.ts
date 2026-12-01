@@ -1,4 +1,4 @@
-import type { TrackNode } from '@hub/content';
+import type { DownloadBundle, TrackNode } from '@hub/content';
 import { Prisma } from '@prisma/client';
 
 /**
@@ -25,6 +25,11 @@ export function trackRowData(t: TrackNode) {
     // JSON null would be a JSON value; DbNull is SQL NULL ("no glossary").
     glossary:
       t.glossary === null ? Prisma.DbNull : (t.glossary as unknown as Prisma.InputJsonValue),
+    // "Cài đặt" downloads (learning-hub#170): the list only; the bytes go to track_download_blobs
+    downloads:
+      t.downloads === null
+        ? Prisma.DbNull
+        : (downloadsManifest(t.downloads) as unknown as Prisma.InputJsonValue),
     status: t.status,
     sourcePath: t.sourcePath,
     contentHash: t.hash,
@@ -43,4 +48,28 @@ export const STALE_HASH = 'stale';
  */
 export function trackSnapshotHash(row: { contentHash: string; outcomes: string[] }): string {
   return row.outcomes.length === 0 ? STALE_HASH : row.contentHash;
+}
+
+/** `tracks.downloads`: bundles and files without the bytes (read by download-views.ts). */
+export function downloadsManifest(bundles: DownloadBundle[]) {
+  return bundles.map((b) => ({
+    slug: b.slug,
+    title: b.title,
+    files: b.files.map(({ path, size, sha256, text }) => ({ path, size, sha256, text })),
+  }));
+}
+
+/**
+ * `track_download_blobs` rows of a track: one per sha256, so a file listed in two bundles
+ * (or twice) is stored once.
+ */
+export function downloadBlobRows(trackId: string, bundles: DownloadBundle[]) {
+  const blobs = new Map<string, Uint8Array>();
+  for (const bundle of bundles) for (const f of bundle.files) blobs.set(f.sha256, f.bytes);
+  return [...blobs].map(([sha256, bytes]) => ({
+    trackId,
+    sha256,
+    sizeBytes: bytes.length,
+    content: Buffer.from(bytes),
+  }));
 }

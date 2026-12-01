@@ -111,6 +111,7 @@ export class CatalogService {
         status: true,
         setupMd: true,
         resourcesMd: true,
+        downloads: true,
         sourcePath: true,
         contentVersion: { select: { commitSha: true, sourceRepo: true, trackSources: true } },
       },

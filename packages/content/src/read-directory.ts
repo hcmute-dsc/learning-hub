@@ -11,20 +11,36 @@ const TEXT_FILE = /\.(ya?ml|md)$/i;
  */
 export function readDirectory(root: string, top = 'tracks'): Map<string, string> {
   const files = new Map<string, string>();
+  for (const path of listDirectory(root, top)) {
+    const full = join(root, path);
+    if (TEXT_FILE.test(path) && statSync(full).size <= MAX_FILE_BYTES) {
+      files.set(path, readFileSync(full, 'utf8'));
+    }
+  }
+  return files;
+}
+
+/**
+ * Every regular file under `<root>/<top>`, relative to `root` with `/`. Names starting with
+ * a dot are skipped, and so are symlinks (a download must never leave the track, §3.1).
+ */
+export function listDirectory(root: string, top = 'tracks'): string[] {
+  const paths: string[] = [];
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (entry.name.startsWith('.')) continue;
       const full = join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      else if (
-        entry.isFile() &&
-        TEXT_FILE.test(entry.name) &&
-        statSync(full).size <= MAX_FILE_BYTES
-      ) {
-        files.set(relative(root, full).split(sep).join('/'), readFileSync(full, 'utf8'));
-      }
+      else if (entry.isFile()) paths.push(relative(root, full).split(sep).join('/'));
     }
   };
   walk(join(root, top));
-  return files;
+  return paths.sort();
+}
+
+/** The bytes of `paths` (from `listDirectory`), for `downloads:` in track.yaml. */
+export function readBlobs(root: string, paths: readonly string[]): Map<string, Uint8Array> {
+  const blobs = new Map<string, Uint8Array>();
+  for (const path of paths) blobs.set(path, readFileSync(join(root, path)));
+  return blobs;
 }

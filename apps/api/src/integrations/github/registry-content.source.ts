@@ -4,7 +4,9 @@ import type { ContentSource, TrackSources } from '../../modules/content/ports/co
 import { GithubContentSource } from './github-content.source';
 
 /** Opens one GitHub repo; tests pass fakes. */
-type OpenRepo = (repo: string) => Pick<ContentSource, 'getHead' | 'listFiles' | 'readFile'>;
+type OpenRepo = (
+  repo: string,
+) => Pick<ContentSource, 'getHead' | 'listFiles' | 'readFile' | 'readBytes'>;
 
 interface Resolved {
   bySlug: Map<string, RegistryEntry>;
@@ -47,9 +49,20 @@ export class RegistryContentSource implements ContentSource {
   }
 
   async readFile(sha: string, path: string): Promise<string> {
+    const entry = await this.entryOf(sha, path);
+    return this.openRepo(entry.repo).readFile(entry.commit, path);
+  }
+
+  async readBytes(sha: string, path: string): Promise<Uint8Array> {
+    const entry = await this.entryOf(sha, path);
+    return this.openRepo(entry.repo).readBytes(entry.commit, path);
+  }
+
+  /** The track repo and commit a file of `tracks/<slug>/` is read from. */
+  private async entryOf(sha: string, path: string): Promise<RegistryEntry> {
     const entry = (await this.resolve(sha)).bySlug.get(trackSlugOf(path) ?? '');
     if (!entry) throw DomainError.notFound(`Content file ${path}`);
-    return this.openRepo(entry.repo).readFile(entry.commit, path);
+    return entry;
   }
 
   async trackSources(sha: string): Promise<TrackSources> {

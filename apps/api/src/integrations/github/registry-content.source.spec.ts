@@ -32,6 +32,11 @@ function setup(repos: Repos) {
       if (body === undefined) throw DomainError.notFound(path);
       return body;
     }),
+    readBytes: jest.fn(async (sha: string, path: string) => {
+      const body = repos[repo]?.[sha]?.[path];
+      if (body === undefined) throw DomainError.notFound(path);
+      return new TextEncoder().encode(body);
+    }),
   });
   return { source: new RegistryContentSource(REGISTRY, 'main', undefined, open), calls };
 }
@@ -82,6 +87,15 @@ describe('RegistryContentSource', () => {
       source.readFile(REG_SHA, 'tracks/sql-30-days/modules/01/module.yaml'),
     ).resolves.toBe('slug: m1');
     await expect(source.readFile(REG_SHA, 'tracks/java/track.yaml')).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it('reads the bytes of a download file from the repo of its track (#170)', async () => {
+    const { source } = setup(twoTracks());
+    const bytes = await source.readBytes(REG_SHA, 'tracks/git-basics/track.yaml');
+    expect(new TextDecoder().decode(bytes)).toBe('slug: git-basics');
+    await expect(source.readBytes(REG_SHA, 'tracks/java/x.sql')).rejects.toMatchObject({
       status: 404,
     });
   });

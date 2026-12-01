@@ -1,13 +1,22 @@
-import { parseContent, readDirectory, type ContentTree } from '@hub/content';
+import {
+  listDirectory,
+  parseContent,
+  readBlobs,
+  readDirectory,
+  type ContentTree,
+} from '@hub/content';
 import { resolve } from 'node:path';
 import type { DbItem, DbSnapshot } from './plan';
 import { planChanges } from './plan';
 import { publishedChanges } from './published-changes';
 
+const EXAMPLE_ROOT = resolve(__dirname, '../../../../../../content-example');
+
 const example = (): ContentTree => {
-  const { tree, issues } = parseContent(
-    readDirectory(resolve(__dirname, '../../../../../../content-example')),
-  );
+  const paths = listDirectory(EXAMPLE_ROOT);
+  const { tree, issues } = parseContent(readDirectory(EXAMPLE_ROOT), {
+    assets: { paths, blobs: readBlobs(EXAMPLE_ROOT, paths) },
+  });
   expect(issues).toEqual([]);
   return tree;
 };

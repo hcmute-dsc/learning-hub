@@ -14,3 +14,8 @@ source:
   repo: hcmute-dsc/sql-challenge
 position: 10
 modules: [01-foundations]
+# Files members download from the "Cài đặt" tab (CONTENT-SPECIFICATION §3.1, learning-hub#170)
+downloads:
+  - slug: setup
+    title: 'Bộ file cài đặt: Docker Compose và dữ liệu mẫu'
+    paths: [docker-compose.yml, setup/]

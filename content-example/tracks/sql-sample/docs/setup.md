@@ -10,6 +10,8 @@ Làm các bước này **một lần** trước bài đầu tiên. Mất khoản
 docker run --name pg16 -e POSTGRES_PASSWORD=postgres -p 5432:5432 -d postgres:16
 ```
 
+Hoặc tải gói ở đầu trang, giải nén, mở terminal trong thư mục `sql-sample` rồi chạy `docker compose up -d`. Gói có sẵn [docker-compose.yml](../docker-compose.yml) và [bảng mẫu](../setup/01-schema.sql).
+
 ## 2. Chọn một công cụ viết truy vấn
 
 Bất kỳ công cụ nào kết nối được PostgreSQL: `psql`, DBeaver, pgAdmin hoặc extension SQLTools của VS Code.

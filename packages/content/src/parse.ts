@@ -1,6 +1,12 @@
 import { parse as parseYaml, YAMLParseError } from 'yaml';
 import type { ZodError } from 'zod';
 import { findCrossFileProblems } from './checks';
+import {
+  checkBundleSize,
+  downloadsHashInput,
+  resolveDownloadPaths,
+  toDownloadFile,
+} from './downloads';
 import { contentHash } from './hash';
 import {
   dirOf,
@@ -23,8 +29,11 @@ import {
   SPEC_SCHEMAS,
   trackFileSchema,
 } from './schemas';
+import type { DownloadBundleFile } from './schemas';
 import type {
   ContentIssue,
+  DownloadBundle,
+  DownloadFile,
   ExerciseNode,
   GlossaryEntry,
   HintNode,
@@ -44,12 +53,24 @@ export interface ParseOptions {
    * content repo's CLI and CI never see solutions.
    */
   solutions?: FileMap;
+  /**
+   * For `downloads:` in track.yaml (§3.1, learning-hub#170): every file path of the repo,
+   * and the bytes of the files the bundles name (`wantedDownloadFiles`). A track that
+   * declares downloads is an issue without them.
+   */
+  assets?: DownloadAssets;
+}
+
+export interface DownloadAssets {
+  paths: readonly string[];
+  blobs: ReadonlyMap<string, Uint8Array>;
 }
 
 /** Shared by the parse steps below: the files, and where problems are collected. */
 interface Context {
   files: FileMap;
   issues: ContentIssue[];
+  assets?: DownloadAssets;
 }
 
 /**
@@ -62,7 +83,7 @@ interface Context {
  * Steps: track.yaml → module.yaml → lessons + exercises → cross-file checks.
  */
 export function parseContent(files: FileMap, options: ParseOptions = {}): ParseResult {
-  const ctx: Context = { files, issues: [] };
+  const ctx: Context = { files, issues: [], assets: options.assets };
   for (const path of files.keys()) {
     if (PUBLIC_SOLUTION.test(path)) {
       ctx.issues.push({
@@ -92,10 +113,11 @@ function parseTrack(ctx: Context, trackPath: string): TrackNode | null {
   const data = readYamlFile(ctx, trackPath, trackFileSchema);
   if (!data) return null;
 
-  const { modules: moduleNames, ...trackFields } = data;
+  const { modules: moduleNames, downloads: declared, ...trackFields } = data;
   const trackDir = dirOf(trackPath);
   const docs = parseTrackDocs(ctx, trackDir);
   const glossary = parseGlossary(ctx, trackDir);
+  const downloads = declared ? parseDownloads(ctx, trackPath, declared) : null;
   const track: TrackNode = {
     uid: data.uid,
     slug: data.slug,
@@ -114,14 +136,16 @@ function parseTrack(ctx: Context, trackPath: string): TrackNode | null {
     setupMd: docs.setup,
     resourcesMd: docs.resources,
     glossary,
+    downloads,
     sourcePath: trackPath,
-    // The module list is hashed in each module. Absent pages and glossary are left out, so
-    // tracks written before they existed keep their hash and are not reported as changed.
+    // The module list is hashed in each module. Absent pages, glossary and downloads are left
+    // out, so tracks written before they existed keep their hash and are not reported as changed.
     hash: contentHash({
       ...trackFields,
       ...(docs.setup !== null && { setupMd: docs.setup }),
       ...(docs.resources !== null && { resourcesMd: docs.resources }),
       ...(glossary !== null && { glossary }),
+      ...(downloads !== null && { downloads: downloadsHashInput(downloads) }),
     }),
     modules: [],
   };
@@ -189,6 +213,48 @@ function parseGlossary(ctx: Context, trackDir: string): GlossaryEntry[] | null {
     example: entry.example ?? null,
     see: entry.see,
   }));
+}
+
+/**
+ * `downloads:` of track.yaml (§3.1, learning-hub#170): resolve each bundle's paths against the
+ * repo's files, then check the sizes of the bytes that were read. Problems are reported on
+ * track.yaml, with the bundle's slug.
+ */
+function parseDownloads(
+  ctx: Context,
+  trackPath: string,
+  declared: DownloadBundleFile[],
+): DownloadBundle[] | null {
+  const assets = ctx.assets;
+  if (!assets) {
+    ctx.issues.push({
+      path: trackPath,
+      message: 'downloads: this validator was not given the repo files; use hub-content-validate',
+    });
+    return null;
+  }
+  const trackDir = dirOf(trackPath);
+  const bundles: DownloadBundle[] = [];
+  for (const bundle of declared) {
+    const report = (problem: string) =>
+      ctx.issues.push({ path: trackPath, message: `downloads "${bundle.slug}": ${problem}` });
+    const resolved = resolveDownloadPaths(trackDir, bundle.paths, assets.paths);
+    resolved.problems.forEach(report);
+    if (resolved.problems.length) continue;
+
+    const files: DownloadFile[] = [];
+    for (const path of resolved.files) {
+      const bytes = assets.blobs.get(`${trackDir}/${path}`);
+      if (bytes) files.push(toDownloadFile(path, bytes));
+      else report(`${path} could not be read`);
+    }
+    const sizeProblems = checkBundleSize(files);
+    sizeProblems.forEach(report);
+    if (files.length === resolved.files.length && !sizeProblems.length) {
+      bundles.push({ slug: bundle.slug, title: bundle.title, files });
+    }
+  }
+  return bundles;
 }
 
 function parseModule(ctx: Context, moduleDir: string, position: number): ModuleNode | null {

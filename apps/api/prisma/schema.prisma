@@ -195,6 +195,10 @@ model Track {
   /// glossary.yaml of the track ("Từ vựng" page): [{ term, anchor, expansion, literal,
   /// meaning, example, see }] in file order, null when the track has none
   glossary         Json?
+  /// downloads: of track.yaml ("Cài đặt" tab, learning-hub#170): [{ slug, title, files:
+  /// [{ path, size, sha256, text }] }] in file order, null when the track has none.
+  /// The bytes are in track_download_blobs, by sha256.
+  downloads        Json?
   /// active | archived
   status           String   @default("active")
   contentVersionId String   @map("content_version_id") @db.Uuid
@@ -215,9 +219,26 @@ model Track {
   cohorts           Cohort[]
   questions         Question[]
   showcaseEntries   ShowcaseEntry[]
+  downloadBlobs     TrackDownloadBlob[]
 
   @@index([status, position])
   @@map("tracks")
+}
+
+/// Bytes of the files a track offers for download (CONTENT-SPECIFICATION §3.1,
+/// learning-hub#170). tracks.downloads lists the files; each points here by sha256, so a file
+/// in two bundles is stored once. Rewritten with the track row on publish (CatalogWriter).
+model TrackDownloadBlob {
+  trackId   String @map("track_id") @db.Uuid
+  sha256    String
+  sizeBytes Int    @map("size_bytes")
+  /// exact bytes from the content repo (a UTF-16 CSV stays UTF-16)
+  content   Bytes
+
+  track Track @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@id([trackId, sha256])
+  @@map("track_download_blobs")
 }
 
 model Module {

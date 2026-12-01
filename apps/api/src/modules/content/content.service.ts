@@ -18,6 +18,7 @@ import { planChanges, type ChangePlan } from './domain/plan';
 import { publishedChanges } from './domain/published-changes';
 import {
   CONTENT_SOURCE,
+  loadDownloadAssets,
   loadFileMap,
   toTrackSources,
   type ContentSource,
@@ -87,16 +88,25 @@ export class ContentService {
     @Optional() @Inject(SOLUTION_SOURCE) private readonly solutionSource: SolutionSource | null,
   ) {}
 
-  /** Content at `sha`, plus reference solutions from the private checker repo (§3.8). */
+  /**
+   * Content at `sha`, plus reference solutions from the private checker repo (§3.8) and the
+   * files of each track's `downloads:` (§3.1, learning-hub#170).
+   */
   private async readTree(sha: string) {
-    const [files, solutions] = await Promise.all([
-      loadFileMap(this.source, sha),
+    const [{ files, assets }, solutions] = await Promise.all([
+      this.readContentFiles(sha),
       loadSolutions(this.solutionSource ?? null),
     ]);
     return {
-      ...parseContent(files, { solutions: solutions.files }),
+      ...parseContent(files, { solutions: solutions.files, assets }),
       solutionsFrom: solutions.from,
     };
+  }
+
+  private async readContentFiles(sha: string) {
+    const paths = await this.source.listFiles(sha);
+    const files = await loadFileMap(this.source, sha, undefined, paths);
+    return { files, assets: await loadDownloadAssets(this.source, sha, files, paths) };
   }
 
   private async readAndPlan(sha: string, tx: Prisma.TransactionClient = this.prisma) {

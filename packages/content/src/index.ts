@@ -8,6 +8,7 @@
  *   checks.ts         rules that need the whole tree (orphans, duplicates, references, cycles)
  *   markdown.ts       front matter + size/HTML rules for .md files
  *   hash.ts           stable content hash, used to skip unchanged items on publish
+ *   downloads.ts      `downloads:` of track.yaml: path rules, limits, which bytes to read
  *   read-directory.ts read a local checkout into a FileMap
  *   registry.ts       `tracks.yaml`: which repo and commit each track is published from
  *   cli.ts            `hub-content-validate [dir]`
@@ -15,12 +16,19 @@
 export * from './types';
 export * from './schemas';
 export { parseContent } from './parse';
-export type { FileMap, ParseOptions } from './parse';
+export type { DownloadAssets, FileMap, ParseOptions } from './parse';
+export {
+  checkDownloadPath,
+  DOWNLOAD_LIMITS,
+  isTextFile,
+  resolveDownloadPaths,
+  wantedDownloadFiles,
+} from './downloads';
 export { exerciseIndex } from './checks';
 export { glossaryAnchor, layout, LAYOUT_PATTERNS, TRACK_DOC_PAGES } from './layout';
 export type { TrackDocPage } from './layout';
 export { contentHash } from './hash';
 export { MAX_MARKDOWN_BYTES, splitFrontMatter } from './markdown';
-export { readDirectory } from './read-directory';
+export { listDirectory, readBlobs, readDirectory } from './read-directory';
 export { parseRegistry, REGISTRY_FILE, trackSlugOf } from './registry';
 export type { RegistryEntry, RegistryResult } from './registry';

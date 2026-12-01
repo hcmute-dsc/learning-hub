@@ -4,6 +4,7 @@ import type { ContentSource } from '../../modules/content/ports/content-source';
 const API = 'https://api.github.com';
 const RAW = 'https://raw.githubusercontent.com';
 const SHA = /^[0-9a-f]{40}$/;
+const SYMLINK = '120000';
 /** One GitHub request may take this long before it counts as a network failure. */
 const TIMEOUT_MS = 20_000;
 /** Network failures (no response at all) are retried; GitHub's own error answers are not. */
@@ -98,7 +99,7 @@ export class GithubContentSource implements ContentSource {
     const res = await this.get(`${API}/repos/${this.repo}/git/trees/${sha}?recursive=1`);
     const body = (await res.json()) as {
       truncated: boolean;
-      tree: { path: string; type: string }[];
+      tree: { path: string; type: string; mode: string }[];
     };
     if (body.truncated) {
       throw new DomainError(
@@ -107,17 +108,26 @@ export class GithubContentSource implements ContentSource {
         'Content repo tree is too large for one GitHub listing',
       );
     }
-    return body.tree.filter((e) => e.type === 'blob').map((e) => e.path);
+    // Symlinks (mode 120000) are blobs too. They are left out, so content (and a download,
+    // CONTENT-SPECIFICATION §3.1) can never point outside the repo through one.
+    return body.tree.filter((e) => e.type === 'blob' && e.mode !== SYMLINK).map((e) => e.path);
   }
 
   async readFile(sha: string, path: string): Promise<string> {
+    return (await this.fetchFile(sha, path)).text();
+  }
+
+  async readBytes(sha: string, path: string): Promise<Uint8Array> {
+    return new Uint8Array(await (await this.fetchFile(sha, path)).arrayBuffer());
+  }
+
+  private fetchFile(sha: string, path: string): Promise<Response> {
     const encoded = path.split('/').map(encodeURIComponent).join('/');
-    const res = this.token
-      ? await this.get(
+    return this.token
+      ? this.get(
           `${API}/repos/${this.repo}/contents/${encoded}?ref=${sha}`,
           'application/vnd.github.raw',
         )
-      : await this.get(`${RAW}/${this.repo}/${sha}/${encoded}`, 'text/plain');
-    return res.text();
+      : this.get(`${RAW}/${this.repo}/${sha}/${encoded}`, 'text/plain');
   }
 }

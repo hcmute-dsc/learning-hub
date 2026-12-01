@@ -5,11 +5,15 @@ import {
   contentHash,
   trackFileSchema,
   exerciseIndex,
+  listDirectory,
   MAX_MARKDOWN_BYTES,
-  parseContent,
+  parseContent as parseContentWithOptions,
+  readBlobs,
   readDirectory,
   splitFrontMatter,
   type ContentIssue,
+  type FileMap,
+  type ParseOptions,
   type ParseResult,
 } from './index';
 
@@ -28,6 +32,14 @@ const FIRST_PR = `${GIT_MOD}/exercises/first-pull-request/exercise.yaml`;
 const SELECT_WHERE_EX = `${SQL_MOD}/exercises/select-where-basic/exercise.yaml`;
 
 const example = readDirectory(EXAMPLE_ROOT);
+const examplePaths = listDirectory(EXAMPLE_ROOT);
+/** Every file of the example, so sql-sample's `downloads:` resolves like in the CLI. */
+const exampleAssets = { paths: examplePaths, blobs: readBlobs(EXAMPLE_ROOT, examplePaths) };
+
+/** parseContent with the example's files for `downloads:`, unless a test passes its own. */
+function parseContent(files: FileMap, options: ParseOptions = {}): ParseResult {
+  return parseContentWithOptions(files, { assets: exampleAssets, ...options });
+}
 
 /** Fresh mutable copy of the example FileMap. */
 function exampleFiles(): Map<string, string> {
@@ -1012,5 +1024,89 @@ describe('glossary', () => {
     const lesson = gitTrack(parseContent(example)).modules[0].lessons[0];
     const { hash, terms: _t, ...rest } = lesson;
     expect(hash).toBe(contentHash(rest));
+  });
+});
+
+// ------------------------------------------------------------------ downloads (§3.1, learning-hub#170)
+
+describe('downloads', () => {
+  const TRACK = `${SQL}/track.yaml`;
+  const DECLARED = /\n# Files members download[\s\S]*$/;
+  const sqlTrack = (result: ParseResult) =>
+    result.tree.tracks.find((t) => t.slug === 'sql-sample')!;
+  const withDownloads = (yaml: string) =>
+    parseWith((files) => edit(files, TRACK, DECLARED, `\ndownloads:\n${yaml}`));
+
+  it('reads the bundles of content-example with their bytes', () => {
+    const result = parseContent(example);
+    expect(result.issues).toEqual([]);
+    const [bundle] = sqlTrack(result).downloads!;
+    expect(bundle.slug).toBe('setup');
+    expect(bundle.files.map((f) => [f.path, f.text])).toEqual([
+      ['docker-compose.yml', true],
+      ['setup/01-schema.sql', true],
+      ['setup/data/customers-utf16.csv', false],
+    ]);
+    const csv = bundle.files[2];
+    expect(csv.bytes[0]).toBe(0xff); // UTF-16 BOM kept byte for byte
+    expect(csv.size).toBe(csv.bytes.length);
+  });
+
+  it('gives tracks without downloads null, and keeps their hash', () => {
+    // Tracks written before downloads existed must not all show up as "updated".
+    const git = parseContent(example).tree.tracks.find((t) => t.slug === 'git-github-basics')!;
+    expect(git.downloads).toBeNull();
+    const sql = sqlTrack(parseWith((files) => edit(files, TRACK, DECLARED, '\n')));
+    expect(sql.downloads).toBeNull();
+    const { modules: _m, ...fields } = trackFileSchema.parse(
+      parseYaml(example.get(TRACK)!.replace(DECLARED, '\n')),
+    );
+    expect(sql.hash).toBe(
+      contentHash({ ...fields, setupMd: sql.setupMd, resourcesMd: sql.resourcesMd }),
+    );
+  });
+
+  it('changes the track hash when a downloaded file changes', () => {
+    const before = sqlTrack(parseContent(example)).hash;
+    const blobs = new Map(exampleAssets.blobs);
+    blobs.set(`${SQL}/setup/01-schema.sql`, new TextEncoder().encode('-- changed\n'));
+    const after = sqlTrack(
+      parseContent(example, { assets: { paths: exampleAssets.paths, blobs } }),
+    ).hash;
+    expect(after).not.toBe(before);
+  });
+
+  it('reports bad paths, unknown files and duplicate slugs on track.yaml', () => {
+    const result = withDownloads(
+      [
+        '  - slug: a',
+        '    title: A',
+        '    paths: [../git-github-basics/track.yaml, nope.sql]',
+        '  - slug: a',
+        '    title: Again',
+        '    paths: [setup/]',
+      ].join('\n'),
+    );
+    expectIssue(result, TRACK, 'each download needs its own slug');
+    const ok = withDownloads('  - slug: a\n    title: A\n    paths: [../x.sql, nope.sql]');
+    expectIssue(ok, TRACK, 'downloads "a": "../x.sql" must stay inside the track folder');
+    expectIssue(ok, TRACK, 'downloads "a": "nope.sql" does not exist');
+  });
+
+  it('rejects a bad bundle slug and a file over 1 MB', () => {
+    expectIssue(
+      withDownloads('  - slug: Setup Files\n    title: A\n    paths: [setup/]'),
+      TRACK,
+      'kebab-case',
+    );
+    const blobs = new Map(exampleAssets.blobs);
+    blobs.set(`${SQL}/docker-compose.yml`, new Uint8Array(1024 * 1024 + 1));
+    const result = parseContent(example, { assets: { paths: exampleAssets.paths, blobs } });
+    expectIssue(result, TRACK, 'downloads "setup": docker-compose.yml is 1.0 MB');
+  });
+
+  it('is an issue when the caller did not give the repo files', () => {
+    const result = parseContentWithOptions(example);
+    expectIssue(result, TRACK, 'was not given the repo files');
   });
 });

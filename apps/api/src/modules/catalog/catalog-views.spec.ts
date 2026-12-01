@@ -40,6 +40,7 @@ function trackRow(over: Partial<TrackDetailRow> = {}): TrackDetailRow {
     setupMd: null,
     resourcesMd: null,
     glossary: null,
+    downloads: null,
     sourcePath: 'tracks/sql-30-days',
     contentVersion: { sourceRepo: REPO, commitSha: 'ea5de5c' },
     modules: [
@@ -147,7 +148,7 @@ describe('track pages (learning-hub#44)', () => {
   });
 
   it('treats an empty text as no page', () => {
-    expect(trackDocFlags({ setupMd: '', resourcesMd: 'x' })).toEqual({
+    expect(trackDocFlags({ setupMd: '', resourcesMd: 'x', downloads: null })).toEqual({
       setup: false,
       resources: true,
     });
@@ -157,6 +158,7 @@ describe('track pages (learning-hub#44)', () => {
     expect(toTrackDoc(withDocs(), 'setup', registryVersion)).toEqual({
       page: 'setup',
       bodyMd: 'Cài PostgreSQL 16.',
+      hasDownloads: false,
       track: { slug: 'sql-30-days', title: 'SQL 30 ngày' },
       source: { repo: SQL_REPO, commitSha: 'c0ffee1', path: 'tracks/sql-30-days/docs/setup.md' },
     });
@@ -174,6 +176,29 @@ describe('track pages (learning-hub#44)', () => {
   it('returns null when the track has no such page', () => {
     expect(toTrackDoc(withDocs(), 'resources', null)).toBeNull();
     expect(toTrackDoc(withDocs({ setupMd: '' }), 'setup', null)).toBeNull();
+  });
+});
+
+describe('track downloads on the "Cài đặt" tab (learning-hub#170)', () => {
+  const downloads = [
+    { slug: 'setup', title: 'Bộ file', files: [{ path: 'a.sql', size: 1, sha256: 'x' }] },
+  ];
+
+  it('gives a track with downloads a "Cài đặt" tab, even without setup.md', () => {
+    const detail = toTrackDetail(trackRow({ downloads }), null);
+    expect(detail.docs.setup).toBe(true);
+    expect(detail.hasDownloads).toBe(true);
+    expect(toTrackDetail(trackRow(), null).hasDownloads).toBe(false);
+  });
+
+  it('returns an empty setup page that says it has downloads', () => {
+    const doc = toTrackDoc(trackRow({ downloads }), 'setup', null);
+    expect(doc).toMatchObject({ page: 'setup', bodyMd: '', hasDownloads: true });
+    expect(toTrackDoc(trackRow({ downloads }), 'resources', null)).toBeNull();
+  });
+
+  it('ignores a malformed downloads column', () => {
+    expect(toTrackDetail(trackRow({ downloads: [{ nope: 1 }] }), null).docs.setup).toBe(false);
   });
 });
 
