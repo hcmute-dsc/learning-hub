@@ -120,7 +120,11 @@ export default async function TrackPage({
         />
       )}
 
-      {!member && <TrackOutcomes outcomes={track.outcomes} modules={track.modules} />}
+      {/* members see it when the track has outcomes; visitors also get the chapters
+          as a stand-in until then (learning-hub#167) */}
+      {(!member || track.outcomes.length > 0) && (
+        <TrackOutcomes outcomes={track.outcomes} modules={track.modules} />
+      )}
 
       <TrackMentors mentors={mentors} />
 

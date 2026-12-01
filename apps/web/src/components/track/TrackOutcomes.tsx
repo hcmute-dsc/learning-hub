@@ -7,9 +7,9 @@ interface OutcomeItem {
 }
 
 /**
- * The lines of "Bạn sẽ học được gì". Every track.yaml has `outcomes` (CONTENT-SPECIFICATION
- * §3.1); once the API returns them (learning-hub#167) they are used as they are. Until
- * then each chapter's title and summary stand in for them.
+ * The lines of "Bạn sẽ học được gì": the `outcomes` of track.yaml (CONTENT-SPECIFICATION
+ * §3.1, learning-hub#167). A track published before they were stored has none until the
+ * next publish; then each chapter's title and summary stand in for them.
  */
 export function outcomeItems(
   outcomes: string[] | undefined,
@@ -22,8 +22,8 @@ export function outcomeItems(
 }
 
 /**
- * "Bạn sẽ học được gì" for visitors (learning-hub#165), like the outcomes box of a course
- * page. Hidden when there is nothing to list.
+ * "Bạn sẽ học được gì" on the track page (learning-hub#165, #167), like the outcomes box of
+ * a course page. Hidden when there is nothing to list.
  */
 export function TrackOutcomes({
   outcomes,

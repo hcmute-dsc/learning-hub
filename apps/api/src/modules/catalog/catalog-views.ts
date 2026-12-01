@@ -83,6 +83,8 @@ export interface TrackDocsRow {
 }
 
 export interface TrackDetailRow extends TrackRow, TrackDocsRow {
+  /** "Bạn sẽ học được gì" from track.yaml (learning-hub#167) */
+  outcomes: string[];
   starterRepo: string | null;
   /** glossary.yaml as stored (JSON), null when the track has none */
   glossary: unknown;
@@ -115,6 +117,7 @@ export function toTrackDetail(track: TrackDetailRow, published: Source | null) {
     language: track.language,
     estHours: track.estHours,
     tags: track.tags,
+    outcomes: track.outcomes,
     starterRepo: track.starterRepo,
     /** which optional pages exist; the text itself comes from GET /tracks/:slug/docs/:page */
     docs: trackDocFlags(track),

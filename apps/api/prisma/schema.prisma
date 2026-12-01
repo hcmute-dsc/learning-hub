@@ -184,6 +184,8 @@ model Track {
   estHours         Int?     @map("est_hours") @db.SmallInt
   position         Int      @default(0)
   tags             String[] @default([])
+  /// `outcomes` of track.yaml: "Bạn sẽ học được gì" on the track page, in file order
+  outcomes         String[] @default([])
   /// owner/repo of the track's starter template (one per track, has a folder per code exercise)
   starterRepo      String?  @map("starter_repo")
   /// docs/setup.md of the track ("Cài đặt" page), null when the track has none

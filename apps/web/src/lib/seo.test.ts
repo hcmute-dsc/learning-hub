@@ -8,6 +8,7 @@ const track = {
   level: 'beginner' as const,
   estHours: 60,
   tags: ['sql', 'postgresql'],
+  outcomes: ['Viết câu `SELECT` có lọc', 'Dùng JOIN để kết bảng'],
   modules: [
     { title: 'Nền tảng', summary: 'Bảng, cột và `SELECT`.' },
     { title: 'Kết bảng', summary: null },
@@ -65,6 +66,7 @@ describe('courseJsonLd', () => {
       hasCourseInstance: { courseMode: 'Online', courseWorkload: 'PT60H' },
     });
     expect(data.description).not.toContain('`');
+    expect(data.teaches).toEqual(['Viết câu SELECT có lọc', 'Dùng JOIN để kết bảng']);
     expect(data.syllabusSections).toEqual([
       { '@type': 'Syllabus', name: 'Nền tảng', description: 'Bảng, cột và SELECT.' },
       { '@type': 'Syllabus', name: 'Kết bảng' },
@@ -72,8 +74,9 @@ describe('courseJsonLd', () => {
   });
 
   it('leaves out what the track does not have', () => {
-    const data = courseJsonLd({ ...track, estHours: null, tags: [], modules: [] });
+    const data = courseJsonLd({ ...track, estHours: null, tags: [], outcomes: [], modules: [] });
     expect(data).not.toHaveProperty('keywords');
+    expect(data).not.toHaveProperty('teaches');
     expect(data).not.toHaveProperty('syllabusSections');
     expect(data.hasCourseInstance).toEqual({ '@type': 'CourseInstance', courseMode: 'Online' });
   });

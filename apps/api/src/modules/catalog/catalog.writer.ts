@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { exerciseIndex, type ContentTree } from '@hub/content';
 import { Prisma } from '@prisma/client';
+import { trackRowData, trackSnapshotHash } from './catalog-rows';
 import type { CatalogChanges, DbSnapshot } from './catalog.types';
 
 type Tx = Prisma.TransactionClient;
@@ -20,13 +21,18 @@ export class CatalogWriter {
       sourcePath: true,
     } as const;
     const [tracks, modules, lessons, exercises] = await Promise.all([
-      tx.track.findMany({ select: pick }),
+      tx.track.findMany({ select: { ...pick, outcomes: true } }),
       tx.module.findMany({ select: { ...pick, trackId: true } }),
       tx.lesson.findMany({ select: { ...pick, moduleId: true } }),
       tx.exercise.findMany({ select: { ...pick, moduleId: true } }),
     ]);
     return {
-      track: tracks.map((r) => ({ ...r, parentId: null })),
+      // a track stored before outcomes were kept counts as changed (learning-hub#167)
+      track: tracks.map(({ outcomes, ...r }) => ({
+        ...r,
+        contentHash: trackSnapshotHash({ contentHash: r.contentHash, outcomes }),
+        parentId: null,
+      })),
       module: modules.map(({ trackId, ...r }) => ({ ...r, parentId: trackId })),
       lesson: lessons.map(({ moduleId, ...r }) => ({ ...r, parentId: moduleId })),
       exercise: exercises.map(({ moduleId, ...r }) => ({ ...r, parentId: moduleId })),
@@ -57,26 +63,7 @@ export class CatalogWriter {
     // 2. Upsert new/changed items, parents before children.
     for (const t of tree.tracks) {
       if (plan.upsert.track.has(t.uid)) {
-        const data = {
-          slug: t.slug,
-          title: t.title,
-          summary: t.summary,
-          level: t.level,
-          language: t.language,
-          estHours: t.estHours,
-          position: t.position,
-          tags: t.tags,
-          starterRepo: t.starterRepo,
-          setupMd: t.setupMd,
-          resourcesMd: t.resourcesMd,
-          // JSON null would be a JSON value; DbNull is SQL NULL ("no glossary").
-          glossary:
-            t.glossary === null ? Prisma.DbNull : (t.glossary as unknown as Prisma.InputJsonValue),
-          status: t.status,
-          sourcePath: t.sourcePath,
-          contentHash: t.hash,
-          ...v,
-        };
+        const data = { ...trackRowData(t), ...v };
         await tx.track.upsert({
           where: { id: t.uid },
           create: { id: t.uid, ...data },

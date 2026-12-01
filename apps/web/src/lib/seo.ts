@@ -70,6 +70,8 @@ export interface CourseTrack {
   level: TrackLevel;
   estHours: number | null;
   tags: string[];
+  /** `outcomes` of track.yaml (learning-hub#167) */
+  outcomes: string[];
   modules: { title: string; summary: string | null }[];
 }
 
@@ -96,6 +98,10 @@ export function courseJsonLd(track: CourseTrack): Record<string, unknown> {
     inLanguage: 'vi',
     educationalLevel: SCHEMA_LEVEL[track.level] ?? track.level,
     ...(track.tags.length > 0 ? { keywords: track.tags.join(', ') } : {}),
+    // what the learner will be able to do, as plain text
+    ...(track.outcomes.length > 0
+      ? { teaches: track.outcomes.map((o) => metaDescription(o, o)) }
+      : {}),
     isAccessibleForFree: true,
     provider,
     offers: { '@type': 'Offer', category: 'Free', price: 0, priceCurrency: 'VND' },

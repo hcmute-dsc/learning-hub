@@ -35,6 +35,7 @@ function trackRow(over: Partial<TrackDetailRow> = {}): TrackDetailRow {
     language: 'vi',
     estHours: 60,
     tags: ['sql'],
+    outcomes: ['Viết câu SELECT có lọc và sắp xếp'],
     starterRepo: null,
     setupMd: null,
     resourcesMd: null,
@@ -92,6 +93,10 @@ describe('toTrackDetail', () => {
       commitSha: 'c0ffee1',
       path: 'tracks/sql-30-days',
     });
+  });
+
+  it('returns the outcomes for "Bạn sẽ học được gì" (learning-hub#167)', () => {
+    expect(toTrackDetail(trackRow(), null).outcomes).toEqual(['Viết câu SELECT có lọc và sắp xếp']);
   });
 
   it('keeps modules, lessons and exercises in the given order', () => {
