@@ -72,17 +72,22 @@ export default async function ShowcasePage({
           </p>
         </section>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {list.entries.map((entry, index) => (
-            <li
-              key={entry.id}
-              className="motion-fade-up"
-              style={{ '--i': Math.min(index, 8) } as CSSProperties}
-            >
-              <ShowcaseCard entry={entry} />
-            </li>
-          ))}
-        </ul>
+        <section aria-labelledby="projects-heading">
+          <h2 id="projects-heading" className="sr-only">
+            Danh sách dự án ({list.entries.length})
+          </h2>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {list.entries.map((entry, index) => (
+              <li
+                key={entry.id}
+                className="motion-fade-up"
+                style={{ '--i': Math.min(index, 8) } as CSSProperties}
+              >
+                <ShowcaseCard entry={entry} />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

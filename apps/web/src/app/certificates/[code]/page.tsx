@@ -53,13 +53,18 @@ export default async function CertificatePage({ params }: Params) {
 /**
  * Link to the member's capstone project of this track on /showcase (learning-hub#140).
  * The showcase is for signed-in members only, so guests get no link (and no call); a
- * pending account would be redirected by `api`, so it is skipped too.
+ * pending account would be redirected by `api`, so it is skipped too. The link is extra:
+ * if the call fails, the public verification page still shows, without it.
  */
 async function showcaseLink(code: string): Promise<string | null> {
   const me = await getMe();
   if (me?.status !== 'active') return null;
-  const { data } = await api<{ data: ShowcaseList }>(
-    `/showcase?${new URLSearchParams({ certificate: code })}`,
-  );
-  return certificateShowcaseHref(data.entries);
+  try {
+    const { data } = await api<{ data: ShowcaseList }>(
+      `/showcase?${new URLSearchParams({ certificate: code })}`,
+    );
+    return certificateShowcaseHref(data.entries);
+  } catch {
+    return null;
+  }
 }
