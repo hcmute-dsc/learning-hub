@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense, type ReactNode } from 'react';
 import { SiteFooter } from '@/components/site/SiteFooter';
+import { BackToTop } from '@/components/site/BackToTop';
 import { NavProgress } from '@/components/site/NavProgress';
 import { SiteHeader } from '@/components/site/SiteHeader';
 import { getMe } from '@/lib/api';
@@ -46,10 +47,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <NavProgress />
         </Suspense>
         <SiteHeader me={me} />
-        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none"
+        >
           {children}
         </main>
         <SiteFooter />
+        <BackToTop />
       </body>
     </html>
   );
