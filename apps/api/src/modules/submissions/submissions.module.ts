@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { CatalogModule } from '../catalog/catalog.module';
+import { CommunitySolutionsController } from './community-solutions.controller';
+import { CommunitySolutionsService } from './community-solutions.service';
 import { ExerciseStateService } from './exercise-state.service';
 import { ExercisesController } from './exercises.controller';
 import { ExercisesService } from './exercises.service';
@@ -25,11 +27,13 @@ import { SubmissionsService } from './submissions.service';
  *   exercise-view.ts / submission-view.ts   database rows → API contract (pure)
  *   submission-writer.ts  the only code that inserts submissions (attempt numbers, events)
  *   submission-review.service.ts  queue + review outcome for the reviews module (E7)
+ *   community-solutions.ts / .service.ts  "Lời giải cộng đồng": sharing and who sees it (#40)
  */
 @Module({
   imports: [CatalogModule],
-  controllers: [ExercisesController, SubmissionsController],
+  controllers: [ExercisesController, SubmissionsController, CommunitySolutionsController],
   providers: [
+    CommunitySolutionsService,
     ExerciseStateService,
     ExercisesService,
     HintsService,

@@ -1,6 +1,15 @@
 import type { ExerciseState, SubmissionStatus } from '@hub/shared';
 
 /**
+ * One submission completes its exercise when a mentor approved it, or when it passed and
+ * the exercise needs no review. The one definition of "done" (also used to pick the
+ * submissions a member may share, learning-hub#40).
+ */
+export function completesExercise(status: string, requiresReview: boolean): boolean {
+  return status === 'approved' || (status === 'passed' && !requiresReview);
+}
+
+/**
  * How an exercise looks to one member (shared contract: EXERCISE_STATES).
  * Pure function so the rule is easy to read and test. The latest submission wins,
  * except that a completed exercise stays completed (a later failed retry does not undo it).
@@ -13,9 +22,7 @@ export function exerciseState(input: {
   prerequisitesMet: boolean;
 }): ExerciseState {
   const { requiresReview, statuses, prerequisitesMet } = input;
-  const isDone = (s: SubmissionStatus) => s === 'approved' || (s === 'passed' && !requiresReview);
-
-  if (statuses.some(isDone)) return 'completed';
+  if (statuses.some((s) => completesExercise(s, requiresReview))) return 'completed';
   if (!prerequisitesMet) return 'locked';
 
   const latest = statuses[0];
