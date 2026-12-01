@@ -67,15 +67,18 @@ export function diffShort(summary: ContentVersionSummary): string {
   return `+${added} · ~${changed} · −${removed}`;
 }
 
-export type VersionAction = 'publish' | 'restore' | 'reject';
+export type VersionAction = 'publish' | 'restore' | 'reapply' | 'reject';
 
 /**
  * Buttons a version offers. Only admins publish or reject (the API's @Roles); a
- * superseded version was live before, so publishing it again is a rollback.
+ * superseded version was live before, so publishing it again is a rollback. The live
+ * version can be applied again, to fill catalog fields an app update added
+ * (learning-hub#167); it posts nothing to Discord.
  */
 export function versionActions(status: ContentVersionStatus, isAdmin: boolean): VersionAction[] {
   if (!isAdmin) return [];
   if (status === 'draft') return ['publish', 'reject'];
   if (status === 'superseded') return ['restore'];
+  if (status === 'published') return ['reapply'];
   return [];
 }

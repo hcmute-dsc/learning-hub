@@ -59,6 +59,7 @@ export class NotificationsListener {
 
   @OnEvent(ContentEvents.Published)
   onContentPublished(e: ContentPublishedEvent): void {
+    if (e.reapplied) return; // same content as before: nothing to announce (learning-hub#167)
     this.inBackground('content_published', async () =>
       contentPublishedMessage(this.env.WEB_ORIGIN, {
         commitSha: e.commitSha,

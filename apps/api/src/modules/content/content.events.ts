@@ -25,4 +25,9 @@ export interface ContentPublishedEvent extends ContentVersionEvent {
   trackSources: TrackSources | null;
   previousTrackSources: TrackSources | null;
   changes: PublishedChanges;
+  /**
+   * The live version was written to the catalog again (learning-hub#167): nothing new for
+   * members, so no Discord message or notification. Audit still records it.
+   */
+  reapplied: boolean;
 }

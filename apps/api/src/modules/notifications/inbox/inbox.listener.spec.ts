@@ -202,6 +202,19 @@ describe('InboxListener', () => {
     ]);
   });
 
+  it('queues nothing when the live version is applied again (learning-hub#167)', async () => {
+    const { listener, queued } = setup();
+    const event = {
+      reapplied: true,
+      changes: {
+        removed: 0,
+        tracks: [{ slug: 'git', title: 'Git', isNew: true, added: [], changed: [] }],
+      },
+    } as unknown as ContentPublishedEvent;
+    await listener.onContentPublished(event);
+    expect(queued()).toEqual([]);
+  });
+
   it('never breaks the member’s action when the insert fails', async () => {
     const { listener, outboxEvent } = setup();
     outboxEvent.create.mockRejectedValueOnce(new Error('db down'));

@@ -11,12 +11,14 @@ import { shortSha, versionActions, type VersionAction } from './content-version'
 const BUTTON_LABEL: Record<VersionAction, string> = {
   publish: 'Publish',
   restore: 'Khôi phục bản này',
+  reapply: 'Áp dụng lại',
   reject: 'Từ chối',
 };
 
 /**
- * Publish / reject a draft, or publish an older version again (rollback). Every action
- * asks first: publishing changes what every member sees at once.
+ * Publish / reject a draft, publish an older version again (rollback), or apply the live
+ * version again (learning-hub#167). Every action asks first: publishing changes what every
+ * member sees at once.
  */
 export function VersionActions({
   id,
@@ -80,7 +82,9 @@ export function VersionActions({
             ? `Từ chối bản nháp ${sha}?`
             : asking === 'restore'
               ? `Khôi phục nội dung về commit ${sha}?`
-              : `Publish commit ${sha}?`
+              : asking === 'reapply'
+                ? `Áp dụng lại commit ${sha}?`
+                : `Publish commit ${sha}?`
         }
         confirmLabel={asking ? BUTTON_LABEL[asking] : ''}
         danger={asking === 'reject'}
@@ -92,6 +96,15 @@ export function VersionActions({
           <p>
             Bản nháp sẽ không publish được nữa. Muốn dùng lại commit này thì phải sửa repo nội dung.
           </p>
+        ) : asking === 'reapply' ? (
+          <>
+            <p>
+              Ghi lại commit <code>{sha}</code> đang dùng vào dữ liệu của site. Dùng sau khi cập
+              nhật app có thêm trường mới (ví dụ &quot;Bạn sẽ học được gì&quot;), vì nội dung không
+              đổi nên không có commit mới để đồng bộ.
+            </p>
+            <p>Nội dung bài không đổi, nên không đăng Discord và không gửi thông báo.</p>
+          </>
         ) : (
           <>
             <p>

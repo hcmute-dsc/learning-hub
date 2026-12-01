@@ -168,6 +168,7 @@ export class InboxListener {
   /** Only whole new tracks reach everyone's bell; lesson edits stay on Discord. */
   @OnEvent(ContentEvents.Published)
   async onContentPublished(e: ContentPublishedEvent) {
+    if (e.reapplied) return; // same content as before (learning-hub#167)
     for (const track of e.changes.tracks) {
       if (!track.isNew) continue;
       const payload: TrackPublishedPayload = { slug: track.slug, title: track.title };
