@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
-import type { CertificateView, MemberProfile, PublicThanks } from '@hub/shared';
+import type { CertificateView, MemberProfile, PublicThanks, ShowcaseList } from '@hub/shared';
 import { CertificateList } from '@/components/certificate/CertificateList';
 import { EnrollmentCard } from '@/components/learn/EnrollmentCard';
 import { BadgeGrid } from '@/components/achievements/BadgeGrid';
 import { badgeCards } from '@/components/achievements/achievements';
 import { ActivityGrid } from '@/components/profile/ActivityGrid';
 import { ThanksList } from '@/components/profile/ThanksList';
+import { ShowcaseCard } from '@/components/showcase/ShowcaseCard';
+import { memberShowcaseHref } from '@/components/showcase/showcase';
 import { ROLE_LABEL, formatMonth, visibleRoles } from '@/components/profile/profile';
 import { Avatar } from '@/components/ui/Avatar';
 import { api, apiOrNotFound } from '@/lib/api';
@@ -31,14 +33,16 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function ProfilePage({ params }: Params) {
   const { login } = await params;
   const profile = await loadProfile(login);
-  // Certificates the member did not hide (PRD F19) and thank-you notes a mentor chose to
-  // show (learning-hub#41); loaded after the profile, which 404s first.
-  const [{ data: certificates }, { data: thanks }] = await Promise.all([
-    api<{ data: CertificateView[] }>(
-      `/members/${encodeURIComponent(profile.githubLogin)}/certificates`,
-    ),
-    api<{ data: PublicThanks[] }>(`/members/${encodeURIComponent(profile.githubLogin)}/thanks`),
+  // Certificates the member did not hide (PRD F19), thank-you notes a mentor chose to
+  // show (learning-hub#41) and published capstone projects (learning-hub#140); loaded
+  // after the profile, which 404s first.
+  const memberPath = `/members/${encodeURIComponent(profile.githubLogin)}`;
+  const [{ data: certificates }, { data: thanks }, { data: showcase }] = await Promise.all([
+    api<{ data: CertificateView[] }>(`${memberPath}/certificates`),
+    api<{ data: PublicThanks[] }>(`${memberPath}/thanks`),
+    api<{ data: ShowcaseList }>(`/showcase?member=${encodeURIComponent(profile.githubLogin)}`),
   ]);
+  const projects = showcase.entries;
   const { stats, achievements } = profile;
 
   // The streak tile is left out when the member hid achievements (F12, /settings).
@@ -177,6 +181,29 @@ export default async function ProfilePage({ params }: Params) {
               .
             </p>
           )}
+        </section>
+      )}
+
+      {projects.length > 0 && (
+        <section aria-labelledby="projects-heading">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="projects-heading" className="text-lg font-semibold">
+              Dự án trưng bày ({projects.length})
+            </h2>
+            <Link
+              href={memberShowcaseHref(profile.githubLogin)}
+              className="text-sm text-brand-600 hover:underline"
+            >
+              Xem ở trang trưng bày →
+            </Link>
+          </div>
+          <ul className="mt-3 grid gap-4 sm:grid-cols-2">
+            {projects.map((entry) => (
+              <li key={entry.id}>
+                <ShowcaseCard entry={entry} />
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

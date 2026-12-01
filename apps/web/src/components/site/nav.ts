@@ -26,6 +26,13 @@ const MEMBER_LINKS: NavItem[] = [
   { href: '/leaderboard', label: 'Xếp hạng', icon: '🏆' },
 ];
 
+/**
+ * The capstone showcase (learning-hub#140). Members have room for it as a 4th main link;
+ * mentors and admins already use that slot for Review, so for them it is in the account
+ * menu instead (at most 4 main links).
+ */
+export const SHOWCASE_LINK: NavItem = { href: '/showcase', label: 'Trưng bày', icon: '🎨' };
+
 /** Mentor review queue (E7). */
 export const REVIEW_LINK: NavItem = { href: '/review', label: 'Review', icon: '📝' };
 
@@ -35,13 +42,13 @@ export function canReview(me: Me | null): boolean {
 }
 
 /**
- * Main links in the top bar: members 3, mentors and admins 4 (with Review).
- * Guests get none: every page behind them asks to sign in, so the bar shows only
- * the "Đăng nhập" button.
+ * Main links in the top bar, 4 for everyone: members end with Trưng bày, mentors and
+ * admins with Review. Guests get none: every page behind them asks to sign in, so the
+ * bar shows only the "Đăng nhập" button.
  */
 export function mainLinksFor(me: Me | null): NavItem[] {
   if (!me) return [];
-  return canReview(me) ? [...MEMBER_LINKS, REVIEW_LINK] : MEMBER_LINKS;
+  return [...MEMBER_LINKS, canReview(me) ? REVIEW_LINK : SHOWCASE_LINK];
 }
 
 /**
@@ -53,6 +60,7 @@ export function accountLinksFor(me: Me): NavItem[] {
   const adminHref = adminHomeFor(me.roles);
   return [
     { href: `/u/${me.githubLogin}`, label: 'Hồ sơ của tôi', icon: '👤' },
+    ...(canReview(me) ? [SHOWCASE_LINK] : []),
     { href: '/settings', label: 'Cài đặt', icon: '⚙️' },
     ...(adminHref ? [{ href: adminHref, label: 'Quản trị', icon: '🛠️' }] : []),
   ];

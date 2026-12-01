@@ -23,11 +23,12 @@ describe('mainLinksFor', () => {
     expect(mainLinksFor(null)).toEqual([]);
   });
 
-  it('gives members three links and no Review', () => {
+  it('gives members four links, the showcase last, and no Review', () => {
     expect(labels(mainLinksFor(person(['member'])))).toEqual([
       'Bảng điều khiển',
       'Lộ trình',
       'Xếp hạng',
+      'Trưng bày',
     ]);
     expect(labels(mainLinksFor(person(['member', 'content_maintainer'])))).not.toContain('Review');
   });
@@ -40,6 +41,14 @@ describe('mainLinksFor', () => {
       const links = labels(mainLinksFor(person(roles)));
       expect(links.at(-1)).toBe('Review');
       expect(links.length).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it('keeps the showcase one click away for everyone: main links or account menu', () => {
+    for (const roles of [['member'], ['member', 'mentor'], ['member', 'admin']] as Me['roles'][]) {
+      const me = person(roles);
+      const all = [...mainLinksFor(me), ...accountLinksFor(me)].map((l) => l.href);
+      expect(all.filter((href) => href === '/showcase')).toHaveLength(1);
     }
   });
 

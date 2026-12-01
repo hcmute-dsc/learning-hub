@@ -954,6 +954,8 @@ model ShowcaseEntry {
   userId      String   @map("user_id") @db.Uuid
   exerciseId  String   @map("exercise_id") @db.Uuid
   trackId     String   @map("track_id") @db.Uuid
+  /// the project's name, 1–80 characters, written by the member ('' on rows from before it)
+  title       String
   /// 1–500 characters, written by the member
   description String
   /// https only (CHECK): copied from the member's approved submission (PR or repo)
