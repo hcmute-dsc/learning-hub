@@ -7,6 +7,7 @@ import {
   type TrackListQuery,
 } from '@hub/shared';
 import { z } from 'zod';
+import { Public } from '../../common/auth.decorators';
 import { ZodPipe } from '../../common/zod';
 import { CatalogService } from './catalog.service';
 
@@ -16,7 +17,15 @@ const slugSchema = z
   .max(80);
 const pageSchema = z.enum(TRACK_DOC_PAGES);
 
+/**
+ * The catalog is public (learning-hub#165): visitors who are not signed in see the
+ * track list and each track's overview, like a Udemy or Coursera course page. These
+ * reads return titles, summaries and track pages only; lesson and exercise bodies stay
+ * behind sign-in (LessonsController, ExercisesController). The full list of public
+ * routes is pinned in common/public-routes.spec.ts.
+ */
 @ApiTags('catalog')
+@Public()
 @Controller('tracks')
 export class TracksController {
   constructor(private readonly catalog: CatalogService) {}

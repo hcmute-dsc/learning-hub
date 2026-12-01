@@ -126,8 +126,21 @@ export function toTrackDetail(track: TrackDetailRow, published: Source | null) {
       slug: m.slug,
       title: m.title,
       summary: m.summary,
-      lessons: m.lessons,
-      exercises: m.exercises,
+      // Fields picked one by one: GET /tracks/:slug is public (learning-hub#165), so a
+      // wider Prisma select must never pass a lesson or exercise body through.
+      lessons: m.lessons.map(({ id, slug, title, estMinutes }) => ({
+        id,
+        slug,
+        title,
+        estMinutes,
+      })),
+      exercises: m.exercises.map(({ id, slug, title, type, difficulty }) => ({
+        id,
+        slug,
+        title,
+        type,
+        difficulty,
+      })),
     })),
   };
 }

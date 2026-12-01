@@ -7,6 +7,7 @@ import { AllowPending, AuthUser, CurrentUser, Public } from '../../common/auth.d
 import { ENV, type Env } from '../../infrastructure/config/env';
 import { UsersService } from '../users/users.service';
 import { IDENTITY_PROVIDER, type IdentityProvider } from './ports/identity-provider';
+import { safeReturnPath } from './return-path';
 import { SessionService } from './session.service';
 
 const OAUTH_COOKIE = 'hub_oauth';
@@ -42,11 +43,17 @@ export class AuthController {
   @Public()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Get('github/login')
-  login(@Res() res: Response): void {
+  login(@Query('next') next: unknown, @Res() res: Response): void {
     const state = b64url(randomBytes(16));
     const verifier = b64url(randomBytes(32));
     const challenge = b64url(createHash('sha256').update(verifier).digest());
-    res.cookie(OAUTH_COOKIE, `${state}.${verifier}`, {
+    // The page to come back to rides in the same short-lived cookie as state and verifier
+    // (all base64url, so `.` separates them). It is checked again in the callback.
+    const returnPath = safeReturnPath(next);
+    const parts = returnPath
+      ? [state, verifier, b64url(Buffer.from(returnPath))]
+      : [state, verifier];
+    res.cookie(OAUTH_COOKIE, parts.join('.'), {
       httpOnly: true,
       secure: this.env.NODE_ENV === 'production',
       sameSite: 'lax',
@@ -69,7 +76,7 @@ export class AuthController {
   ): Promise<void> {
     const stored = (req.cookies?.[OAUTH_COOKIE] as string | undefined) ?? '';
     res.clearCookie(OAUTH_COOKIE, { path: '/api/v1/auth' });
-    const [expectedState, verifier] = stored.split('.');
+    const [expectedState, verifier, encodedReturn] = stored.split('.');
     if (!code || !state || !expectedState || !verifier || !safeEqual(state, expectedState)) {
       res.redirect(this.webUrl('/login?error=state'));
       return;
@@ -91,7 +98,10 @@ export class AuthController {
       ip: req.ip,
     });
     res.cookie(this.sessions.cookieName, token, this.sessions.cookieOptions);
-    res.redirect(this.webUrl(user.status === 'active' ? '/dashboard' : '/pending'));
+    const returnPath = encodedReturn
+      ? safeReturnPath(Buffer.from(encodedReturn, 'base64url').toString())
+      : null;
+    res.redirect(this.webUrl(user.status === 'active' ? (returnPath ?? '/dashboard') : '/pending'));
   }
 
   @Public()

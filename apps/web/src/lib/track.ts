@@ -56,9 +56,12 @@ export async function loadTrackGlossary(slug: string): Promise<TrackGlossaryView
   ).data;
 }
 
+/** A mentor as the public track page shows them: no user id (learning-hub#165). */
+export type PublicPerson = Omit<PersonRef, 'id'>;
+
 /** Mentors in charge of the track (learning-hub#120); empty when none is assigned yet. */
-export async function loadTrackMentors(slug: string): Promise<PersonRef[]> {
-  return (await api<{ data: PersonRef[] }>(`/tracks/${encodeURIComponent(slug)}/mentors`)).data;
+export async function loadTrackMentors(slug: string): Promise<PublicPerson[]> {
+  return (await api<{ data: PublicPerson[] }>(`/tracks/${encodeURIComponent(slug)}/mentors`)).data;
 }
 
 /**
