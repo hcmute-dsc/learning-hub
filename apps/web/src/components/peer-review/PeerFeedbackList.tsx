@@ -1,7 +1,14 @@
 import type { PeerReviewView } from '@hub/shared';
 import { ApiError, api } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
-import { peerAnchor, reviewerLabel } from './peer-review';
+import { PeerFeedbackActions } from './PeerFeedbackActions';
+import { feedbackBadges, peerAnchor, reviewerLabel, type FeedbackTone } from './peer-review';
+
+const TONE: Record<FeedbackTone, string> = {
+  good: 'bg-green-100 text-green-900 dark:bg-green-500/20 dark:text-green-200',
+  warn: 'bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200',
+  muted: 'border border-[var(--border)] text-[var(--muted)]',
+};
 
 /**
  * Peer advice on one submission (learning-hub#142): for its author on the exercise page
@@ -35,7 +42,7 @@ export async function PeerFeedbackList({ submissionId }: { submissionId: string 
       </summary>
       <p className="muted mt-1 text-xs">
         Từ bạn cùng học đã hoàn thành bài này. Chỉ để tham khảo, không thay kết quả review của
-        mentor. Thấy góp ý nào không phù hợp, hãy nhắn mentor của track.
+        mentor. Thấy góp ý nào không phù hợp, bấm “Báo cáo” để mentor xem.
       </p>
       <ol className="mt-3 space-y-3">
         {views.map((v) => (
@@ -45,6 +52,11 @@ export async function PeerFeedbackList({ submissionId }: { submissionId: string 
               <time dateTime={v.createdAt} className="muted">
                 {formatDateTime(v.createdAt)}
               </time>
+              {feedbackBadges(v).map((b) => (
+                <span key={b.label} className={`rounded-full px-2 py-0.5 ${TONE[b.tone]}`}>
+                  {b.label}
+                </span>
+              ))}
             </div>
             {v.notes.some((n) => n.note) && (
               <dl className="mt-2 space-y-1">
@@ -60,6 +72,7 @@ export async function PeerFeedbackList({ submissionId }: { submissionId: string 
             )}
             {/* Plain text, not Markdown: written by members for members. */}
             <p className="mt-2 whitespace-pre-line">{v.summary}</p>
+            <PeerFeedbackActions view={v} />
           </li>
         ))}
       </ol>

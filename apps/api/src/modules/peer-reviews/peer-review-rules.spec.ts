@@ -109,20 +109,71 @@ describe('toPeerReviewView', () => {
     notes: [{ criterion: 'Đúng yêu cầu', note: 'Tốt' }, { bad: true }],
     summary: 'Ổn',
     createdAt: new Date('2026-12-01T03:00:00Z'),
+    helpfulAt: null,
+    reportedAt: null,
+    reportReason: null,
+    reportClosedAt: null,
+    hiddenAt: null,
   };
   const an = { id: 'an', githubLogin: 'an', displayName: 'An', avatarUrl: null };
+  const NOW = new Date('2026-12-02T03:00:00Z'); // 10:00 Vietnam time
 
   it('keeps the reviewer anonymous to the author and skips malformed notes', () => {
-    const view = toPeerReviewView(row, BINH, 'binh', an);
+    const view = toPeerReviewView(row, BINH, 'binh', an, NOW);
     expect(view.reviewer).toBeNull();
     expect(view.isMine).toBe(false);
     expect(view.notes).toEqual([{ criterion: 'Đúng yêu cầu', note: 'Tốt' }]);
   });
 
   it('names the reviewer for staff, but not for a mentor reading their own submission', () => {
-    expect(toPeerReviewView(row, MENTOR, 'binh', an).reviewer).toEqual(an);
-    expect(toPeerReviewView(row, MENTOR, 'chau', an).reviewer).toBeNull();
-    expect(toPeerReviewView(row, AN, 'binh', an).isMine).toBe(true);
+    expect(toPeerReviewView(row, MENTOR, 'binh', an, NOW).reviewer).toEqual(an);
+    expect(toPeerReviewView(row, MENTOR, 'chau', an, NOW).reviewer).toBeNull();
+    expect(toPeerReviewView(row, AN, 'binh', an, NOW).isMine).toBe(true);
+  });
+
+  it('lets the author react and staff moderate, never both, and nobody else', () => {
+    expect(toPeerReviewView(row, BINH, 'binh', an, NOW)).toMatchObject({
+      canReact: true,
+      canModerate: false,
+    });
+    expect(toPeerReviewView(row, MENTOR, 'binh', an, NOW)).toMatchObject({
+      canReact: false,
+      canModerate: true,
+    });
+    expect(toPeerReviewView(row, MENTOR, 'chau', an, NOW)).toMatchObject({
+      canReact: true,
+      canModerate: false,
+    });
+    expect(toPeerReviewView(row, AN, 'binh', an, NOW)).toMatchObject({
+      canReact: false,
+      canModerate: false,
+    });
+  });
+
+  it('shows the report, the helpful mark and whether it is already counted', () => {
+    const reported = {
+      ...row,
+      reportedAt: new Date('2026-12-02T01:00:00Z'),
+      reportReason: 'Lời lẽ khó nghe',
+    };
+    expect(toPeerReviewView(reported, MENTOR, 'binh', an, NOW).report).toEqual({
+      reason: 'Lời lẽ khó nghe',
+      reportedAt: '2026-12-02T01:00:00.000Z',
+      open: true,
+    });
+    const hidden = { ...reported, hiddenAt: NOW };
+    expect(toPeerReviewView(hidden, MENTOR, 'binh', an, NOW)).toMatchObject({
+      hidden: true,
+      report: { open: false },
+    });
+    // 16:59 UTC on 1/12 is 23:59 Vietnam time: yesterday, so already counted.
+    const yesterday = { ...row, helpfulAt: new Date('2026-12-01T16:59:00Z') };
+    expect(toPeerReviewView(yesterday, BINH, 'binh', an, NOW)).toMatchObject({
+      helpful: true,
+      helpfulLocked: true,
+    });
+    const today = { ...row, helpfulAt: new Date('2026-12-01T17:00:00Z') };
+    expect(toPeerReviewView(today, BINH, 'binh', an, NOW).helpfulLocked).toBe(false);
   });
 });
 

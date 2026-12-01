@@ -25,6 +25,11 @@ import {
   type MenteeMentorChangedEvent,
   type TrackMentorEvent,
 } from '../mentorship/mentorship.events';
+import {
+  PeerReviewEvents,
+  type PeerReviewModeratedEvent,
+  type PeerReviewReportedEvent,
+} from '../peer-reviews/peer-reviews.events';
 import { ReportEvents, type ReportExportedEvent } from '../reports/reports.events';
 import { QaEvents, type QaModeratedEvent } from '../qa/qa.events';
 import {
@@ -241,6 +246,30 @@ export class AuditListener {
       questionId: e.questionId,
       authorId: e.authorId,
       trackSlug: e.trackSlug,
+    });
+  }
+
+  /**
+   * The author reported a peer review (learning-hub#142). Ids only: the advice and the
+   * reason stay in peer_reviews. Only admins read the audit log, so naming the adviser
+   * here does not break anonymity.
+   */
+  @OnEvent(PeerReviewEvents.Reported)
+  onPeerReviewReported(e: PeerReviewReportedEvent) {
+    return this.write('peer_review.report', 'peer_review', e.peerReviewId, e.memberId, {
+      submissionId: e.submissionId,
+      reviewerId: e.reviewerId,
+      withReason: e.withReason,
+    });
+  }
+
+  /** A mentor or admin hid a peer review, showed it again, or kept it (#142). */
+  @OnEvent(PeerReviewEvents.Moderated)
+  onPeerReviewModerated(e: PeerReviewModeratedEvent) {
+    return this.write(`peer_review.${e.action}`, 'peer_review', e.peerReviewId, e.actorId, {
+      submissionId: e.submissionId,
+      memberId: e.memberId,
+      reviewerId: e.reviewerId,
     });
   }
 

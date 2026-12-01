@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { PEER_SUMMARY_MAX, type PeerReviewView } from '@hub/shared';
-import { buildPeerReview, peerAnchor, reviewerLabel } from './peer-review';
+import {
+  buildPeerReview,
+  feedbackBadges,
+  helpfulLockReason,
+  peerAnchor,
+  reviewerLabel,
+} from './peer-review';
 
 const view = (over: Partial<PeerReviewView> = {}): PeerReviewView => ({
   id: 'p1',
@@ -9,6 +15,12 @@ const view = (over: Partial<PeerReviewView> = {}): PeerReviewView => ({
   notes: [],
   summary: 'Ổn',
   createdAt: '2026-12-01T03:00:00Z',
+  helpful: false,
+  helpfulLocked: false,
+  report: null,
+  hidden: false,
+  canReact: false,
+  canModerate: false,
   ...over,
 });
 
@@ -47,5 +59,40 @@ describe('buildPeerReview', () => {
 
   it('names the anchor the bell links to', () => {
     expect(peerAnchor('s1')).toBe('peer-s1');
+  });
+});
+
+describe('feedbackBadges', () => {
+  const report = { reason: null, reportedAt: '2026-12-01T04:00:00Z', open: true };
+
+  it('shows nothing for plain advice', () => {
+    expect(feedbackBadges(view())).toEqual([]);
+  });
+
+  it('tells the author their report waits, and staff that it was reported', () => {
+    expect(feedbackBadges(view({ canReact: true, report })).map((b) => b.label)).toEqual([
+      'Đã báo cáo, chờ mentor xem',
+    ]);
+    expect(feedbackBadges(view({ canModerate: true, report }))).toEqual([
+      { label: 'Bị báo cáo', tone: 'warn' },
+    ]);
+  });
+
+  it('marks helpful, handled and hidden advice', () => {
+    expect(feedbackBadges(view({ helpful: true })).map((b) => b.label)).toEqual(['Hữu ích']);
+    const closed = { ...report, open: false };
+    expect(
+      feedbackBadges(view({ canModerate: true, report: closed, hidden: true })).map((b) => b.label),
+    ).toEqual(['Báo cáo đã xử lý', 'Đã ẩn']);
+  });
+});
+
+describe('helpfulLockReason', () => {
+  it('locks a counted mark and reported advice, and nothing else', () => {
+    expect(helpfulLockReason(view())).toBeNull();
+    expect(helpfulLockReason(view({ helpful: true }))).toBeNull();
+    expect(helpfulLockReason(view({ helpful: true, helpfulLocked: true }))).toMatch(/hồ sơ/);
+    const report = { reason: null, reportedAt: '2026-12-01T04:00:00Z', open: true };
+    expect(helpfulLockReason(view({ report }))).toMatch(/báo cáo/);
   });
 });

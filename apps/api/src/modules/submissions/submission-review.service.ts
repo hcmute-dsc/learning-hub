@@ -229,6 +229,18 @@ export class SubmissionReviewService {
     return count > 0;
   }
 
+  /** Who submitted and the exercise title, per submission id (peer review reports, #142). */
+  async authorsAndTitles(
+    submissionIds: string[],
+  ): Promise<Map<string, { userId: string; exerciseTitle: string }>> {
+    if (!submissionIds.length) return new Map();
+    const rows = await this.prisma.submission.findMany({
+      where: { id: { in: [...new Set(submissionIds)] } },
+      select: { id: true, userId: true, exercise: { select: { title: true } } },
+    });
+    return new Map(rows.map((r) => [r.id, { userId: r.userId, exerciseTitle: r.exercise.title }]));
+  }
+
   /** Oldest submissions of one exercise waiting for a mentor, except one member's (#142). */
   async awaitingForExercise(
     exerciseId: string,

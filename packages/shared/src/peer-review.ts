@@ -38,6 +38,36 @@ export interface PeerNote {
   note: string;
 }
 
+/** Longest reason when the author reports a peer review. */
+export const PEER_REPORT_REASON_MAX = 300;
+
+/** POST /peer-reviews/:id/report: the reason is optional; blank means none. */
+export const peerReportSchema = z
+  .object({ reason: z.string().trim().max(PEER_REPORT_REASON_MAX).optional() })
+  .strict();
+export type PeerReportInput = z.infer<typeof peerReportSchema>;
+
+/** PUT /peer-reviews/:id/helpful: the author's "Hữu ích" on or off. */
+export const peerHelpfulSchema = z.object({ helpful: z.boolean() }).strict();
+export type PeerHelpfulInput = z.infer<typeof peerHelpfulSchema>;
+
+/**
+ * PUT /peer-reviews/:id/moderation (mentor, admin): hide it, show it again, or keep it
+ * and close the author's report.
+ */
+export const PEER_MODERATION_ACTIONS = ['hide', 'unhide', 'dismiss'] as const;
+export type PeerModerationAction = (typeof PEER_MODERATION_ACTIONS)[number];
+export const peerModerationSchema = z.object({ action: z.enum(PEER_MODERATION_ACTIONS) }).strict();
+export type PeerModerationInput = z.infer<typeof peerModerationSchema>;
+
+/** The author's report on a peer review. */
+export interface PeerReportInfo {
+  reason: string | null;
+  reportedAt: string;
+  /** waiting for a mentor or admin to hide the advice or keep it */
+  open: boolean;
+}
+
 /** One peer review as the viewer may see it. */
 export interface PeerReviewView {
   id: string;
@@ -48,6 +78,35 @@ export interface PeerReviewView {
   notes: PeerNote[];
   summary: string;
   createdAt: string;
+  /** the author marked it "Hữu ích" */
+  helpful: boolean;
+  /** marked before today (Vietnam time): already counted, so it can no longer be undone */
+  helpfulLocked: boolean;
+  report: PeerReportInfo | null;
+  /** hidden by staff; only staff ever receive hidden ones */
+  hidden: boolean;
+  /** the viewer is the author: may mark it helpful or report it */
+  canReact: boolean;
+  /** the viewer is a mentor or admin (not the author): may hide it or close the report */
+  canModerate: boolean;
+}
+
+/** GET /peer-reviews/reports: one open report, for the mentors' review queue. */
+export interface PeerReportItem {
+  peerReviewId: string;
+  submissionId: string;
+  exerciseTitle: string;
+  reason: string | null;
+  reportedAt: string;
+}
+
+/**
+ * GET /members/:login/peer-review-stats: public numbers only, no texts and no links.
+ * A count, not a ranking.
+ */
+export interface PeerReviewStats {
+  /** peer reviews this member gave that the submitter marked helpful */
+  helpfulGiven: number;
 }
 
 /** A submission waiting for a mentor that the viewer may give advice on. */

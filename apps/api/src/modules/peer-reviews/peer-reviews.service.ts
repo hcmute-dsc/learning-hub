@@ -27,19 +27,11 @@ import {
   vnDayStart,
   type StoredPeerReview,
 } from './peer-review-rules';
+import { PEER_REVIEW_SELECT } from './peer-review-row';
 import { PeerReviewEvents, type PeerReviewEvent } from './peer-reviews.events';
 
 /** How many waiting submissions are looked at when picking one to offer. */
 const CANDIDATE_POOL = 30;
-
-const ROW_SELECT = {
-  id: true,
-  submissionId: true,
-  reviewerId: true,
-  notes: true,
-  summary: true,
-  createdAt: true,
-} as const;
 
 /**
  * Peer review of project submissions (learning-hub#142). Owns `peer_reviews`; reads
@@ -139,7 +131,7 @@ export class PeerReviewsService {
             notes: notes as object[],
             summary: input.summary,
           },
-          select: ROW_SELECT,
+          select: PEER_REVIEW_SELECT,
         });
       });
     } catch (err) {
@@ -154,24 +146,27 @@ export class PeerReviewsService {
       memberId: submission.userId,
       reviewerId: viewer.id,
     } satisfies PeerReviewEvent);
-    return toPeerReviewView(row, viewer, submission.userId, null);
+    return toPeerReviewView(row, viewer, submission.userId, null, this.clock.now());
   }
 
   /** Peer reviews of one submission, oldest first, for its author and for staff. */
   async list(viewer: AuthUser, submissionId: string): Promise<PeerReviewView[]> {
     const owner = await this.submissions.owner(submissionId);
     assertCanRead(viewer, owner.userId);
+    const staff = seesReviewer(viewer, owner.userId);
     const rows = await this.prisma.peerReview.findMany({
-      where: { submissionId },
+      // Hidden advice is gone for the author; staff still see it, marked "Đã ẩn".
+      where: staff ? { submissionId } : { submissionId, hiddenAt: null },
       orderBy: { createdAt: 'asc' },
-      select: ROW_SELECT,
+      select: PEER_REVIEW_SELECT,
     });
     // Names are looked up for staff only: the author never receives them.
-    const people = seesReviewer(viewer, owner.userId)
+    const people = staff
       ? await this.people.byIds(rows.map((r) => r.reviewerId))
       : new Map<string, PersonRef>();
+    const now = this.clock.now();
     return rows.map((row) =>
-      toPeerReviewView(row, viewer, owner.userId, people.get(row.reviewerId) ?? null),
+      toPeerReviewView(row, viewer, owner.userId, people.get(row.reviewerId) ?? null, now),
     );
   }
 

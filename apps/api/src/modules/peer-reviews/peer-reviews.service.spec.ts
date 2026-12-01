@@ -23,6 +23,11 @@ const stored = {
   notes: [{ criterion: 'Đúng yêu cầu', note: 'Tốt' }],
   summary: 'Ổn',
   createdAt: NOW,
+  helpfulAt: null,
+  reportedAt: null,
+  reportReason: null,
+  reportClosedAt: null,
+  hiddenAt: null,
 };
 
 /**
@@ -123,6 +128,18 @@ describe('PeerReviewsService', () => {
     const [view] = await service.list(member('binh'), 's1');
     expect(view?.reviewer).toBeNull();
     expect(people.byIds).not.toHaveBeenCalled();
+  });
+
+  it('leaves hidden advice out for the author but not for a mentor', async () => {
+    const { service, prisma } = setup();
+    await service.list(member('binh'), 's1');
+    expect(prisma.peerReview.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { submissionId: 's1', hiddenAt: null } }),
+    );
+    await service.list(member('chau', 'mentor'), 's1');
+    expect(prisma.peerReview.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { submissionId: 's1' } }),
+    );
   });
 
   it('names the reviewer for a mentor', async () => {
