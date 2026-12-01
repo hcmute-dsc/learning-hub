@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { TRACK_SLUG_PATTERN, type PersonRef } from './review';
 
 /**
- * Lộ trình từ thành viên lên mentor (learning-hub#143, DATABASE §3.16k). A member who
+ * Lộ trình từ thành viên lên mentor (learning-hub#143, DATABASE §3.16n). A member who
  * completed a track and helped others sees "Đăng ký làm mentor" for that track; an admin
  * approves or rejects on /admin/mentors. The conditions are a suggestion shown to members:
  * admins can still give the mentor role by hand.
