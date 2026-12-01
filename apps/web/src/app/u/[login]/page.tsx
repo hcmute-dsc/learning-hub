@@ -9,6 +9,8 @@ import { badgeCards } from '@/components/achievements/achievements';
 import { ActivityGrid } from '@/components/profile/ActivityGrid';
 import { HelperLabel } from '@/components/profile/HelperLabel';
 import { HelpfulPeerReviews } from '@/components/profile/HelpfulPeerReviews';
+import { TraineeLabel } from '@/components/profile/TraineeLabel';
+import { MentorPathCard } from '@/components/mentor-path/MentorPathCard';
 import { ThanksList } from '@/components/profile/ThanksList';
 import { ShowcaseCard } from '@/components/showcase/ShowcaseCard';
 import { memberShowcaseHref } from '@/components/showcase/showcase';
@@ -97,6 +99,7 @@ export default async function ProfilePage({ params }: Params) {
             ))}
           </ul>
           <HelperLabel login={profile.githubLogin} />
+          <TraineeLabel login={profile.githubLogin} />
           {profile.bio ? (
             <p className="mt-3 whitespace-pre-line">{profile.bio}</p>
           ) : (
@@ -212,6 +215,8 @@ export default async function ProfilePage({ params }: Params) {
 
       {thanks.length > 0 && <ThanksList thanks={thanks} />}
       <HelpfulPeerReviews login={profile.githubLogin} />
+      {/* Only the owner: their own progress toward mentoring (learning-hub#143). */}
+      {profile.isMe && <MentorPathCard />}
 
       <section aria-labelledby="tracks-heading">
         <h2 id="tracks-heading" className="text-lg font-semibold">

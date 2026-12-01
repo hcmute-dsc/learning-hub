@@ -42,6 +42,9 @@ const ACTION_LABEL: Record<string, string> = {
   'mentor.track_end': 'Thôi giao mentor phụ trách track',
   'mentor.assign': 'Gán mentor cho mentee',
   'mentor.unassign': 'Bỏ mentor của mentee',
+  'mentor.trainee_end': 'Kết thúc Mentor tập sự',
+  'mentor_application.approve': 'Duyệt đơn làm mentor',
+  'mentor_application.reject': 'Từ chối đơn làm mentor',
   'cohort.create': 'Tạo đợt học',
   'cohort.update': 'Sửa đợt học',
   'cohort.delete': 'Xoá đợt học',
@@ -135,8 +138,14 @@ export function describeAudit(row: Pick<AuditLogRow, 'action' | 'metadata'>): st
     case 'content_report.issue':
       return `${str(m.trackSlug) || '—'}: ${str(m.issueUrl) || '—'}`;
     case 'mentor.track_assign':
+      return `@${str(m.mentorLogin) || '—'} · ${str(m.track) || '—'}${traineeSuffix(m)}`;
     case 'mentor.track_end':
+    case 'mentor.trainee_end':
       return `@${str(m.mentorLogin) || '—'} · ${str(m.track) || '—'}`;
+    case 'mentor_application.approve':
+      return `@${str(m.applicantLogin) || '—'} · ${str(m.track) || '—'}${traineeSuffix(m)}`;
+    case 'mentor_application.reject':
+      return `@${str(m.applicantLogin) || '—'} · ${str(m.track) || '—'}${str(m.note) ? `: ${str(m.note)}` : ''}`;
     case 'mentor.assign':
     case 'mentor.unassign':
       return describeMenteeMentor(m);
@@ -162,6 +171,12 @@ export function describeAudit(row: Pick<AuditLogRow, 'action' | 'metadata'>): st
     default:
       return Object.keys(m).length ? JSON.stringify(m) : '';
   }
+}
+
+/** ", tập sự (hướng dẫn @binh)" for a new mentor in their first term (learning-hub#143) */
+function traineeSuffix(m: Record<string, unknown>): string {
+  if (!m.trainee) return '';
+  return str(m.guideLogin) ? `, tập sự (hướng dẫn @${str(m.guideLogin)})` : ', tập sự';
 }
 
 /** "@mentee · git-basics: @old → @new" ("chưa có" when there was no mentor before or after) */

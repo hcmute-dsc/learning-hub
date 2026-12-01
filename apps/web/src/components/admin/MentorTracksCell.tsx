@@ -48,6 +48,28 @@ export function MentorTracksCell({
               <Link href={`/tracks/${encodeURIComponent(t.slug)}`} className="hover:underline">
                 {t.title}
               </Link>
+              {t.trainee && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    // No undo on the page: ask once (learning-hub#143).
+                    if (!window.confirm(`Kết thúc Mentor tập sự của ${who} ở ${t.title}?`)) return;
+                    void run(() =>
+                      sendJson(`${base}/${encodeURIComponent(t.slug)}/trainee`, 'DELETE'),
+                    );
+                  }}
+                  title={
+                    t.guide
+                      ? `Mentor hướng dẫn: ${t.guide.displayName}`
+                      : 'Chưa có mentor hướng dẫn'
+                  }
+                  aria-label={`Kết thúc Mentor tập sự của ${who} ở track ${t.title}`}
+                  className="press rounded-full bg-sky-50 px-2 text-xs font-medium text-sky-800 hover:bg-sky-100 dark:bg-sky-950 dark:text-sky-200 disabled:opacity-50"
+                >
+                  tập sự · kết thúc
+                </button>
+              )}
               <button
                 type="button"
                 disabled={busy}

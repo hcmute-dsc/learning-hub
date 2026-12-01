@@ -154,6 +154,33 @@ describe('track mentor audit lines (learning-hub#120)', () => {
   });
 });
 
+describe('mentor path audit lines (learning-hub#143)', () => {
+  it('shows a trainee assignment with its guide', () => {
+    expect(
+      describeAudit({
+        action: 'mentor.track_assign',
+        metadata: { mentorLogin: 'an', track: 'git', trainee: true, guideLogin: 'binh' },
+      }),
+    ).toBe('@an · git, tập sự (hướng dẫn @binh)');
+    expect(actionLabel('mentor.trainee_end')).toBe('Kết thúc Mentor tập sự');
+  });
+
+  it('shows approvals and rejections with the note', () => {
+    expect(
+      describeAudit({
+        action: 'mentor_application.approve',
+        metadata: { applicantLogin: 'an', track: 'git', trainee: false, guideLogin: null },
+      }),
+    ).toBe('@an · git');
+    expect(
+      describeAudit({
+        action: 'mentor_application.reject',
+        metadata: { applicantLogin: 'an', track: 'git', note: 'Thử lại kỳ sau' },
+      }),
+    ).toBe('@an · git: Thử lại kỳ sau');
+  });
+});
+
 describe('cohort audit lines (learning-hub#134)', () => {
   it('shows the track, the code, the dates and the number of milestones', () => {
     expect(actionLabel('cohort.update')).toBe('Sửa đợt học');

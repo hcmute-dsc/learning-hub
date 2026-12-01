@@ -1,7 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { TRACK_SLUG_PATTERN, type AdminMentorsView, type MenteeAssignmentsView } from '@hub/shared';
+import {
+  TRACK_SLUG_PATTERN,
+  type AdminMentorApplication,
+  type AdminMentorsView,
+  type MenteeAssignmentsView,
+} from '@hub/shared';
+import { MentorApplications } from '@/components/admin/MentorApplications';
 import { MenteeAssignments } from '@/components/admin/MenteeAssignments';
 import { MentorTracksCell } from '@/components/admin/MentorTracksCell';
 import { menteeCountLabel } from '@/components/admin/mentor-tracks';
@@ -13,7 +19,8 @@ export const metadata: Metadata = { title: 'Mentor' };
 /**
  * Admin "Mentor" (learning-hub#120): which mentor looks after which track, and each
  * member's mentor in a track (`?track=`, US-11). Admin only; the API checks the role again.
- * A mentor is an active account with the mentor role, given on "Thành viên".
+ * A mentor is an active account with the mentor role, given on "Thành viên" or by approving
+ * a member's application (learning-hub#143), possibly as "Mentor tập sự" with a guide.
  */
 export default async function MentorsAdminPage({
   searchParams,
@@ -22,7 +29,11 @@ export default async function MentorsAdminPage({
 }) {
   const me = await getMe();
   if (!me?.roles.includes('admin')) notFound();
-  const { mentors, tracks } = (await api<{ data: AdminMentorsView }>('/admin/mentors')).data;
+  const [{ mentors, tracks }, applications] = await Promise.all([
+    api<{ data: AdminMentorsView }>('/admin/mentors').then((r) => r.data),
+    // Pending "Đăng ký làm mentor" (learning-hub#143), oldest first.
+    api<{ data: AdminMentorApplication[] }>('/admin/mentors/applications').then((r) => r.data),
+  ]);
   const asked = (await searchParams).track;
   // An unknown or malformed ?track= falls back to the first track instead of an error page.
   const slug =
@@ -42,9 +53,12 @@ export default async function MentorsAdminPage({
         <h1 className="text-2xl font-bold">Mentor</h1>
         <p className="muted mt-1 max-w-2xl text-sm">
           Giao track cho mentor phụ trách. Thành viên thấy tên mentor phụ trách trên trang track.
-          Mỗi lần giao hoặc bỏ đều được ghi vào nhật ký; bỏ một track không xoá lịch sử.
+          Mỗi lần giao hoặc bỏ đều được ghi vào nhật ký; bỏ một track không xoá lịch sử. Mentor tập
+          sự có nhãn “tập sự” cạnh track; bấm vào đó khi hết kỳ đầu để thành mentor chính thức.
         </p>
       </header>
+
+      <MentorApplications applications={applications} />
 
       <section aria-labelledby="mentor-list" className="surface rounded-xl p-5">
         <h2 id="mentor-list" className="font-semibold">
