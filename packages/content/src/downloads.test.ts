@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   checkBundleSize,
@@ -8,6 +9,7 @@ import {
   toDownloadFile,
   wantedDownloadFiles,
 } from './downloads';
+import { listDirectory, readDirectory } from './read-directory';
 
 const DIR = 'tracks/sql-30-days';
 const REPO = [
@@ -170,5 +172,16 @@ describe('toDownloadFile', () => {
       text: true,
       bytes,
     });
+  });
+});
+
+describe('listDirectory + downloads on content-example', () => {
+  it('lists hidden files like GitHub does, and the bundle still skips .gitkeep', () => {
+    const root = join(__dirname, '..', '..', '..', 'content-example');
+    const paths = listDirectory(root);
+    expect(paths).toContain('tracks/sql-sample/setup/.gitkeep');
+    expect([...readDirectory(root).keys()].some((p) => p.includes('/.'))).toBe(false);
+    const { files } = resolveDownloadPaths('tracks/sql-sample', ['setup/'], paths);
+    expect(files).not.toContain('setup/.gitkeep');
   });
 });

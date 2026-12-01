@@ -11,7 +11,8 @@ describe('LocalDirContentSource', () => {
     const paths = await source.listFiles(sha);
     expect(paths).toContain('tracks/sql-sample/track.yaml');
     expect(paths).toContain(CSV);
-    expect(paths.some((p) => p.endsWith('.gitkeep'))).toBe(false);
+    // like a GitHub commit: hidden files are listed (the downloads rule skips .gitkeep)
+    expect(paths).toContain('tracks/sql-sample/setup/.gitkeep');
   });
 
   it('reads bytes as they are on disk, and text files as text', async () => {
