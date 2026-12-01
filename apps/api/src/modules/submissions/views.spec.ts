@@ -31,9 +31,23 @@ const member = {
   attempts: 0,
   openedHints: new Set<number>(),
   solutionUnlocked: false,
+  previous: null,
+  next: null,
 };
 
 describe('toExerciseView', () => {
+  it('passes the neighbours in reading order through (learning-hub#182)', () => {
+    const previous = { kind: 'lesson' as const, id: 'l1', title: 'Bài 1' };
+    const next = { kind: 'exercise' as const, id: 'e2', title: 'Bài tập 2' };
+    const view = toExerciseView(exercise({ type: 'self_check', spec: { checklist: ['x'] } }), {
+      ...member,
+      previous,
+      next,
+    });
+    expect(view.previous).toEqual(previous);
+    expect(view.next).toEqual(next);
+  });
+
   it('never sends quiz answers or explanations', () => {
     const view = toExerciseView(
       exercise({

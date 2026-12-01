@@ -3,6 +3,7 @@ import type { ExerciseView, QuizAttemptInput, QuizResult, SubmissionView } from 
 import type { AuthUser } from '../../common/auth.decorators';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { CatalogReader } from '../catalog/catalog.reader';
+import { neighbours } from '../learning/progress';
 import { ExerciseStateService } from './exercise-state.service';
 import { quizSpec } from './exercise-spec';
 import { toExerciseView } from './exercise-view';
@@ -36,10 +37,11 @@ export class ExercisesService {
   async view(user: Pick<AuthUser, 'id' | 'roles'>, exerciseId: string): Promise<ExerciseView> {
     const userId = user.id;
     const exercise = await this.catalog.exercise(exerciseId);
-    const [details, attempts, openedHints] = await Promise.all([
+    const [details, attempts, openedHints, outline] = await Promise.all([
       this.states.detailsFor(userId, [exercise.id]),
       this.prisma.submission.count({ where: { userId, exerciseId: exercise.id } }),
       this.hints.openedPositions(userId, exercise.id),
+      this.catalog.trackOutline({ id: exercise.track.id }),
     ]);
     const { state, lockedBy: lockedIds } = details.get(exercise.id)!;
     // Titles come from the catalog; which ones lock it comes from the one rule.
@@ -50,6 +52,7 @@ export class ExercisesService {
       attempts,
       openedHints,
       solutionUnlocked: canSeeSolution(user, state),
+      ...neighbours(outline.items, exercise.id),
     });
   }
 

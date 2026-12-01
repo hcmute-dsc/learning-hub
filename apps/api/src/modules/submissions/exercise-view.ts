@@ -1,4 +1,4 @@
-import type { ExerciseState, ExerciseView, ItemRef, QuizQuestionView } from '@hub/shared';
+import type { ExerciseState, ExerciseView, ItemRef, NextItem, QuizQuestionView } from '@hub/shared';
 import type { ExerciseContext } from '../catalog/catalog.reader';
 import {
   codeSpec,
@@ -71,6 +71,9 @@ export function toExerciseView(
     openedHints: ReadonlySet<number>;
     /** from canSeeSolution (hints.ts) */
     solutionUnlocked: boolean;
+    /** neighbours in the track's reading order (learning/progress.ts) */
+    previous: NextItem | null;
+    next: NextItem | null;
   },
 ): ExerciseView {
   return {
@@ -88,6 +91,8 @@ export function toExerciseView(
     track: { slug: exercise.track.slug, title: exercise.track.title },
     module: exercise.module,
     lesson: exercise.lesson,
+    previous: member.previous,
+    next: member.next,
     attempts: member.attempts,
     hints: toHintsView(exercise.hints, {
       opened: member.openedHints,

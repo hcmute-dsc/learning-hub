@@ -280,6 +280,9 @@ export interface ExerciseView {
   track: { slug: string; title: string };
   module: { slug: string; title: string };
   lesson: ItemRef | null;
+  /** Reading order inside the track, as in LessonView (learning-hub#182) */
+  previous: NextItem | null;
+  next: NextItem | null;
   attempts: number;
   hints: ExerciseHints;
   /**

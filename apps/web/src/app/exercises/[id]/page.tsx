@@ -7,6 +7,7 @@ import { ExerciseActions } from '@/components/exercise/ExerciseActions';
 import { ExerciseHeader } from '@/components/exercise/ExerciseHeader';
 import { HintsPanel } from '@/components/exercise/HintsPanel';
 import { bannerReview } from '@/components/exercise/exercise-status';
+import { LessonNav } from '@/components/learn/LessonNav';
 import { TrackSidebar } from '@/components/learn/TrackSidebar';
 import { PeerReviewPanel } from '@/components/peer-review/PeerReviewPanel';
 import { Markdown } from '@/components/markdown/Markdown';
@@ -115,6 +116,8 @@ export default async function ExercisePage({ params }: Params) {
               <CapstoneShowcasePanel exerciseId={exercise.id} trackSlug={exercise.track.slug} />
             )}
           </div>
+          {/* Same reading order as the lesson page (learning-hub#182). */}
+          <LessonNav previous={exercise.previous} next={exercise.next} />
           <CommunitySolutions exerciseId={exercise.id} />
           <QaSection target={{ kind: 'exercise', id: exercise.id }} />
         </div>
