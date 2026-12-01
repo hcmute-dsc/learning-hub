@@ -2,7 +2,7 @@
 
 import { useId, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import { getOsChoice, getServerOsChoice, setOsChoice, subscribeOsChoice } from './os-choice';
-import { OS_LABEL, osLabel, pickTab, tabsOf, type Os } from './os-tabs';
+import { OS_LABEL, osLabel, pickTab, tabsOf, type Os, type OsTab } from './os-tabs';
 
 /**
  * One command written for each OS (learning-hub#181): tabs "Windows | macOS | Linux" over the
@@ -22,6 +22,9 @@ export function OsTabs({ blocks, panels }: { blocks: Os[][]; panels: ReactNode[]
   const open = choice === null ? null : pickTab(tabs, choice === 'unknown' ? null : choice);
   const tabId = (os: Os) => `${id}-tab-${os}`;
   const panelId = (index: number) => `${id}-panel-${index}`;
+  // A block shown by two tabs (macos,linux) is named by the open one, else its first one.
+  const labelOf = (index: number, shown: OsTab) =>
+    shown.panel === index ? shown.os : (tabs.find((t) => t.panel === index)?.os ?? shown.os);
 
   function select(os: Os) {
     document.getElementById(tabId(os))?.focus();
@@ -73,7 +76,7 @@ export function OsTabs({ blocks, panels }: { blocks: Os[][]; panels: ReactNode[]
           key={index}
           id={panelId(index)}
           role={open ? 'tabpanel' : undefined}
-          aria-labelledby={open ? tabId(open.os) : undefined}
+          aria-labelledby={open ? tabId(labelOf(index, open)) : undefined}
           hidden={open ? open.panel !== index : undefined}
         >
           {!open && (
