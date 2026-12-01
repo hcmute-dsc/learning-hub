@@ -65,14 +65,23 @@ export async function loadTrackDownloads(slug: string): Promise<TrackDownloadsVi
 }
 
 /**
- * Links from a lesson or track page into the track's downloads (`downloadLinks`), or null
- * when the track has none or the viewer is not a signed-in member.
+ * Links from a lesson into the track's downloads (`downloadLinks`), or null when the track
+ * has none or the viewer is not a signed-in member. Only links depend on it, so an API error
+ * leaves them pointing at GitHub instead of breaking the lesson page.
  */
 export async function loadDownloadLinks(
   track: Pick<TrackDetail, 'slug' | 'hasDownloads' | 'source'>,
 ): Promise<DownloadLinks | null> {
   if (!track.hasDownloads || (await getMe())?.status !== 'active') return null;
-  return downloadLinks(track.source.path, await loadTrackDownloads(track.slug));
+  try {
+    const view = await api<{ data: TrackDownloadsView }>(
+      `/tracks/${encodeURIComponent(track.slug)}/downloads`,
+    );
+    return downloadLinks(track.source.path, view.data);
+  } catch (e) {
+    if (e instanceof ApiError) return null;
+    throw e; // Next's redirect and not-found signals
+  }
 }
 
 /** "Từ vựng" of a track (404 page when the track has no glossary). */
