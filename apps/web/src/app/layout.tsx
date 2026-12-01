@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { SiteFooter } from '@/components/site/SiteFooter';
+import { NavProgress } from '@/components/site/NavProgress';
 import { SiteHeader } from '@/components/site/SiteHeader';
 import { getMe } from '@/lib/api';
 import { CLUB_SHORT_NAME, SITE_NAME } from '@/lib/club';
@@ -40,6 +41,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-2">
           Bỏ qua tới nội dung
         </a>
+        {/* useSearchParams needs a Suspense boundary so pages can still render statically. */}
+        <Suspense fallback={null}>
+          <NavProgress />
+        </Suspense>
         <SiteHeader me={me} />
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
           {children}

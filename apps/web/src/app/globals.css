@@ -617,6 +617,22 @@ main:has(> .page-wide) {
   animation: grow-x 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: 0.15s;
 }
+/* Top loading bar while the next page loads (NavProgress, learning-hub#177). It fills fast
+   then slows down and never reaches the end: the bar disappears when the page arrives.
+   With reduced motion the animation is off and the bar stays still at 60%. */
+@keyframes nav-progress {
+  from {
+    transform: scaleX(0.05);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+.nav-progress-bar {
+  transform-origin: left center;
+  transform: scaleX(0.6);
+  animation: nav-progress 8s cubic-bezier(0.1, 0.8, 0.2, 1) forwards;
+}
 /* Cards that are links lift slightly on hover; buttons press in. */
 .lift {
   transition:
