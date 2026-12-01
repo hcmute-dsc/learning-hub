@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
 import type { ExerciseView, SubmissionView } from '@hub/shared';
+import { CommunitySolutions } from '@/components/community/CommunitySolutions';
 import { AttemptHistory } from '@/components/exercise/AttemptHistory';
 import { ExerciseActions } from '@/components/exercise/ExerciseActions';
 import { ExerciseHeader } from '@/components/exercise/ExerciseHeader';
@@ -110,6 +111,7 @@ export default async function ExercisePage({ params }: Params) {
             {history}
             {isProject && <PeerReviewPanel exerciseId={exercise.id} />}
           </div>
+          <CommunitySolutions exerciseId={exercise.id} />
           <QaSection target={{ kind: 'exercise', id: exercise.id }} />
         </div>
       </article>

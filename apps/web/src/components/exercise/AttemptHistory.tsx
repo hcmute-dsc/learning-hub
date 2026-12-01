@@ -4,6 +4,7 @@ import { formatDateTime, formatPercent } from '@/lib/format';
 import { ReviewCard, reviewAnchor } from '@/components/review/ReviewCard';
 import { ReviewThread } from '@/components/review/ReviewThread';
 import { PeerFeedbackList } from '@/components/peer-review/PeerFeedbackList';
+import { ShareSolutionToggle } from '@/components/community/ShareSolutionToggle';
 import { SUBMISSION_STATUS_LABEL } from '@/lib/labels';
 import { TONE_CLASS, submissionTone, type Tone } from './exercise-status';
 
@@ -21,7 +22,9 @@ const DOT_CLASS: Record<Tone, string> = {
  * Past attempts of one exercise as a compact timeline, newest first as the API returns
  * them (FRONTEND-DESIGN §2 AttemptHistory). A project attempt shows the mentor's
  * finished review under it (E7), the conversation with the mentor (learning-hub#41) and
- * advice from other members (`isProject`, learning-hub#142).
+ * advice from other members (`isProject`, learning-hub#142). A finished PR, commit or link
+ * gets the "Chia sẻ lời giải" switch (learning-hub#40); a shared one keeps it so it can be
+ * turned off.
  */
 export function AttemptHistory({
   submissions,
@@ -79,6 +82,9 @@ export function AttemptHistory({
                     </a>
                   )}
                 </div>
+                {(s.canShare || s.shared) && (
+                  <ShareSolutionToggle submissionId={s.id} shared={s.shared} />
+                )}
                 {s.review && (
                   <>
                     <ReviewCard review={s.review} id={reviewAnchor(s.id)} />
