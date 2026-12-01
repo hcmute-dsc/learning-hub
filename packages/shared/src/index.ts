@@ -143,3 +143,4 @@ export * from './qa';
 export * from './peer-review';
 export * from './spaced-review';
 export * from './showcase';
+export * from './community-solutions';
