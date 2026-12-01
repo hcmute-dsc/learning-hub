@@ -20,6 +20,8 @@ export interface TrackDetail {
   level: TrackLevel;
   estHours: number | null;
   tags: string[];
+  /** "Bạn sẽ học được gì" from track.yaml; returned once learning-hub#167 ships */
+  outcomes?: string[];
   starterRepo: string | null;
   /** which optional pages the track has ("Cài đặt", "Tài liệu thêm") */
   docs: TrackDocFlags;

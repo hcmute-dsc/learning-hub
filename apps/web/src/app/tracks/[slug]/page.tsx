@@ -120,7 +120,7 @@ export default async function TrackPage({
         />
       )}
 
-      {!member && <TrackOutcomes modules={track.modules} />}
+      {!member && <TrackOutcomes outcomes={track.outcomes} modules={track.modules} />}
 
       <TrackMentors mentors={mentors} />
 
