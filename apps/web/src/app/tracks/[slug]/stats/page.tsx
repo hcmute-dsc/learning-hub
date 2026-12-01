@@ -212,7 +212,7 @@ export default async function TrackStatsPage({ params, searchParams }: Props) {
                 href={adminReportsHref(stats.track.slug, period, stats.cohort)}
                 className="text-brand-600 hover:underline"
               >
-                Báo cáo tiến độ cùng khoảng thời gian →
+                Báo cáo tiến độ cùng khoảng thời gian{cohortName && ' và đợt học'} →
               </Link>
             )}
             {reports && (
