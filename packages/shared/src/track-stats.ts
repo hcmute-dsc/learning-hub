@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { cohortCodeSchema } from './cohort';
+import { REPORT_NO_COHORT } from './report';
 
 /**
  * Statistics of one track for admins and mentors (learning-hub#118,
@@ -26,13 +28,24 @@ export function trackStatsDays(raw: unknown): TrackStatsDays {
     : TRACK_STATS_ACTIVE_DAYS;
 }
 
-/** Query of GET /tracks/:slug/stats: `days` must be one of TRACK_STATS_DAYS_OPTIONS. */
+/**
+ * `?cohort=` of the stats page (learning-hub#152): a cohort code, or REPORT_NO_COHORT ("-")
+ * for learners who joined no cohort, like `/admin/reports`; every learner when absent.
+ */
+export const trackStatsCohortSchema = z.union([cohortCodeSchema, z.literal(REPORT_NO_COHORT)]);
+
+/**
+ * Query of GET /tracks/:slug/stats: `days` must be one of TRACK_STATS_DAYS_OPTIONS, and
+ * `cohort` a cohort code or "-".
+ */
 export const trackStatsQuerySchema = z.object({
   days: z
     .enum(TRACK_STATS_DAYS_OPTIONS.map(String) as [string, ...string[]])
     .optional()
     .transform((d) => trackStatsDays(d)),
+  cohort: trackStatsCohortSchema.optional(),
 });
+export type TrackStatsQuery = z.infer<typeof trackStatsQuerySchema>;
 
 /**
  * "Lâu không hoạt động": no lesson mark or submission for at least this many days, counted
@@ -156,6 +169,14 @@ export const trackStatsSchema = z.object({
   generatedAt: z.string(),
   /** the `days` Vietnam days behind `active` and the review numbers, today last */
   period: periodSchema.extend({ days: z.number().int().positive() }),
+  /**
+   * the cohort every number is limited to (learning-hub#152): a code, "-" for learners
+   * without a cohort, or null for every learner. An unknown code gives empty numbers, like
+   * `/admin/reports`.
+   */
+  cohort: z.string().nullable(),
+  /** the track's cohorts for the filter menu, newest first */
+  cohorts: z.array(z.object({ code: z.string(), title: z.string() })),
   totals: trackStatsTotalsSchema,
   /**
    * the same number of days just before `period`, for "+3 so với kỳ trước". Its

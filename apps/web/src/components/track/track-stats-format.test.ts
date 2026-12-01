@@ -12,6 +12,9 @@ import {
   niceTicks,
   profileHref,
   shareText,
+  statsCohort,
+  statsCohortName,
+  statsCohortOptions,
   statsHref,
   waitingText,
   weekLabel,
@@ -29,6 +32,57 @@ describe('period (?days=)', () => {
   it('links to another period, the default without a query', () => {
     expect(statsHref('sql-30-days', 30, 14)).toBe('/tracks/sql-30-days/stats?days=30');
     expect(statsHref('sql-30-days', 14, 14)).toBe('/tracks/sql-30-days/stats');
+  });
+});
+
+describe('cohort (?cohort=, learning-hub#152)', () => {
+  const cohorts = [
+    { code: 'sql-2027', title: 'Đợt 2' },
+    { code: 'sql-2026', title: 'Đợt 1' },
+  ];
+
+  it('keeps a cohort code or "-", and means every cohort for anything else', () => {
+    expect(statsCohort('sql-2026')).toBe('sql-2026');
+    expect(statsCohort('-')).toBe('-');
+    for (const raw of [undefined, '', 'SQL 2026', 'x'.repeat(41), ['sql-2026']]) {
+      expect(statsCohort(raw)).toBeNull();
+    }
+  });
+
+  it('keeps the cohort when the period changes', () => {
+    expect(statsHref('sql-30-days', 30, 14, 'sql-2026')).toBe(
+      '/tracks/sql-30-days/stats?days=30&cohort=sql-2026',
+    );
+    expect(statsHref('sql-30-days', 14, 14, '-')).toBe('/tracks/sql-30-days/stats?cohort=-');
+    expect(statsHref('sql-30-days', 14, 14, null)).toBe('/tracks/sql-30-days/stats');
+  });
+
+  it('lists the track cohorts, then the learners without one', () => {
+    expect(statsCohortOptions(cohorts, null)).toEqual([
+      { value: 'sql-2027', label: 'Đợt 2' },
+      { value: 'sql-2026', label: 'Đợt 1' },
+      { value: '-', label: 'Chưa gắn đợt' },
+    ]);
+    // a hand-typed code the track does not have stays visible in the menu
+    expect(statsCohortOptions(cohorts, 'khong-co').map((o) => o.value)).toEqual([
+      'sql-2027',
+      'sql-2026',
+      'khong-co',
+      '-',
+    ]);
+    expect(statsCohortOptions(cohorts, '-')).toHaveLength(3);
+  });
+
+  it('names the picked cohort', () => {
+    expect(statsCohortName(cohorts, 'sql-2026')).toBe('Đợt 1');
+    expect(statsCohortName(cohorts, '-')).toBe('Chưa gắn đợt');
+    expect(statsCohortName(cohorts, 'khong-co')).toBe('khong-co');
+  });
+
+  it('links to the progress report of the same cohort', () => {
+    expect(
+      adminReportsHref('sql-30-days', { from: '2026-11-12', to: '2026-11-25' }, 'sql-2026'),
+    ).toBe('/admin/reports?track=sql-30-days&from=2026-11-12&to=2026-11-25&cohort=sql-2026');
   });
 });
 

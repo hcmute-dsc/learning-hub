@@ -1,3 +1,6 @@
+import { REPORT_NO_COHORT, trackStatsCohortSchema } from '@hub/shared';
+import { cohortLabel } from '@/components/admin/report-format';
+
 /** Pure helpers for the track statistics page (learning-hub#118), tested in track-stats-format.test.ts. */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -33,9 +36,14 @@ export function lastActiveText(iso: string | null, now: Date): string {
   return days <= 0 ? 'Hôm nay' : `${days} ngày trước`;
 }
 
-/** The progress report for the same track and days, where the totals come from. */
-export function adminReportsHref(trackSlug: string, period: { from: string; to: string }): string {
+/** The progress report for the same track, days and cohort, where the totals come from. */
+export function adminReportsHref(
+  trackSlug: string,
+  period: { from: string; to: string },
+  cohort: string | null = null,
+): string {
   const params = new URLSearchParams({ track: trackSlug, from: period.from, to: period.to });
+  if (cohort) params.set('cohort', cohort);
   return `/admin/reports?${params.toString()}`;
 }
 
@@ -46,10 +54,59 @@ export function profileHref(githubLogin: string): string {
 
 // ---- learning-hub#126: period, comparison, chart scales, where learners stop ----
 
-/** The stats page for another period (`?days=`); the default period keeps a clean URL. */
-export function statsHref(trackSlug: string, days: number, defaultDays: number): string {
+/**
+ * The stats page for another period (`?days=`), keeping the cohort (`?cohort=`, #152); the
+ * default period and "every cohort" keep a clean URL.
+ */
+export function statsHref(
+  trackSlug: string,
+  days: number,
+  defaultDays: number,
+  cohort: string | null = null,
+): string {
   const base = `/tracks/${encodeURIComponent(trackSlug)}/stats`;
-  return days === defaultDays ? base : `${base}?days=${days}`;
+  const params = new URLSearchParams();
+  if (days !== defaultDays) params.set('days', String(days));
+  if (cohort) params.set('cohort', cohort);
+  const query = params.toString();
+  return query ? `${base}?${query}` : base;
+}
+
+// ---- learning-hub#152: cohort filter ----
+
+/**
+ * `?cohort=` of the page URL when the API accepts it (a cohort code or "-"); anything else
+ * means every cohort, so a hand-edited link shows all learners instead of an error page.
+ */
+export function statsCohort(raw: string | string[] | undefined): string | null {
+  const parsed = trackStatsCohortSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * Options of the "Đợt học" menu after "Tất cả": the track's cohorts by title, then the
+ * learners without a cohort (named like /admin/reports). A picked code that is not one of
+ * the track's cohorts stays in the menu, so the menu shows what the numbers are for.
+ */
+export function statsCohortOptions(
+  cohorts: { code: string; title: string }[],
+  picked: string | null,
+): { value: string; label: string }[] {
+  const options = cohorts.map((c) => ({ value: c.code, label: c.title }));
+  if (picked && picked !== REPORT_NO_COHORT && !cohorts.some((c) => c.code === picked)) {
+    options.push({ value: picked, label: picked });
+  }
+  options.push({ value: REPORT_NO_COHORT, label: cohortLabel(null) });
+  return options;
+}
+
+/** The picked cohort in a sentence: its title, its code when unknown, or "Chưa gắn đợt". */
+export function statsCohortName(
+  cohorts: { code: string; title: string }[],
+  picked: string,
+): string {
+  if (picked === REPORT_NO_COHORT) return cohortLabel(null);
+  return cohorts.find((c) => c.code === picked)?.title ?? picked;
 }
 
 /**

@@ -35,6 +35,14 @@ describe('loadTrackStats', () => {
     expect(mocks.apiOrNotFound).toHaveBeenCalledWith('/tracks/sql/stats?days=14');
   });
 
+  it('asks for one cohort when one is picked (learning-hub#152)', async () => {
+    mocks.apiOrNotFound.mockResolvedValue({ data: { track: { slug: 'sql' } } });
+    await loadTrackStats('sql', 30, 'sql-2026');
+    expect(mocks.apiOrNotFound).toHaveBeenCalledWith('/tracks/sql/stats?days=30&cohort=sql-2026');
+    await loadTrackStats('sql', 14, '-');
+    expect(mocks.apiOrNotFound).toHaveBeenLastCalledWith('/tracks/sql/stats?days=14&cohort=-');
+  });
+
   it('returns null when the API says 403 (not an admin or mentor)', async () => {
     mocks.apiOrNotFound.mockRejectedValue(new mocks.ApiError({ status: 403, code: 'FORBIDDEN' }));
     await expect(loadTrackStats('sql', 14)).resolves.toBeNull();

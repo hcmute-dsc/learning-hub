@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { REPORT_NO_COHORT } from '@hub/shared';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
-import { COMPLETES_EXERCISE, NOT_STAFF } from './learner-sql';
+import { COMPLETES_EXERCISE, NOT_STAFF, cohortFilter } from './learner-sql';
 import type { MemberFact, ReviewFact } from './report-stats';
 
 export interface ReportFilter {
@@ -64,7 +63,7 @@ export class ReportsRepository {
           JOIN users u ON u.id = e.user_id AND u.deleted_at IS NULL
          WHERE e.enrolled_at < ${endsAt}
            ${this.trackFilter(filter)}
-           ${this.cohortFilter(filter)}
+           ${cohortFilter(filter.cohort)}
            AND ${NOT_STAFF}),
       track_lessons AS (
         SELECT l.id, m.track_id FROM lessons l JOIN modules m ON m.id = l.module_id
@@ -200,11 +199,5 @@ export class ReportsRepository {
 
   private trackFilter(filter: ReportFilter): Prisma.Sql {
     return filter.trackId ? Prisma.sql`AND e.track_id = ${filter.trackId}::uuid` : Prisma.empty;
-  }
-
-  private cohortFilter(filter: ReportFilter): Prisma.Sql {
-    if (filter.cohort === undefined) return Prisma.empty;
-    if (filter.cohort === REPORT_NO_COHORT) return Prisma.sql`AND e.cohort IS NULL`;
-    return Prisma.sql`AND e.cohort = ${filter.cohort}`;
   }
 }

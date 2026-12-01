@@ -13,6 +13,7 @@ import { Breadcrumbs } from '@/components/learn/Breadcrumbs';
 import { ColumnChart } from '@/components/track/ColumnChart';
 import {
   ChapterFunnel,
+  CohortPicker,
   EmptyStats,
   KpiRow,
   LessonDetail,
@@ -30,6 +31,8 @@ import {
   HIGH_DROP_MIN,
   adminReportsHref,
   bucketLabel,
+  statsCohort,
+  statsCohortName,
   weekLabel,
   weekRange,
 } from '@/components/track/track-stats-format';
@@ -84,14 +87,17 @@ function Panel({
  * against the previous period, the weekly chart and the chapter funnel. Below: progress
  * spread, waiting reviews, lessons per chapter (collapsed), hardest exercises, quiet
  * learners. With nobody enrolled, one card explains what to do instead of charts of zeros.
+ * The "Đợt học" menu (#152) limits every number to the learners of one cohort.
  * The API decides who may see it; this page only shows a message when it says no.
  */
 export default async function TrackStatsPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const days = trackStatsDays((await searchParams).days);
+  const query = await searchParams;
+  const days = trackStatsDays(query.days);
+  const cohort = statsCohort(query.cohort);
   // Load the track first: a bad slug or an archived track becomes the 404 page there.
   const track = await loadTrack(slug);
-  const [stats, me] = await Promise.all([loadTrackStats(slug, days), getMe()]);
+  const [stats, me] = await Promise.all([loadTrackStats(slug, days, cohort), getMe()]);
   // Reports members sent about this track (learning-hub#121); same audience as this page.
   const reports = stats
     ? await api<{ data: ContentReportCounts }>(
@@ -127,6 +133,37 @@ export default async function TrackStatsPage({ params, searchParams }: Props) {
 
   const tabs = <TrackTabs tabs={trackTabs(track.slug, { ...track, canSeeStats: true }, 'stats')} />;
 
+  // The "Đợt học" menu only when the track has cohorts (or the URL already picked one).
+  const filters = (
+    <div className="flex flex-wrap items-end gap-3">
+      {(stats.cohorts.length > 0 || stats.cohort) && (
+        <CohortPicker
+          trackSlug={track.slug}
+          days={stats.period.days}
+          cohort={stats.cohort}
+          cohorts={stats.cohorts}
+        />
+      )}
+      <PeriodPicker trackSlug={track.slug} days={stats.period.days} cohort={stats.cohort} />
+    </div>
+  );
+  const cohortName = stats.cohort ? statsCohortName(stats.cohorts, stats.cohort) : null;
+
+  // A cohort without learners: keep the menu so the viewer can pick another one.
+  if (stats.totals.enrolled === 0 && cohortName) {
+    return (
+      <article className="space-y-6">
+        {header}
+        {tabs}
+        {filters}
+        <p className="surface rounded-xl p-5 text-sm">
+          Không có người học nào ở đợt học <strong>{cohortName}</strong>. Chọn đợt khác hoặc
+          &quot;Tất cả&quot;.
+        </p>
+      </article>
+    );
+  }
+
   if (stats.totals.enrolled === 0) {
     return (
       <article className="space-y-6 sm:space-y-8">
@@ -155,18 +192,24 @@ export default async function TrackStatsPage({ params, searchParams }: Props) {
             <p className="muted max-w-2xl text-sm">
               {formatDay(period.from)} – {formatDay(period.to)} (tới lúc xem trang), so với{' '}
               {formatDay(previous.period.from)} – {formatDay(previous.period.to)}. Người học là tài
-              khoản đã ghi danh, không tính admin và mentor. Số liệu lúc{' '}
-              {formatDateTime(stats.generatedAt)}.
+              khoản đã ghi danh, không tính admin và mentor.
+              {cohortName && (
+                <>
+                  {' '}
+                  Đang lọc theo đợt học: <strong>{cohortName}</strong>.
+                </>
+              )}{' '}
+              Số liệu lúc {formatDateTime(stats.generatedAt)}.
             </p>
           </div>
-          <PeriodPicker trackSlug={track.slug} days={period.days} />
+          {filters}
         </div>
         <KpiRow totals={totals} previous={previous.totals} days={period.days} />
         {(isAdmin || reports) && (
           <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
             {isAdmin && (
               <Link
-                href={adminReportsHref(stats.track.slug, period)}
+                href={adminReportsHref(stats.track.slug, period, stats.cohort)}
                 className="text-brand-600 hover:underline"
               >
                 Báo cáo tiến độ cùng khoảng thời gian →

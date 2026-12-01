@@ -28,7 +28,10 @@ import { TrackStatsRepository } from './track-stats.repository';
  * Statistics of one track (learning-hub#118, #126) for admins and mentors, every track. The
  * totals reuse the progress report's facts for the last `days` Vietnam days (and the `days`
  * before them, for the comparison), so they equal
- * `/admin/reports?track=<slug>&from=<period.from>&to=<period.to>`.
+ * `/admin/reports?track=<slug>&from=<period.from>&to=<period.to>`. With a `cohort` (a code, or
+ * REPORT_NO_COHORT, learning-hub#152) every number counts only the learners whose enrollment
+ * in this track has that cohort, like `&cohort=` there; an unknown code gives empty numbers,
+ * as there, rather than an error.
  */
 @Injectable()
 export class TrackStatsService {
@@ -42,6 +45,7 @@ export class TrackStatsService {
     viewer: AuthUser,
     slug: string,
     days: TrackStatsDays = TRACK_STATS_ACTIVE_DAYS,
+    cohort?: string,
   ): Promise<TrackStats> {
     // The controller's @Roles('mentor') already stops members; checked again here so the
     // rule does not depend on a decorator alone. Before the lookup: members learn nothing.
@@ -57,8 +61,8 @@ export class TrackStatsService {
     const period = resolvePeriod(ranges.current, now)!;
     const before = resolvePeriod(ranges.previous, now)!;
     const weeks = recentWeeks(now);
-    const filter = { startsAt: period.startsAt, endsAt: period.endsAt, trackId: track.id };
-    const previousFilter = { startsAt: before.startsAt, endsAt: before.endsAt, trackId: track.id };
+    const filter = { startsAt: period.startsAt, endsAt: period.endsAt, trackId: track.id, cohort };
+    const previousFilter = { ...filter, startsAt: before.startsAt, endsAt: before.endsAt };
 
     const [
       facts,
@@ -70,22 +74,26 @@ export class TrackStatsService {
       attempts,
       waiting,
       activity,
+      cohorts,
     ] = await Promise.all([
       this.reports.memberFacts(filter),
       this.reports.reviewFacts(filter),
       this.reports.memberFacts(previousFilter),
       this.reports.reviewFacts(previousFilter),
       this.repo.outline(track.id),
-      this.repo.doneItems(track.id),
-      this.repo.firstAttempts(track.id),
-      this.repo.waitingReviews(track.id, TRACK_STATS_TOP),
-      this.repo.activity(track.id, dayStart(weeks[0])!),
+      this.repo.doneItems(track.id, cohort),
+      this.repo.firstAttempts(track.id, cohort),
+      this.repo.waitingReviews(track.id, TRACK_STATS_TOP, cohort),
+      this.repo.activity(track.id, dayStart(weeks[0])!, cohort),
+      this.repo.cohorts(track.id),
     ]);
 
     return {
       track: { slug: track.slug, title: track.title },
       generatedAt: now.toISOString(),
       period: { from: period.from, to: period.to, days },
+      cohort: cohort ?? null,
+      cohorts,
       totals: trackTotals(facts, reviews),
       previous: {
         period: { from: before.from, to: before.to },

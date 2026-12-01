@@ -8,6 +8,8 @@ import type { ActivityAt, DoneItem, FirstAttempt, OutlineModule, WaitingRow } fr
  * Reads for the track statistics page (learning-hub#118) that the progress report does not
  * have: the outline, who completed which item, first attempts, waiting reviews and activity
  * per day. Learners, "done" and "active item" follow ReportsRepository (learner-sql.ts).
+ * Every read takes the optional `cohort` of the page's filter (learning-hub#152): a code, or
+ * REPORT_NO_COHORT; it keeps only the learners of that cohort (learnersOf).
  */
 @Injectable()
 export class TrackStatsRepository {
@@ -21,6 +23,15 @@ export class TrackStatsRepository {
     return this.prisma.track.findFirst({
       where: { slug, status: 'active' },
       select: { id: true, slug: true, title: true },
+    });
+  }
+
+  /** The track's cohorts for the filter menu, newest first (learning-hub#152). */
+  cohorts(trackId: string): Promise<{ code: string; title: string }[]> {
+    return this.prisma.cohort.findMany({
+      where: { trackId },
+      orderBy: [{ startsOn: 'desc' }, { code: 'asc' }],
+      select: { code: true, title: true },
     });
   }
 
@@ -56,9 +67,9 @@ export class TrackStatsRepository {
    * is fine at club size (learners × items in the thousands); if that grows large, count per
    * item in SQL instead and compute the per-module numbers from a smaller query.
    */
-  async doneItems(trackId: string): Promise<DoneItem[]> {
+  async doneItems(trackId: string, cohort?: string): Promise<DoneItem[]> {
     const rows = await this.prisma.$queryRaw<{ user_id: string; item_id: string }[]>`
-      WITH learners AS (${learnersOf(trackId)})
+      WITH learners AS (${learnersOf(trackId, cohort)})
       SELECT lp.user_id, lp.lesson_id AS item_id
         FROM lesson_progress lp
         JOIN learners l ON l.user_id = lp.user_id
@@ -76,9 +87,9 @@ export class TrackStatsRepository {
   }
 
   /** Learners' first attempts (attempt 1) at the track's exercises. */
-  async firstAttempts(trackId: string): Promise<FirstAttempt[]> {
+  async firstAttempts(trackId: string, cohort?: string): Promise<FirstAttempt[]> {
     const rows = await this.prisma.$queryRaw<{ exercise_id: string; status: string }[]>`
-      WITH learners AS (${learnersOf(trackId)})
+      WITH learners AS (${learnersOf(trackId, cohort)})
       SELECT s.exercise_id, s.status
         FROM submissions s
         JOIN learners l ON l.user_id = s.user_id
@@ -89,7 +100,7 @@ export class TrackStatsRepository {
   }
 
   /** Learners' submissions waiting for a mentor on active exercises, oldest first. */
-  async waitingReviews(trackId: string, limit: number): Promise<WaitingRow[]> {
+  async waitingReviews(trackId: string, limit: number, cohort?: string): Promise<WaitingRow[]> {
     const rows = await this.prisma.$queryRaw<
       {
         submission_id: string;
@@ -99,7 +110,7 @@ export class TrackStatsRepository {
         submitted_at: Date;
       }[]
     >`
-      WITH learners AS (${learnersOf(trackId)})
+      WITH learners AS (${learnersOf(trackId, cohort)})
       SELECT s.id AS submission_id, x.id AS exercise_id, x.title AS exercise_title,
              u.github_login, s.submitted_at
         FROM submissions s
@@ -124,9 +135,9 @@ export class TrackStatsRepository {
    * Learners' lesson marks and submissions on active items since `since`, one moment per
    * learner and Vietnam day (enough for weekly counts, and far fewer rows).
    */
-  async activity(trackId: string, since: Date): Promise<ActivityAt[]> {
+  async activity(trackId: string, since: Date, cohort?: string): Promise<ActivityAt[]> {
     const rows = await this.prisma.$queryRaw<{ user_id: string; at: Date }[]>`
-      WITH learners AS (${learnersOf(trackId)}),
+      WITH learners AS (${learnersOf(trackId, cohort)}),
       moments AS (
         SELECT lp.user_id, lp.updated_at AS at
           FROM lesson_progress lp

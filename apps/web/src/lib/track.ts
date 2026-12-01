@@ -70,12 +70,21 @@ export async function canSeeTrackStats(): Promise<boolean> {
   return me ? canSeeStats(me.roles) : false;
 }
 
-/** Statistics of a track; null when the viewer may not see them (403). 404 page for a bad slug. */
-export async function loadTrackStats(slug: string, days: number): Promise<TrackStats | null> {
+/**
+ * Statistics of a track, of one cohort when `cohort` is given (learning-hub#152); null when
+ * the viewer may not see them (403). 404 page for a bad slug.
+ */
+export async function loadTrackStats(
+  slug: string,
+  days: number,
+  cohort: string | null = null,
+): Promise<TrackStats | null> {
+  const query = new URLSearchParams({ days: String(days) });
+  if (cohort) query.set('cohort', cohort);
   try {
     return (
       await apiOrNotFound<{ data: TrackStats }>(
-        `/tracks/${encodeURIComponent(slug)}/stats?days=${days}`,
+        `/tracks/${encodeURIComponent(slug)}/stats?${query.toString()}`,
       )
     ).data;
   } catch (e) {

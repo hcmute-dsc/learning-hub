@@ -28,6 +28,32 @@ describe('TrackStatsController days', () => {
     await expect(controller.get(viewer, 'sql', parse({ days: '30' }))).resolves.toEqual({
       data: { track: { slug: 'sql' } },
     });
-    expect(stats).toHaveBeenCalledWith(viewer, 'sql', 30);
+    expect(stats).toHaveBeenCalledWith(viewer, 'sql', 30, undefined);
+  });
+});
+
+/** `?cohort=` of GET /tracks/:slug/stats (learning-hub#152). */
+describe('TrackStatsController cohort', () => {
+  const pipe = new ZodPipe(trackStatsQuerySchema);
+  const parse = (query: Record<string, unknown>) => pipe.transform(query, { type: 'query' });
+
+  it('accepts a cohort code, or "-" for learners without a cohort', () => {
+    expect(parse({ cohort: 'sql-2026' })).toEqual({ days: 14, cohort: 'sql-2026' });
+    expect(parse({ days: '30', cohort: '-' })).toEqual({ days: 30, cohort: '-' });
+    expect(parse({})).toEqual({ days: 14 });
+  });
+
+  it('rejects anything that is not a cohort code (422 through ZodError)', () => {
+    for (const cohort of ['', 'SQL 2026', 'sql_2026', '--', 'x'.repeat(41), ['a', 'b']]) {
+      expect(() => parse({ cohort })).toThrow(ZodError);
+    }
+  });
+
+  it('passes the cohort to the service', async () => {
+    const stats = jest.fn(async () => ({ track: { slug: 'sql' } }));
+    const controller = new TrackStatsController({ stats } as unknown as TrackStatsService);
+    const viewer: AuthUser = { id: 'm', githubLogin: 'm', status: 'active', roles: ['mentor'] };
+    await controller.get(viewer, 'sql', parse({ cohort: 'sql-2026' }));
+    expect(stats).toHaveBeenCalledWith(viewer, 'sql', 14, 'sql-2026');
   });
 });

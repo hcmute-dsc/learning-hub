@@ -32,6 +32,7 @@ function setup() {
     firstAttempts: jest.fn(async () => []),
     waitingReviews: jest.fn(async () => []),
     activity: jest.fn(async () => []),
+    cohorts: jest.fn(async () => [{ code: 'sql-2026', title: 'Đợt 1 năm 2026' }]),
   };
   const clock = { now: () => NOW } as Clock;
   const service = new TrackStatsService(
@@ -107,7 +108,7 @@ describe('TrackStatsService numbers', () => {
       },
     ]);
     // 12 weeks back from Monday 23/11: Monday 07/09, 00:00 in Vietnam
-    expect(repo.activity).toHaveBeenCalledWith(SQL.id, new Date('2026-09-06T17:00:00Z'));
+    expect(repo.activity).toHaveBeenCalledWith(SQL.id, new Date('2026-09-06T17:00:00Z'), undefined);
     expect(stats.weekly).toHaveLength(12);
     expect(stats.generatedAt).toBe(NOW.toISOString());
     expect(stats.inactive).toEqual({ total: 0, learners: [] });
@@ -151,5 +152,48 @@ describe('TrackStatsService numbers', () => {
     expect(stats.previous.totals).toMatchObject({ enrolled: 0, active: 0 });
     // 1 of 4 lessons = 25%: second bucket
     expect(stats.progress.map((b) => b.learners)).toEqual([0, 1, 0, 0, 0]);
+  });
+});
+
+/** `?cohort=` (learning-hub#152): every number counts only that cohort's learners. */
+describe('TrackStatsService cohort', () => {
+  it('counts every learner and lists the track cohorts without a cohort', async () => {
+    const { service, repo } = setup();
+    const stats = await service.stats(user('mentor-git', 'mentor'), SQL.slug);
+    expect(stats.cohort).toBeNull();
+    expect(stats.cohorts).toEqual([{ code: 'sql-2026', title: 'Đợt 1 năm 2026' }]);
+    expect(repo.cohorts).toHaveBeenCalledWith(SQL.id);
+    expect(repo.doneItems).toHaveBeenCalledWith(SQL.id, undefined);
+  });
+
+  it('passes the cohort to every read, both periods included', async () => {
+    const { service, filters, repo } = setup();
+    const stats = await service.stats(user('mentor-git', 'mentor'), SQL.slug, 14, 'sql-2026');
+    expect(stats.cohort).toBe('sql-2026');
+    // the report facts of this period and of the previous one
+    expect(filters.map((f) => f.cohort)).toEqual(['sql-2026', 'sql-2026']);
+    expect(filters.map((f) => f.trackId)).toEqual([SQL.id, SQL.id]);
+    // the funnel, the hardest exercises, the waiting reviews and the weekly activity
+    expect(repo.doneItems).toHaveBeenCalledWith(SQL.id, 'sql-2026');
+    expect(repo.firstAttempts).toHaveBeenCalledWith(SQL.id, 'sql-2026');
+    expect(repo.waitingReviews).toHaveBeenCalledWith(SQL.id, 10, 'sql-2026');
+    expect(repo.activity).toHaveBeenCalledWith(SQL.id, expect.any(Date), 'sql-2026');
+  });
+
+  it('keeps learners without a cohort with "-", like /admin/reports', async () => {
+    const { service, filters, repo } = setup();
+    const stats = await service.stats(user('admin-1', 'admin'), SQL.slug, 30, '-');
+    expect(stats.cohort).toBe('-');
+    expect(filters.map((f) => f.cohort)).toEqual(['-', '-']);
+    expect(repo.doneItems).toHaveBeenCalledWith(SQL.id, '-');
+  });
+
+  it('gives empty numbers, not an error, for a cohort nobody joined', async () => {
+    // Same as /admin/reports?cohort=<unknown>: the SQL simply finds no learner.
+    const { service } = setup();
+    const stats = await service.stats(user('mentor-git', 'mentor'), SQL.slug, 14, 'khong-co');
+    expect(stats.cohort).toBe('khong-co');
+    expect(stats.totals).toMatchObject({ enrolled: 0, active: 0 });
+    expect(stats.inactive).toEqual({ total: 0, learners: [] });
   });
 });

@@ -15,6 +15,7 @@ import {
   changeText,
   itemSteps,
   shareText,
+  statsCohortOptions,
   statsHref,
   type Change,
 } from './track-stats-format';
@@ -27,15 +28,26 @@ import {
  * told by colour alone.
  */
 
-/** 7 / 14 / 30 / 90 days, as links (`?days=`): no client code, and the URL can be shared. */
-export function PeriodPicker({ trackSlug, days }: { trackSlug: string; days: number }) {
+/**
+ * 7 / 14 / 30 / 90 days, as links (`?days=`, keeping `?cohort=`): no client code, and the URL
+ * can be shared.
+ */
+export function PeriodPicker({
+  trackSlug,
+  days,
+  cohort,
+}: {
+  trackSlug: string;
+  days: number;
+  cohort: string | null;
+}) {
   return (
     <nav aria-label="Khoảng thời gian">
       <ul className="surface inline-flex gap-1 rounded-xl p-1 text-sm">
         {TRACK_STATS_DAYS_OPTIONS.map((d) => (
           <li key={d}>
             <Link
-              href={statsHref(trackSlug, d, TRACK_STATS_ACTIVE_DAYS)}
+              href={statsHref(trackSlug, d, TRACK_STATS_ACTIVE_DAYS, cohort)}
               scroll={false}
               aria-current={d === days ? 'page' : undefined}
               className={`block rounded-lg px-3 py-1.5 tabular-nums ${
@@ -50,6 +62,50 @@ export function PeriodPicker({ trackSlug, days }: { trackSlug: string; days: num
         ))}
       </ul>
     </nav>
+  );
+}
+
+/**
+ * "Đợt học" menu (learning-hub#152): a GET form like the filters of /admin/reports, so it
+ * needs no client code and the URL can be shared. "Tất cả" (no `?cohort=`) counts everyone.
+ */
+export function CohortPicker({
+  trackSlug,
+  days,
+  cohort,
+  cohorts,
+}: {
+  trackSlug: string;
+  days: number;
+  cohort: string | null;
+  cohorts: { code: string; title: string }[];
+}) {
+  return (
+    <form
+      method="get"
+      action={`/tracks/${encodeURIComponent(trackSlug)}/stats`}
+      className="flex items-end gap-2 text-sm"
+    >
+      {days !== TRACK_STATS_ACTIVE_DAYS && <input type="hidden" name="days" value={days} />}
+      <label className="flex flex-col gap-1">
+        <span className="font-medium">Đợt học</span>
+        <select
+          name="cohort"
+          defaultValue={cohort ?? ''}
+          className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm"
+        >
+          <option value="">Tất cả</option>
+          {statsCohortOptions(cohorts, cohort).map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button className="press rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:border-brand-500">
+        Xem
+      </button>
+    </form>
   );
 }
 
