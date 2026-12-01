@@ -423,23 +423,26 @@ model Certificate {
 }
 
 model Submission {
-  id               String   @id @db.Uuid
-  userId           String   @map("user_id") @db.Uuid
-  exerciseId       String   @map("exercise_id") @db.Uuid
-  contentVersionId String   @map("content_version_id") @db.Uuid
+  id               String    @id @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  exerciseId       String    @map("exercise_id") @db.Uuid
+  contentVersionId String    @map("content_version_id") @db.Uuid
   attempt          Int
   /// github_pr | github_commit | quiz_answers | self_check | link
-  sourceType       String   @map("source_type")
-  repoFullName     String?  @map("repo_full_name")
-  prNumber         Int?     @map("pr_number")
-  headSha          String?  @map("head_sha") @db.Char(40)
-  sourceUrl        String?  @map("source_url")
+  sourceType       String    @map("source_type")
+  repoFullName     String?   @map("repo_full_name")
+  prNumber         Int?      @map("pr_number")
+  headSha          String?   @map("head_sha") @db.Char(40)
+  sourceUrl        String?   @map("source_url")
   answers          Json?
   note             String?
-  status           String   @default("submitted")
-  idempotencyKey   String?  @map("idempotency_key")
-  submittedAt      DateTime @default(now()) @map("submitted_at") @db.Timestamptz
-  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  status           String    @default("submitted")
+  idempotencyKey   String?   @map("idempotency_key")
+  /// when the member shared it under "Lời giải cộng đồng" (learning-hub#40); NULL = not shared
+  /// (the default). Only github_pr | github_commit | link (CHECK in SQL migration).
+  sharedAt         DateTime? @map("shared_at") @db.Timestamptz
+  submittedAt      DateTime  @default(now()) @map("submitted_at") @db.Timestamptz
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   user           User           @relation(fields: [userId], references: [id])
   exercise       Exercise       @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
@@ -566,16 +569,27 @@ model ReviewThanks {
 
 /// Advice from a member who completed the project on another member's submission while
 /// it awaits review (learning-hub#142). Never changes the submission. Anonymous to the
-/// author; mentors and admins see who wrote it.
+/// author; mentors and admins see who wrote it. The author may mark it helpful or report
+/// it; staff may hide it (DATABASE §3.16k).
 model PeerReview {
-  id           String   @id @db.Uuid
-  submissionId String   @map("submission_id") @db.Uuid
-  reviewerId   String   @map("reviewer_id") @db.Uuid
+  id             String    @id @db.Uuid
+  submissionId   String    @map("submission_id") @db.Uuid
+  reviewerId     String    @map("reviewer_id") @db.Uuid
   /// [{ criterion, note }] one per rubric line (CHECK: JSON array, SQL migration)
-  notes        Json
+  notes          Json
   /// overall comment, 1–2000 characters (CHECK in SQL migration)
-  summary      String
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  summary        String
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  /// the submitter found it helpful; counted on the adviser's profile from the next day
+  helpfulAt      DateTime? @map("helpful_at") @db.Timestamptz
+  /// the submitter reported it as inappropriate (once); open reports: partial index in SQL
+  reportedAt     DateTime? @map("reported_at") @db.Timestamptz
+  /// optional, 1–300 characters (CHECK in SQL migration)
+  reportReason   String?   @map("report_reason")
+  /// staff hid it or kept it: the report is no longer open
+  reportClosedAt DateTime? @map("report_closed_at") @db.Timestamptz
+  /// hidden by a mentor or admin: gone for the submitter, still shown to staff
+  hiddenAt       DateTime? @map("hidden_at") @db.Timestamptz
 
   submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   reviewer   User       @relation("PeerReviewsGiven", fields: [reviewerId], references: [id])
@@ -986,6 +1000,8 @@ model ShowcaseEntry {
   userId      String   @map("user_id") @db.Uuid
   exerciseId  String   @map("exercise_id") @db.Uuid
   trackId     String   @map("track_id") @db.Uuid
+  /// the project's name, 1–80 characters, written by the member ('' on rows from before it)
+  title       String
   /// 1–500 characters, written by the member
   description String
   /// https only (CHECK): copied from the member's approved submission (PR or repo)

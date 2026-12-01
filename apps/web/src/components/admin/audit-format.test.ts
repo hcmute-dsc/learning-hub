@@ -237,3 +237,20 @@ describe('showcase audit lines (learning-hub#140)', () => {
     ).toBe('@alice · git-basics');
   });
 });
+
+describe('peer review audit lines (learning-hub#142)', () => {
+  it('names the action and never shows the advice or the reason', () => {
+    expect(actionLabel('peer_review.report')).toBe('Báo cáo góp ý chéo');
+    expect(actionLabel('peer_review.hide')).toBe('Ẩn góp ý chéo');
+    expect(actionLabel('peer_review.unhide')).toBe('Hiện lại góp ý chéo');
+    expect(actionLabel('peer_review.dismiss')).toBe('Giữ góp ý chéo, đóng báo cáo');
+    const ids = { submissionId: 's1', reviewerId: 'r1' };
+    expect(
+      describeAudit({ action: 'peer_review.report', metadata: { ...ids, withReason: true } }),
+    ).toBe('Có ghi lý do');
+    expect(
+      describeAudit({ action: 'peer_review.report', metadata: { ...ids, withReason: false } }),
+    ).toBe('Không ghi lý do');
+    expect(describeAudit({ action: 'peer_review.hide', metadata: ids })).toBe('');
+  });
+});

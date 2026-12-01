@@ -312,4 +312,8 @@ export interface SubmissionView {
   submittedAt: string;
   /** the mentor's finished review (project exercises); never an in-progress draft */
   review: CompletedReview | null;
+  /** shared under "Lời giải cộng đồng" (learning-hub#40); off by default */
+  shared: boolean;
+  /** this submission may be shared: a PR, commit or link that completed the exercise */
+  canShare: boolean;
 }

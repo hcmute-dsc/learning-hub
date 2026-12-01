@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { Me, ReviewQueue } from '@hub/shared';
+import { PeerReportList } from '@/components/peer-review/PeerReportList';
 import { QueueFilterForm } from '@/components/review/QueueFilterForm';
 import { QueueStats } from '@/components/review/QueueStats';
 import { ReviewQueueTable } from '@/components/review/ReviewQueueTable';
@@ -37,6 +38,8 @@ export default async function ReviewQueuePage({
       </header>
 
       <QueueStats stats={queue.stats} />
+      {/* Reported peer advice (learning-hub#142); nothing when there is none. */}
+      <PeerReportList />
       <QueueFilterForm filter={filter} options={queue.options} />
 
       {queue.items.length === 0 ? (

@@ -177,7 +177,8 @@ describe('toSubmissionView', () => {
     status: 'passed',
     answers: { answers: { q1: 0 }, score: 0.75 },
     submittedAt: new Date('2026-11-16T10:00:00Z'),
-    exercise: { title: 'Git cơ bản' },
+    sharedAt: null as Date | null,
+    exercise: { title: 'Git cơ bản', requiresReview: false },
   };
 
   it('maps the row and reads the quiz score from answers', () => {
@@ -193,7 +194,23 @@ describe('toSubmissionView', () => {
       score: 0.75,
       submittedAt: '2026-11-16T10:00:00.000Z',
       review: null,
+      shared: false,
+      canShare: false,
     });
+  });
+
+  it('says whether the submission is shared and may be shared (learning-hub#40)', () => {
+    const pr = {
+      ...row,
+      sourceType: 'github_pr',
+      sourceUrl: 'https://github.com/alice/git/pull/1',
+      answers: null,
+    };
+    expect(toSubmissionView(pr)).toMatchObject({ shared: false, canShare: true });
+    expect(toSubmissionView({ ...pr, sharedAt: new Date() }).shared).toBe(true);
+    // passed but waiting for a mentor: not a solution yet
+    const waiting = { ...pr, exercise: { title: 'x', requiresReview: true } };
+    expect(toSubmissionView(waiting).canShare).toBe(false);
   });
 
   it('score is null for non-quiz submissions', () => {

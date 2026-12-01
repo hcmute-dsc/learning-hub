@@ -14,7 +14,7 @@ import { DomainError } from '../../common/errors';
  * author does not learn who wrote it; mentors and admins do.
  */
 
-interface Viewer {
+export interface Viewer {
   id: string;
   roles: Role[];
 }
@@ -99,6 +99,27 @@ export interface StoredPeerReview {
   notes: unknown;
   summary: string;
   createdAt: Date;
+  helpfulAt: Date | null;
+  reportedAt: Date | null;
+  reportReason: string | null;
+  reportClosedAt: Date | null;
+  hiddenAt: Date | null;
+}
+
+/** Reported, and no mentor or admin has hidden it or kept it yet. */
+export function isReportOpen(
+  row: Pick<StoredPeerReview, 'reportedAt' | 'reportClosedAt' | 'hiddenAt'>,
+): boolean {
+  return row.reportedAt !== null && row.reportClosedAt === null && row.hiddenAt === null;
+}
+
+/**
+ * A "Hữu ích" mark from before today (Vietnam time) is already counted on the adviser's
+ * profile, so it can no longer be undone: otherwise the author could undo it and watch
+ * which profile count drops, and learn who wrote the advice (DATABASE §3.16k).
+ */
+export function isHelpfulLocked(helpfulAt: Date | null, now: Date): boolean {
+  return helpfulAt !== null && helpfulAt < vnDayStart(now);
 }
 
 /**
@@ -124,7 +145,10 @@ export function parseNotes(json: unknown): PeerNote[] {
   return notes;
 }
 
-/** True when the viewer may learn who wrote the peer reviews: staff, but not the author. */
+/**
+ * True when the viewer may learn who wrote the peer reviews, see hidden ones and moderate
+ * them: staff, but not the author.
+ */
 export function seesReviewer(viewer: Viewer, authorId: string): boolean {
   return isStaff(viewer) && viewer.id !== authorId;
 }
@@ -138,14 +162,28 @@ export function toPeerReviewView(
   viewer: Viewer,
   authorId: string,
   reviewer: PersonRef | null,
+  now: Date,
 ): PeerReviewView {
+  const staff = seesReviewer(viewer, authorId);
   return {
     id: row.id,
-    reviewer: seesReviewer(viewer, authorId) ? reviewer : null,
+    reviewer: staff ? reviewer : null,
     isMine: row.reviewerId === viewer.id,
     notes: parseNotes(row.notes),
     summary: row.summary,
     createdAt: row.createdAt.toISOString(),
+    helpful: row.helpfulAt !== null,
+    helpfulLocked: isHelpfulLocked(row.helpfulAt, now),
+    report: row.reportedAt
+      ? {
+          reason: row.reportReason,
+          reportedAt: row.reportedAt.toISOString(),
+          open: isReportOpen(row),
+        }
+      : null,
+    hidden: row.hiddenAt !== null,
+    canReact: viewer.id === authorId,
+    canModerate: staff,
   };
 }
 

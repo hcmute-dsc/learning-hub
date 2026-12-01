@@ -39,3 +39,37 @@ export function buildPeerReview(
     input: { notes: lines.map((l) => ({ ...l, note: l.note.trim() })), summary: text },
   };
 }
+
+export type FeedbackTone = 'good' | 'warn' | 'muted';
+
+/**
+ * Small labels next to one peer review: "Hữu ích", its report and "Đã ẩn". Staff read
+ * "Bị báo cáo"; the author reads that they reported it. Hidden ones reach staff only.
+ */
+export function feedbackBadges(view: PeerReviewView): { label: string; tone: FeedbackTone }[] {
+  const badges: { label: string; tone: FeedbackTone }[] = [];
+  if (view.helpful) badges.push({ label: 'Hữu ích', tone: 'good' });
+  if (view.report) {
+    const label = view.report.open
+      ? view.canModerate
+        ? 'Bị báo cáo'
+        : 'Đã báo cáo, chờ mentor xem'
+      : view.canModerate
+        ? 'Báo cáo đã xử lý'
+        : 'Đã báo cáo';
+    badges.push({ label, tone: view.report.open ? 'warn' : 'muted' });
+  }
+  if (view.hidden) badges.push({ label: 'Đã ẩn', tone: 'muted' });
+  return badges;
+}
+
+/**
+ * Why the author cannot change "Hữu ích" now, or null. A mark from an earlier day is
+ * already counted on someone's profile (the API refuses to undo it, so nobody can tell
+ * whose count dropped); reported advice cannot be helpful.
+ */
+export function helpfulLockReason(view: PeerReviewView): string | null {
+  if (view.helpfulLocked) return 'Đã tính vào hồ sơ người góp ý nên không bỏ được nữa.';
+  if (view.report) return 'Bạn đã báo cáo góp ý này.';
+  return null;
+}

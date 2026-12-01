@@ -50,6 +50,10 @@ const ACTION_LABEL: Record<string, string> = {
   'qa.report': 'Báo cáo bài hỏi đáp',
   'qa.report_resolve': 'Xử lý báo cáo hỏi đáp',
   'showcase.remove': 'Gỡ dự án khỏi trang trưng bày',
+  'peer_review.report': 'Báo cáo góp ý chéo',
+  'peer_review.hide': 'Ẩn góp ý chéo',
+  'peer_review.unhide': 'Hiện lại góp ý chéo',
+  'peer_review.dismiss': 'Giữ góp ý chéo, đóng báo cáo',
 };
 
 /** Mentor review outcomes (E7, written by AuditListener.onReviewCompleted). */
@@ -148,6 +152,13 @@ export function describeAudit(row: Pick<AuditLogRow, 'action' | 'metadata'>): st
       return `${str(m.trackSlug) || '—'}: ${qaEntity(m.entity)}, ${str(m.outcome) === 'hidden' ? 'ẩn bài' : 'giữ bài'}, đóng ${num(m.reports)} báo cáo`;
     case 'showcase.remove':
       return `@${str(m.ownerLogin) || '—'} · ${str(m.track) || '—'}`;
+    // Ids only (learning-hub#142): the advice and the reason stay on the review page.
+    case 'peer_review.report':
+      return m.withReason ? 'Có ghi lý do' : 'Không ghi lý do';
+    case 'peer_review.hide':
+    case 'peer_review.unhide':
+    case 'peer_review.dismiss':
+      return '';
     default:
       return Object.keys(m).length ? JSON.stringify(m) : '';
   }

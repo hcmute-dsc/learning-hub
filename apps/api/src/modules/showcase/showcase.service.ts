@@ -16,6 +16,7 @@ import {
   approvedRepoUrl,
   assertCanPublish,
   canRemoveEntry,
+  showcaseEntryWhere,
   toShowcaseEntry,
   type ShowcaseRow,
 } from './showcase-rules';
@@ -27,6 +28,7 @@ const LIST_LIMIT = 200;
 const ENTRY_SELECT = {
   id: true,
   userId: true,
+  title: true,
   description: true,
   repoUrl: true,
   demoUrl: true,
@@ -35,9 +37,6 @@ const ENTRY_SELECT = {
   track: { select: { slug: true, title: true } },
   exercise: { select: { id: true, title: true } },
 } as const;
-
-/** Suspended or deleted members drop off the showcase (their rows stay). */
-const VISIBLE_MEMBER = { status: 'active', deletedAt: null };
 
 /**
  * The showcase (learning-hub#140, table `showcase_entries`): members publish their approved
@@ -52,28 +51,43 @@ export class ShowcaseService {
   ) {}
 
   async list(viewer: AuthUser, query: ShowcaseQuery): Promise<ShowcaseList> {
-    const member = query.member
-      ? { githubLogin: { equals: query.member, mode: 'insensitive' as const } }
-      : {};
-    const [tracks, rows] = await Promise.all([
+    const [tracks, cohorts, owner] = await Promise.all([
       this.prisma.track.findMany({
         where: { status: 'active' },
         orderBy: [{ position: 'asc' }, { title: 'asc' }],
         select: { slug: true, title: true },
       }),
-      this.prisma.showcaseEntry.findMany({
-        where: {
-          track: { status: 'active', ...(query.track ? { slug: query.track } : {}) },
-          user: { ...VISIBLE_MEMBER, ...member },
-        },
-        select: ENTRY_SELECT,
-        orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
-        take: LIST_LIMIT,
+      this.prisma.cohort.findMany({
+        where: { track: { status: 'active' } },
+        orderBy: [{ startsOn: 'desc' }, { code: 'asc' }],
+        select: { code: true, title: true, track: { select: { slug: true } } },
       }),
+      query.certificate ? this.certificateOwner(query.certificate) : undefined,
     ]);
+    // A missing or revoked certificate links to nothing.
+    const rows =
+      owner === null
+        ? []
+        : await this.prisma.showcaseEntry.findMany({
+            where: showcaseEntryWhere(
+              query,
+              tracks.map((t) => t.slug),
+              owner,
+            ),
+            select: ENTRY_SELECT,
+            orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+            take: LIST_LIMIT,
+          });
     return {
-      filters: { track: query.track ?? null, member: query.member ?? null },
-      options: { tracks },
+      filters: {
+        track: query.track ?? null,
+        cohort: query.cohort ?? null,
+        member: query.member ?? null,
+      },
+      options: {
+        tracks,
+        cohorts: cohorts.map((c) => ({ code: c.code, title: c.title, trackSlug: c.track.slug })),
+      },
       entries: rows.map((row: ShowcaseRow) => toShowcaseEntry(row, viewer)),
     };
   }
@@ -99,7 +113,12 @@ export class ShowcaseService {
   ): Promise<ShowcaseEntry> {
     const capstone = await this.capstone(exerciseId);
     const repoUrl = assertCanPublish(await this.repoUrl(viewer.id, exerciseId));
-    const data = { description: input.description, demoUrl: input.demoUrl, repoUrl };
+    const data = {
+      title: input.title,
+      description: input.description,
+      demoUrl: input.demoUrl,
+      repoUrl,
+    };
     try {
       const row = await this.prisma.showcaseEntry.upsert({
         where: { userId_exerciseId: { userId: viewer.id, exerciseId } },
@@ -154,6 +173,16 @@ export class ShowcaseService {
     });
     if (!exercise) throw DomainError.notFound('Capstone');
     return { trackId: exercise.module.trackId };
+  }
+
+  /** The member and track of a valid certificate; null when missing or revoked. */
+  private async certificateOwner(
+    code: string,
+  ): Promise<{ userId: string; trackId: string } | null> {
+    return this.prisma.certificate.findFirst({
+      where: { code, revokedAt: null },
+      select: { userId: true, trackId: true },
+    });
   }
 
   private async repoUrl(userId: string, exerciseId: string): Promise<string | null> {
