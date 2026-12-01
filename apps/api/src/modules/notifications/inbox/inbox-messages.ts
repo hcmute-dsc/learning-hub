@@ -192,6 +192,45 @@ export function peerReviewNotice(info: {
   };
 }
 
+/**
+ * To the member who applied to mentor a track (#143). The rejection note is read on their
+ * profile card, not in the bell or the digest email.
+ */
+export function mentorApplicationNotice(p: {
+  applicantLogin: string;
+  trackTitle: string;
+  outcome: 'approved' | 'rejected';
+  trainee: boolean;
+  guide: { login: string; name: string } | null;
+}): InboxNotice {
+  const track = oneLine(p.trackTitle);
+  if (p.outcome === 'rejected') {
+    return {
+      type: 'mentor_application',
+      payload: {
+        title: `Đơn làm mentor "${track}" chưa được duyệt lần này`,
+        body: 'Xem góp ý của admin ở hồ sơ của bạn. Bạn có thể đăng ký lại sau.',
+        link: `/u/${encodeURIComponent(p.applicantLogin)}#mentor-path`,
+      },
+    };
+  }
+  const guide = p.guide ? `, có ${oneLine(p.guide.name, 60)} hướng dẫn` : '';
+  const payload: InboxPayload = {
+    title: `Bạn đã là mentor của "${track}"`,
+    body: p.trainee
+      ? `Kỳ đầu bạn là Mentor tập sự${guide}. Bài chờ review của track có trong hàng đợi review.`
+      : 'Bài chờ review của track có trong hàng đợi review. Cảm ơn bạn đã giúp CLB.',
+    link: '/review',
+  };
+  if (p.trainee && p.guide) {
+    payload.extra = {
+      label: `Hồ sơ mentor hướng dẫn ${oneLine(p.guide.name, 60)}`,
+      link: `/u/${encodeURIComponent(p.guide.login)}`,
+    };
+  }
+  return { type: 'mentor_application', payload };
+}
+
 /** One bell text and who receives it. */
 export interface AddressedNotice {
   userId: string;

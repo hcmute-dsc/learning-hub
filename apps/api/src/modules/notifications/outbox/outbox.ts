@@ -26,6 +26,8 @@ export const OutboxTypes = {
   QaReply: 'inbox.qa_reply',
   /** payload: PeerReviewPayload → one bell row for the submission's author (#142) */
   PeerReview: 'inbox.peer_review',
+  /** payload: MentorApplicationPayload → one bell row for the applicant (#143) */
+  MentorApplication: 'inbox.mentor_application',
   /** payload: EmailDigestPayload → one email */
   EmailDigest: 'email.digest',
   /** payload: WeeklyPost (weekly-post.ts) → one embed on the club channel (learning-hub#76) */
@@ -109,6 +111,17 @@ export interface PeerReviewPayload {
   submissionId: string;
   exerciseId: string;
   memberId: string;
+}
+
+/** An admin approved or rejected a member's application to mentor a track (#143). */
+export interface MentorApplicationPayload {
+  applicantId: string;
+  applicantLogin: string;
+  trackSlug: string;
+  trackTitle: string;
+  outcome: 'approved' | 'rejected';
+  trainee: boolean;
+  guide: { login: string; name: string } | null;
 }
 
 export interface TrackPublishedPayload {

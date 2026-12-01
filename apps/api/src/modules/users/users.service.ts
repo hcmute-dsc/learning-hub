@@ -256,8 +256,28 @@ export class UsersService {
    * both succeed and leave the club without an admin.
    */
   async setRoles(actorId: string, userId: string, roles: Role[]): Promise<void> {
-    const unique = [...new Set<Role>(['member', ...roles])];
-    const previous = await this.prisma
+    await this.changeRoles(actorId, userId, () => roles);
+  }
+
+  /**
+   * Add one role and keep the others (approving a mentor application, learning-hub#143).
+   * Read and written in the same serializable transaction as setRoles, so a role change by
+   * another admin at the same moment is not overwritten. Same `role.set` audit.
+   * @returns false, with no write and no event, when the user already has the role
+   */
+  addRole(actorId: string, userId: string, role: Role): Promise<boolean> {
+    return this.changeRoles(actorId, userId, (current) =>
+      current.includes(role) ? null : [...current, role],
+    );
+  }
+
+  /** `next` gets the current roles and returns the new list, or null to change nothing. */
+  private async changeRoles(
+    actorId: string,
+    userId: string,
+    next: (current: Role[]) => Role[] | null,
+  ): Promise<boolean> {
+    const change = await this.prisma
       .$transaction(
         async (tx) => {
           const user = await tx.user.findUnique({
@@ -266,6 +286,9 @@ export class UsersService {
           });
           if (!user || user.deletedAt) throw DomainError.notFound('User');
           const currentRoles = user.roles.map((r) => r.role.code as Role);
+          const asked = next(currentRoles);
+          if (!asked) return null;
+          const unique = [...new Set<Role>(['member', ...asked])];
           const activeAdminCount = await tx.user.count({
             where: {
               status: 'active',
@@ -286,7 +309,7 @@ export class UsersService {
           await tx.userRole.createMany({
             data: unique.map((code) => ({ userId, roleId: ROLE_IDS[code], grantedBy: actorId })),
           });
-          return currentRoles;
+          return { roles: unique, previousRoles: currentRoles };
         },
         { isolationLevel: 'Serializable' },
       )
@@ -297,12 +320,9 @@ export class UsersService {
         }
         throw err;
       });
-    await this.events.emitAsync(UserEvents.RolesChanged, {
-      actorId,
-      userId,
-      roles: unique,
-      previousRoles: previous,
-    });
+    if (!change) return false;
+    await this.events.emitAsync(UserEvents.RolesChanged, { actorId, userId, ...change });
+    return true;
   }
 
   /**

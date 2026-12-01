@@ -71,6 +71,9 @@ model User {
   trackMentorships       TrackMentor[]           @relation("TrackMentor")
   assignedTrackMentors   TrackMentor[]           @relation("TrackMentorAssignedBy")
   endedTrackMentors      TrackMentor[]           @relation("TrackMentorEndedBy")
+  guidedTrackMentors     TrackMentor[]           @relation("TrackMentorGuide")
+  mentorApplications     MentorApplication[]     @relation("MentorApplicant")
+  decidedMentorApps      MentorApplication[]     @relation("MentorApplicationDecidedBy")
   studyRemindersSent     StudyReminder[]
   weeklyGoals            WeeklyGoal[]
   vacationWeeks          VacationWeek[]
@@ -205,6 +208,7 @@ model Track {
   certificates      Certificate[]
   contentReports    ContentReport[]
   trackMentors      TrackMentor[]
+  mentorApplications MentorApplication[]
   studyReminders    StudyReminder[]
   cohorts           Cohort[]
   questions         Question[]
@@ -632,14 +636,45 @@ model TrackMentor {
   startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz
   endedAt    DateTime? @map("ended_at") @db.Timestamptz
   endedBy    String?   @map("ended_by") @db.Uuid
+  /// "Mentor tập sự" (learning-hub#143) until an admin ends it on /admin/mentors
+  trainee       Boolean @default(false)
+  /// a mentor of the same track who guides the trainee
+  guideMentorId String? @map("guide_mentor_id") @db.Uuid
 
   track          Track @relation(fields: [trackId], references: [id])
   mentor         User  @relation("TrackMentor", fields: [mentorId], references: [id])
   assignedByUser User? @relation("TrackMentorAssignedBy", fields: [assignedBy], references: [id], onDelete: SetNull)
   endedByUser    User? @relation("TrackMentorEndedBy", fields: [endedBy], references: [id], onDelete: SetNull)
+  guideMentor    User? @relation("TrackMentorGuide", fields: [guideMentorId], references: [id], onDelete: SetNull)
 
   @@index([mentorId])
   @@map("track_mentors")
+}
+
+/// "Đăng ký làm mentor" (learning-hub#143, DATABASE §3.16k): a member who completed a track
+/// asks to mentor it; an admin approves or rejects on /admin/mentors. Rows are kept as
+/// history. One pending row per (user, track): partial unique index in the SQL migration.
+model MentorApplication {
+  id           String    @id @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  trackId      String    @map("track_id") @db.Uuid
+  /// optional, up to 500 characters (CHECK in SQL)
+  motivation   String?
+  /// pending | approved | rejected (CHECK in SQL)
+  status       String    @default("pending")
+  decidedBy    String?   @map("decided_by") @db.Uuid
+  decidedAt    DateTime? @map("decided_at") @db.Timestamptz
+  /// the admin's note on a rejection, shown to the applicant
+  decisionNote String?   @map("decision_note")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user          User  @relation("MentorApplicant", fields: [userId], references: [id])
+  track         Track @relation(fields: [trackId], references: [id])
+  decidedByUser User? @relation("MentorApplicationDecidedBy", fields: [decidedBy], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@map("mentor_applications")
 }
 
 /// Đợt học (learning-hub#134, DATABASE §3.10b): one track, dates and weekly milestones.

@@ -1,9 +1,12 @@
-import type { MentorChoice, MentorTrackRef } from '@hub/shared';
+import type { MentorChoice } from '@hub/shared';
 
 /** Pure helpers for /admin/mentors (tested in mentor-tracks.test.ts). */
 
 /** Tracks the admin can still give this mentor, in catalog order. */
-export function tracksToAdd<T extends { slug: string }>(all: T[], assigned: MentorTrackRef[]): T[] {
+export function tracksToAdd<T extends { slug: string }>(
+  all: T[],
+  assigned: { slug: string }[],
+): T[] {
   const taken = new Set(assigned.map((t) => t.slug));
   return all.filter((t) => !taken.has(t.slug));
 }

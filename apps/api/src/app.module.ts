@@ -16,6 +16,7 @@ import { ContentReportsModule } from './modules/content-reports/content-reports.
 import { LeaderboardModule } from './modules/leaderboard/leaderboard.module';
 import { LearningModule } from './modules/learning/learning.module';
 import { MentorshipModule } from './modules/mentorship/mentorship.module';
+import { MentorPathModule } from './modules/mentor-path/mentor-path.module';
 import { PeerReviewsModule } from './modules/peer-reviews/peer-reviews.module';
 import { SpacedReviewModule } from './modules/spaced-review/spaced-review.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
@@ -71,6 +72,7 @@ const env = loadEnv();
     MentorshipModule,
     QaModule,
     PeerReviewsModule,
+    MentorPathModule,
     SpacedReviewModule,
     ShowcaseModule,
   ],

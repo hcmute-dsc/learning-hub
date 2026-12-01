@@ -42,4 +42,5 @@ export const TYPE_ICON: Record<NotificationItem['type'], string> = {
   study_reminder: '📚',
   qa_reply: '🙋',
   peer_review: '👥',
+  mentor_application: '🎓',
 };

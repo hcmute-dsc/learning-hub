@@ -1,5 +1,6 @@
 import {
   contentReportClosedNotice,
+  mentorApplicationNotice,
   mentorAssignmentNotices,
   oneLine,
   readPayload,
@@ -194,5 +195,41 @@ describe('mentorAssignmentNotices (#131)', () => {
       previousMentor: null,
     });
     expect(to(list)).toEqual(['an']);
+  });
+});
+
+describe('mentorApplicationNotice (#143)', () => {
+  const base = {
+    applicantLogin: 'an-nguyen',
+    trackTitle: 'Git cơ bản',
+    trainee: true,
+    guide: { login: 'binh', name: 'Bình' },
+  };
+
+  it('welcomes a trainee mentor, names the guide and links their profile', () => {
+    const { type, payload } = mentorApplicationNotice({ ...base, outcome: 'approved' });
+    expect(type).toBe('mentor_application');
+    expect(payload.title).toBe('Bạn đã là mentor của "Git cơ bản"');
+    expect(payload.body).toContain('Mentor tập sự, có Bình hướng dẫn');
+    expect(payload.link).toBe('/review');
+    expect(payload.extra).toEqual({ label: 'Hồ sơ mentor hướng dẫn Bình', link: '/u/binh' });
+  });
+
+  it('has no guide link for a full mentor', () => {
+    const { payload } = mentorApplicationNotice({
+      ...base,
+      outcome: 'approved',
+      trainee: false,
+      guide: null,
+    });
+    expect(payload.body).not.toContain('tập sự');
+    expect(payload.extra).toBeUndefined();
+  });
+
+  it('sends a rejection to the profile card, without the admin note', () => {
+    const { payload } = mentorApplicationNotice({ ...base, outcome: 'rejected' });
+    expect(payload.title).toContain('chưa được duyệt');
+    expect(payload.link).toBe('/u/an-nguyen#mentor-path');
+    expect(payload.extra).toBeUndefined();
   });
 });

@@ -8,13 +8,22 @@ import { isUniqueViolation } from '../../infrastructure/prisma/errors';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { CURRENT_MENTOR, PERSON } from './mentor-queries';
 import { MentorshipEvents, type TrackMentorEvent } from './mentorship.events';
-import { assertCanMentorTrack, toAdminMentorRows } from './track-mentor-rules';
+import { assertCanGuide, assertCanMentorTrack, toAdminMentorRows } from './track-mentor-rules';
+
+/** Options when an approved application opens the row (learning-hub#143). */
+export interface AssignOptions {
+  /** "Mentor tập sự" until an admin ends it */
+  trainee?: boolean;
+  /** a current mentor of the same track */
+  guideMentorId?: string | null;
+}
 
 /**
  * "Mentor phụ trách track" (learning-hub#120, table `track_mentors`). Admins assign and
  * remove mentors; members read who looks after a track. A mentor who loses the role or is
  * suspended keeps their open rows but disappears from both lists (CURRENT_MENTOR), so
- * giving the role back restores their tracks.
+ * giving the role back restores their tracks. A new mentor from the member→mentor path
+ * (#143) can start as "Mentor tập sự" with a guide; an admin ends that with endTraineeship.
  */
 @Injectable()
 export class TrackMentorsService {
@@ -41,6 +50,8 @@ export class TrackMentorsService {
         select: {
           mentorId: true,
           startedAt: true,
+          trainee: true,
+          guideMentor: { select: PERSON },
           track: { select: { slug: true, title: true, position: true } },
         },
       }),
@@ -67,7 +78,12 @@ export class TrackMentorsService {
     return rows.map((r) => r.mentor);
   }
 
-  async assign(actorId: string, mentorId: string, trackSlug: string): Promise<void> {
+  async assign(
+    actorId: string,
+    mentorId: string,
+    trackSlug: string,
+    options: AssignOptions = {},
+  ): Promise<void> {
     const track = await this.prisma.track.findFirst({
       where: { slug: trackSlug, status: 'active' },
       select: { id: true },
@@ -84,11 +100,35 @@ export class TrackMentorsService {
     });
     if (!user) throw DomainError.notFound('Mentor');
     assertCanMentorTrack({ ...user, roles: user.roles.map((r) => r.role.code) });
+    const trainee = options.trainee ?? false;
+    const guideMentorId = trainee ? (options.guideMentorId ?? null) : null;
+    let guideLogin: string | null = null;
+    if (guideMentorId) {
+      const guide = await this.prisma.trackMentor.findFirst({
+        where: {
+          trackId: track.id,
+          mentorId: guideMentorId,
+          endedAt: null,
+          mentor: CURRENT_MENTOR,
+        },
+        select: { mentor: { select: { githubLogin: true } } },
+      });
+      assertCanGuide({ mentorId, guideMentorId, guideInTrack: guide !== null });
+      guideLogin = guide?.mentor.githubLogin ?? null;
+    }
 
     const id = newId();
     try {
       await this.prisma.trackMentor.create({
-        data: { id, trackId: track.id, mentorId, assignedBy: actorId, startedAt: this.clock.now() },
+        data: {
+          id,
+          trackId: track.id,
+          mentorId,
+          assignedBy: actorId,
+          startedAt: this.clock.now(),
+          trainee,
+          guideMentorId,
+        },
       });
     } catch (err) {
       // track_mentors_one_open_uq: already in charge, or a second admin clicked at once.
@@ -103,6 +143,8 @@ export class TrackMentorsService {
       mentorLogin: user.githubLogin,
       trackSlug,
       assignmentId: id,
+      trainee,
+      guideLogin,
     });
   }
 
@@ -120,6 +162,31 @@ export class TrackMentorsService {
     // Another admin removed it between the read and the update: same result, one event.
     if (!count) return;
     this.emit(MentorshipEvents.TrackMentorEnded, {
+      actorId,
+      mentorId,
+      mentorLogin: open.mentor.githubLogin,
+      trackSlug,
+      assignmentId: open.id,
+    });
+  }
+
+  /**
+   * Ends "Mentor tập sự" (learning-hub#143): the mentor becomes a full mentor of the track.
+   * The admin decides when, usually at the end of the first term; the audit log keeps it.
+   */
+  async endTraineeship(actorId: string, mentorId: string, trackSlug: string): Promise<void> {
+    const open = await this.prisma.trackMentor.findFirst({
+      where: { mentorId, endedAt: null, trainee: true, track: { slug: trackSlug } },
+      select: { id: true, mentor: { select: { githubLogin: true } } },
+    });
+    if (!open) throw DomainError.notFound('Trainee mentor');
+    const { count } = await this.prisma.trackMentor.updateMany({
+      where: { id: open.id, endedAt: null, trainee: true },
+      data: { trainee: false },
+    });
+    // Another admin ended it between the read and the update: same result, one event.
+    if (!count) return;
+    this.emit(MentorshipEvents.TraineeEnded, {
       actorId,
       mentorId,
       mentorLogin: open.mentor.githubLogin,

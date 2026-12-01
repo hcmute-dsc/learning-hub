@@ -6,6 +6,7 @@ import { UsersService } from '../../users/users.service';
 import { DigestService } from '../digest/digest.service';
 import {
   contentReportClosedNotice,
+  mentorApplicationNotice,
   mentorAssignmentNotices,
   qaReplyNotice,
   peerReviewNotice,
@@ -23,6 +24,7 @@ import type { WeeklyPost } from '../weekly-leaderboard/weekly-post';
 import {
   OutboxTypes,
   type ContentReportClosedPayload,
+  type MentorApplicationPayload,
   type MentorAssignmentPayload,
   type QaReplyPayload,
   type PeerReviewPayload,
@@ -157,6 +159,11 @@ export class NotificationDispatcher {
           exerciseTitle: exercise.title,
         });
         await this.inbox.deliver(eventId, [p.memberId], notice);
+        return;
+      }
+      case OutboxTypes.MentorApplication: {
+        const p = payload as MentorApplicationPayload;
+        await this.inbox.deliver(eventId, [p.applicantId], mentorApplicationNotice(p));
         return;
       }
       case OutboxTypes.EmailDigest:

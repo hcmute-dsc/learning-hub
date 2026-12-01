@@ -16,6 +16,10 @@ export interface MentorTrackRef {
   slug: string;
   title: string;
   since: string;
+  /** "Mentor tập sự" (learning-hub#143) until an admin ends it on /admin/mentors */
+  trainee: boolean;
+  /** the mentor who guides a trainee; null when none was picked */
+  guide: PersonRef | null;
 }
 
 /** One row of /admin/mentors: an active account with the mentor role. */

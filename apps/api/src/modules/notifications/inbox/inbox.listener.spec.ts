@@ -12,6 +12,36 @@ function setup() {
 }
 
 describe('InboxListener', () => {
+  it('queues the decision for the applicant, never the admin note (#143)', async () => {
+    const { listener, queued } = setup();
+    await listener.onMentorApplicationDecided({
+      actorId: 'admin',
+      applicationId: 'a1',
+      applicantId: 'an',
+      applicantLogin: 'an-nguyen',
+      trackSlug: 'git',
+      trackTitle: 'Git',
+      outcome: 'rejected',
+      trainee: false,
+      guide: null,
+      note: 'Thử lại kỳ sau nhé',
+    });
+    expect(queued()).toEqual([
+      {
+        type: OutboxTypes.MentorApplication,
+        payload: {
+          applicantId: 'an',
+          applicantLogin: 'an-nguyen',
+          trackSlug: 'git',
+          trackTitle: 'Git',
+          outcome: 'rejected',
+          trainee: false,
+          guide: null,
+        },
+      },
+    ]);
+  });
+
   it('queues peer advice for the author with ids only, never the reviewer (#142)', async () => {
     const { listener, queued } = setup();
     await listener.onPeerReviewGiven({

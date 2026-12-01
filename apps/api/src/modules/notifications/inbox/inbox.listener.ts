@@ -15,12 +15,17 @@ import {
   MentorshipEvents,
   type MenteeMentorChangedEvent,
 } from '../../mentorship/mentorship.events';
+import {
+  MentorPathEvents,
+  type MentorApplicationDecidedEvent,
+} from '../../mentor-path/mentor-path.events';
 import { QaEvents, type QaAnswerPostedEvent } from '../../qa/qa.events';
 import { SubmissionEvents, type SubmissionEvent } from '../../submissions/submissions.events';
 import { PeerReviewEvents, type PeerReviewEvent } from '../../peer-reviews/peer-reviews.events';
 import {
   OutboxTypes,
   type ContentReportClosedPayload,
+  type MentorApplicationPayload,
   type MentorAssignmentPayload,
   type OutboxType,
   type QaReplyPayload,
@@ -143,6 +148,21 @@ export class InboxListener {
       memberId: e.memberId,
     };
     return this.enqueue(OutboxTypes.PeerReview, payload);
+  }
+
+  /** The applicant hears the admin's decision on their mentor application (#143). */
+  @OnEvent(MentorPathEvents.ApplicationDecided)
+  onMentorApplicationDecided(e: MentorApplicationDecidedEvent) {
+    const payload: MentorApplicationPayload = {
+      applicantId: e.applicantId,
+      applicantLogin: e.applicantLogin,
+      trackSlug: e.trackSlug,
+      trackTitle: e.trackTitle,
+      outcome: e.outcome,
+      trainee: e.trainee,
+      guide: e.guide,
+    };
+    return this.enqueue(OutboxTypes.MentorApplication, payload);
   }
 
   /** Only whole new tracks reach everyone's bell; lesson edits stay on Discord. */

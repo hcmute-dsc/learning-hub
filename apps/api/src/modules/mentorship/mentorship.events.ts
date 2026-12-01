@@ -3,6 +3,7 @@ export const MentorshipEvents = {
   TrackMentorAssigned: 'mentorship.track_mentor_assigned',
   TrackMentorEnded: 'mentorship.track_mentor_ended',
   MenteeMentorChanged: 'mentorship.mentee_mentor_changed',
+  TraineeEnded: 'mentorship.trainee_ended',
 } as const;
 
 /** An admin put a mentor in charge of a track, or took them off it (learning-hub#120). */
@@ -14,6 +15,9 @@ export interface TrackMentorEvent {
   trackSlug: string;
   /** the `track_mentors` row */
   assignmentId: string;
+  /** "Mentor tập sự" on assignment (#143); absent on TrackMentorEnded and TraineeEnded */
+  trainee?: boolean;
+  guideLogin?: string | null;
 }
 
 /**

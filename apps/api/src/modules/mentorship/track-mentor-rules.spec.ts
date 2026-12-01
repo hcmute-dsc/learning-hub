@@ -1,4 +1,4 @@
-import { assertCanMentorTrack, toAdminMentorRows } from './track-mentor-rules';
+import { assertCanGuide, assertCanMentorTrack, toAdminMentorRows } from './track-mentor-rules';
 
 const person = (id: string, displayName: string) => ({
   id,
@@ -33,6 +33,23 @@ describe('assertCanMentorTrack', () => {
     expect(() => assertCanMentorTrack({ ...active, roles: ['member', 'admin'] })).toThrow(
       expect.objectContaining({ status: 409, message: expect.stringContaining('vai trò mentor') }),
     );
+  });
+});
+
+describe('assertCanGuide (#143)', () => {
+  it('accepts another mentor of the track', () => {
+    expect(() =>
+      assertCanGuide({ mentorId: 'a', guideMentorId: 'b', guideInTrack: true }),
+    ).not.toThrow();
+  });
+
+  it('refuses the trainee as their own guide, and a guide outside the track', () => {
+    expect(() => assertCanGuide({ mentorId: 'a', guideMentorId: 'a', guideInTrack: true })).toThrow(
+      expect.objectContaining({ status: 409 }),
+    );
+    expect(() =>
+      assertCanGuide({ mentorId: 'a', guideMentorId: 'b', guideInTrack: false }),
+    ).toThrow(expect.objectContaining({ status: 409 }));
   });
 });
 

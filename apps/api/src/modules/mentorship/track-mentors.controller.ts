@@ -68,6 +68,17 @@ export class AdminMentorsController {
   ) {
     return this.mentors.end(actor.id, mentorId, slug);
   }
+
+  /** Ends "Mentor tập sự" on one track (learning-hub#143); the mentor stays in charge. */
+  @Delete(':mentorId/tracks/:slug/trainee')
+  @HttpCode(204)
+  endTraineeship(
+    @CurrentUser() actor: AuthUser,
+    @Param('mentorId', idPipe) mentorId: string,
+    @Param('slug', slugPipe) slug: string,
+  ) {
+    return this.mentors.endTraineeship(actor.id, mentorId, slug);
+  }
 }
 
 /** Mentors in charge of a track, for the track page: any signed-in member. */

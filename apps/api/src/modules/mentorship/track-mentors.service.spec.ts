@@ -95,6 +95,76 @@ describe('TrackMentorsService.assign', () => {
   });
 });
 
+describe('TrackMentorsService.assign as "Mentor tập sự" (#143)', () => {
+  const GUIDE = '00000000-0000-4000-8000-000000000003';
+
+  it('stores the trainee flag and a guide who mentors the track', async () => {
+    const { service, prisma, events } = setup();
+    prisma.trackMentor.findFirst.mockResolvedValue({ mentor: { githubLogin: 'binh' } });
+    await service.assign(ADMIN, MENTOR, 'git-basics', { trainee: true, guideMentorId: GUIDE });
+
+    expect(prisma.trackMentor.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ trackId: 'track-1', mentorId: GUIDE, endedAt: null }),
+      }),
+    );
+    expect(prisma.trackMentor.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ trainee: true, guideMentorId: GUIDE }),
+    });
+    expect(events.emit).toHaveBeenCalledWith(
+      MentorshipEvents.TrackMentorAssigned,
+      expect.objectContaining({ trainee: true, guideLogin: 'binh' }),
+    );
+  });
+
+  it('refuses a guide who does not mentor the track', async () => {
+    const { service, prisma } = setup();
+    prisma.trackMentor.findFirst.mockResolvedValue(null);
+    await expect(
+      service.assign(ADMIN, MENTOR, 'git-basics', { trainee: true, guideMentorId: GUIDE }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(prisma.trackMentor.create).not.toHaveBeenCalled();
+  });
+
+  it('keeps a manual assignment a full mentor with no guide', async () => {
+    const { service, prisma } = setup();
+    await service.assign(ADMIN, MENTOR, 'git-basics');
+    expect(prisma.trackMentor.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ trainee: false, guideMentorId: null }),
+    });
+  });
+});
+
+describe('TrackMentorsService.endTraineeship (#143)', () => {
+  it('clears the flag on the open trainee row and emits the audit event', async () => {
+    const { service, prisma, events } = setup();
+    await service.endTraineeship(ADMIN, MENTOR, 'git-basics');
+    expect(prisma.trackMentor.updateMany).toHaveBeenCalledWith({
+      where: { id: 'row-1', endedAt: null, trainee: true },
+      data: { trainee: false },
+    });
+    expect(events.emit).toHaveBeenCalledWith(
+      MentorshipEvents.TraineeEnded,
+      expect.objectContaining({ assignmentId: 'row-1', mentorLogin: 'mentor1' }),
+    );
+  });
+
+  it('is 404 when the mentor is not a trainee on the track', async () => {
+    const { service, prisma } = setup();
+    prisma.trackMentor.findFirst.mockResolvedValue(null);
+    await expect(service.endTraineeship(ADMIN, MENTOR, 'git-basics')).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it('emits nothing when another admin ended it first', async () => {
+    const { service, prisma, events } = setup();
+    prisma.trackMentor.updateMany.mockResolvedValue({ count: 0 });
+    await service.endTraineeship(ADMIN, MENTOR, 'git-basics');
+    expect(events.emit).not.toHaveBeenCalled();
+  });
+});
+
 describe('TrackMentorsService.end', () => {
   it('closes the open row (kept as history) and emits the audit event', async () => {
     const { service, prisma, events } = setup();

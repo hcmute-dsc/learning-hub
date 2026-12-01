@@ -46,6 +46,25 @@ function setup() {
 }
 
 describe('NotificationDispatcher', () => {
+  it('tells only the applicant about the decision on their mentor application (#143)', async () => {
+    const { dispatcher, delivered } = setup();
+    await dispatcher.dispatch(9n, OutboxTypes.MentorApplication, {
+      applicantId: 'an',
+      applicantLogin: 'an-nguyen',
+      trackSlug: 'git',
+      trackTitle: 'Git',
+      outcome: 'rejected',
+      trainee: false,
+      guide: null,
+    });
+    expect(delivered).toHaveLength(1);
+    expect(delivered[0]).toMatchObject({
+      eventId: 9n,
+      userIds: ['an'],
+      notice: { type: 'mentor_application', payload: { link: '/u/an-nguyen#mentor-path' } },
+    });
+  });
+
   it('tells only the author about peer advice, without naming who gave it (#142)', async () => {
     const { dispatcher, delivered } = setup();
     await dispatcher.dispatch(8n, OutboxTypes.PeerReview, {

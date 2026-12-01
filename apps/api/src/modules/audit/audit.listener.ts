@@ -30,6 +30,10 @@ import {
   type PeerReviewModeratedEvent,
   type PeerReviewReportedEvent,
 } from '../peer-reviews/peer-reviews.events';
+import {
+  MentorPathEvents,
+  type MentorApplicationDecidedEvent,
+} from '../mentor-path/mentor-path.events';
 import { ReportEvents, type ReportExportedEvent } from '../reports/reports.events';
 import {
   QaEvents,
@@ -189,6 +193,33 @@ export class AuditListener {
       mentorId: e.mentorId,
       mentorLogin: e.mentorLogin,
       track: e.trackSlug,
+      trainee: e.trainee ?? false,
+      guideLogin: e.guideLogin ?? null,
+    });
+  }
+
+  /** An admin ended "Mentor tập sự" on one track (#143). */
+  @OnEvent(MentorshipEvents.TraineeEnded)
+  onTraineeEnded(e: TrackMentorEvent) {
+    return this.write('mentor.trainee_end', 'track_mentor', e.assignmentId, e.actorId, {
+      mentorId: e.mentorId,
+      mentorLogin: e.mentorLogin,
+      track: e.trackSlug,
+    });
+  }
+
+  /** An admin approved or rejected an application to mentor a track (#143). */
+  @OnEvent(MentorPathEvents.ApplicationDecided)
+  onMentorApplicationDecided(e: MentorApplicationDecidedEvent) {
+    const action =
+      e.outcome === 'approved' ? 'mentor_application.approve' : 'mentor_application.reject';
+    return this.write(action, 'mentor_application', e.applicationId, e.actorId, {
+      applicantId: e.applicantId,
+      applicantLogin: e.applicantLogin,
+      track: e.trackSlug,
+      trainee: e.trainee,
+      guideLogin: e.guide?.login ?? null,
+      note: e.note,
     });
   }
 

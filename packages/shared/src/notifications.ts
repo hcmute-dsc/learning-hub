@@ -20,6 +20,8 @@ export const NOTIFICATION_TYPES = [
   'qa_reply',
   /** a member who completed the project gave advice on the member's submission (learning-hub#142) */
   'peer_review',
+  /** an admin approved or rejected the member's application to mentor a track (learning-hub#143) */
+  'mentor_application',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
