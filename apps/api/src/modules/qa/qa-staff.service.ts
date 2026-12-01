@@ -84,7 +84,7 @@ export class QaStaffService {
     });
     const titles = await this.titles(rows);
     // A lesson or exercise no longer published takes no answers: nothing to do there.
-    return rows.flatMap((q) => {
+    return rows.flatMap((q): QaUnansweredQuestion[] => {
       const place = toPlace(q, titles);
       if (place.title === null) return [];
       return [
@@ -141,7 +141,7 @@ export class QaStaffService {
     const questionById = new Map(questions.map((q) => [q.id, q]));
     const answerById = new Map(answers.map((a) => [a.id, a]));
 
-    return groups.flatMap((g) => {
+    return groups.flatMap((g): QaReportedPost[] => {
       const reports = g.reports.map((r) => ({
         reporter: r.reporter.githubLogin,
         reason: r.reason,
