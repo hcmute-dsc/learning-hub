@@ -42,7 +42,11 @@ export async function PeerFeedbackList({ submissionId }: { submissionId: string 
       </summary>
       <p className="muted mt-1 text-xs">
         Từ bạn cùng học đã hoàn thành bài này. Chỉ để tham khảo, không thay kết quả review của
-        mentor. Thấy góp ý nào không phù hợp, bấm “Báo cáo” để mentor xem.
+        mentor.
+        {/* All views of one list share canReact: the viewer is the author or not. */}
+        {views[0]?.canReact
+          ? ' Góp ý nào giúp bạn thì đánh dấu “Hữu ích”; không phù hợp thì bấm “Báo cáo” để mentor xem.'
+          : ' Người nộp bài có thể báo cáo góp ý không phù hợp; bạn ẩn hoặc giữ lại góp ý đó.'}
       </p>
       <ol className="mt-3 space-y-3">
         {views.map((v) => (
