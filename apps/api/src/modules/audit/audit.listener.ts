@@ -26,7 +26,12 @@ import {
   type TrackMentorEvent,
 } from '../mentorship/mentorship.events';
 import { ReportEvents, type ReportExportedEvent } from '../reports/reports.events';
-import { QaEvents, type QaModeratedEvent } from '../qa/qa.events';
+import {
+  QaEvents,
+  type QaModeratedEvent,
+  type QaReportedEvent,
+  type QaReportsResolvedEvent,
+} from '../qa/qa.events';
 import {
   ReviewEvents,
   type ReviewCompletedEvent,
@@ -241,6 +246,29 @@ export class AuditListener {
       questionId: e.questionId,
       authorId: e.authorId,
       trackSlug: e.trackSlug,
+    });
+  }
+
+  /** Who reported which post; the reason stays in qa_reports (member text). */
+  @OnEvent(QaEvents.Reported)
+  onQaReported(e: QaReportedEvent) {
+    return this.write('qa.report', `qa_${e.post}`, e.postId, e.actorId, {
+      entity: e.post,
+      reportId: e.reportId,
+      questionId: e.questionId,
+      trackSlug: e.trackSlug,
+      withReason: e.withReason,
+    });
+  }
+
+  @OnEvent(QaEvents.ReportsResolved)
+  onQaReportsResolved(e: QaReportsResolvedEvent) {
+    return this.write('qa.report_resolve', `qa_${e.post}`, e.postId, e.actorId, {
+      entity: e.post,
+      questionId: e.questionId,
+      trackSlug: e.trackSlug,
+      outcome: e.outcome,
+      reports: e.reports,
     });
   }
 

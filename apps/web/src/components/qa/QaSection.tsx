@@ -4,8 +4,8 @@ import { Markdown } from '@/components/markdown/Markdown';
 import { Avatar } from '@/components/ui/Avatar';
 import { api, ApiError } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
-import { AnswerForm, AskForm, QaAction } from './QaForms';
-import { questionTag, sectionTitle, SPOILER_NOTE } from './qa-format';
+import { AnswerForm, AskForm, QaAction, ReportForm } from './QaForms';
+import { questionTag, reportControl, reportedTag, sectionTitle, SPOILER_NOTE } from './qa-format';
 
 const TAG_CLASS = {
   open: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
@@ -107,6 +107,12 @@ function QuestionCard({
             confirmText={hidden ? undefined : 'Ẩn câu hỏi này với thành viên?'}
           />
         )}
+        {canModerate && <ReportedTag count={q.reportCount} />}
+        <ReportControl
+          path={path}
+          canModerate={canModerate}
+          post={{ mine: q.mine, reportedByMe: q.reportedByMe, hidden, covered: false }}
+        />
       </div>
 
       {q.answers.length > 0 && (
@@ -174,8 +180,49 @@ function AnswerItem({
             confirmText={a.hidden ? undefined : 'Ẩn câu trả lời này với thành viên?'}
           />
         )}
+        {canModerate && <ReportedTag count={a.reportCount} />}
+        <ReportControl
+          path={path}
+          canModerate={canModerate}
+          post={{
+            mine: a.mine,
+            reportedByMe: a.reportedByMe,
+            hidden: a.hidden,
+            covered: a.body === null,
+          }}
+        />
       </div>
     </li>
+  );
+}
+
+/** "Báo cáo" (members) or "Đã báo cáo"; nothing for staff and own posts. */
+function ReportControl({
+  path,
+  canModerate,
+  post,
+}: {
+  path: string;
+  canModerate: boolean;
+  post: Parameters<typeof reportControl>[0];
+}) {
+  const control = reportControl(post, canModerate);
+  if (control === 'none') return null;
+  if (control === 'done') return <span className="muted text-xs">Đã báo cáo</span>;
+  return <ReportForm path={`${path}/report`} />;
+}
+
+/** Staff only: how many open reports the post has; handled on /admin/qa or with "Ẩn". */
+function ReportedTag({ count }: { count: number }) {
+  const label = reportedTag(count);
+  if (!label) return null;
+  return (
+    <Link
+      href="/admin/qa"
+      className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-900 hover:underline dark:bg-red-950 dark:text-red-200"
+    >
+      ⚠ {label}
+    </Link>
   );
 }
 

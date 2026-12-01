@@ -5,6 +5,7 @@ import type { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import type { CatalogReader } from '../catalog/catalog.reader';
 import type { ExerciseStateService } from '../submissions/exercise-state.service';
 import { QaController } from './qa.controller';
+import type { QaReportsService } from './qa-reports.service';
 import { QaEvents } from './qa.events';
 import { QaService } from './qa.service';
 
@@ -84,8 +85,12 @@ function setup(opts: { state?: string; postedToday?: number } = {}) {
     emitAsync: jest.fn(async (name: string, e: unknown) => emitted.push([name, e])),
   } as unknown as EventEmitter2;
   const clock = { now: () => NOW } as Clock;
-  const service = new QaService(prisma, catalog, states, clock, events);
-  return { service, prisma, findMany, created, emitted };
+  const reports = {
+    marks: jest.fn(async () => ({ counts: new Map([['a1', 2]]), mine: new Set([QUESTION]) })),
+    closeOnHide: jest.fn(async () => undefined),
+  } as unknown as QaReportsService;
+  const service = new QaService(prisma, catalog, states, clock, events, reports);
+  return { service, prisma, findMany, created, emitted, reports };
 }
 
 describe('QaService (learning-hub#139)', () => {
@@ -174,6 +179,24 @@ describe('QaService (learning-hub#139)', () => {
       QaEvents.Moderated,
       expect.objectContaining({ entity: 'question', hidden: true, trackSlug: 'sql' }),
     ]);
+    // hiding closes the post's open reports (part 2)
+    expect(staff.reports.closeOnHide).toHaveBeenCalledWith(
+      'mentor',
+      'question',
+      QUESTION,
+      expect.objectContaining({ id: QUESTION }),
+    );
+  });
+
+  it('adds report marks: counts for staff, "already reported" for the reporter', async () => {
+    const { service, reports } = setup({ state: 'completed' });
+    const thread = await service.list(user('chau'), { kind: 'exercise', id: EXERCISE });
+    expect(reports.marks).toHaveBeenCalledWith(expect.objectContaining({ id: 'chau' }), false, {
+      questionIds: [QUESTION],
+      answerIds: ['a1'],
+    });
+    expect(thread.questions[0]).toMatchObject({ reportedByMe: true });
+    expect(thread.questions[0].answers[0]).toMatchObject({ reportCount: 2, reportedByMe: false });
   });
 
   it('lets the asker resolve, and nobody else among members', async () => {

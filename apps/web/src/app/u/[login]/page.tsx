@@ -7,6 +7,7 @@ import { EnrollmentCard } from '@/components/learn/EnrollmentCard';
 import { BadgeGrid } from '@/components/achievements/BadgeGrid';
 import { badgeCards } from '@/components/achievements/achievements';
 import { ActivityGrid } from '@/components/profile/ActivityGrid';
+import { HelperLabel } from '@/components/profile/HelperLabel';
 import { ThanksList } from '@/components/profile/ThanksList';
 import { ROLE_LABEL, formatMonth, visibleRoles } from '@/components/profile/profile';
 import { Avatar } from '@/components/ui/Avatar';
@@ -90,6 +91,7 @@ export default async function ProfilePage({ params }: Params) {
               </li>
             ))}
           </ul>
+          <HelperLabel login={profile.githubLogin} />
           {profile.bio ? (
             <p className="mt-3 whitespace-pre-line">{profile.bio}</p>
           ) : (

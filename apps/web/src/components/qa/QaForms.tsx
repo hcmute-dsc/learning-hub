@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState, type FormEvent } from 'react';
-import { QA_BODY_MAX, QA_TITLE_MAX, type QaTargetInput } from '@hub/shared';
+import { QA_BODY_MAX, QA_REPORT_REASON_MAX, QA_TITLE_MAX, type QaTargetInput } from '@hub/shared';
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
@@ -119,25 +119,27 @@ export function AnswerForm({ questionId }: { questionId: string }) {
 
 /**
  * One small action on a post: resolve or reopen a question, mark an answer helpful,
- * hide or show again (staff). The API checks who may do it.
+ * hide or show again, dismiss reports (staff). The API checks who may do it.
  */
 export function QaAction({
   path,
   body,
   label,
   confirmText,
+  method = 'PATCH',
 }: {
   path: string;
-  body: Record<string, boolean>;
+  body: Record<string, boolean | string>;
   label: string;
   /** asked before hiding, since members stop seeing the post */
   confirmText?: string;
+  method?: 'PATCH' | 'POST';
 }) {
   const { run, busy, problem } = useMutation();
 
   async function click() {
     if (confirmText && !window.confirm(confirmText)) return;
-    await run(() => sendJson<void>(path, 'PATCH', body));
+    await run(() => sendJson<void>(path, method, body));
   }
 
   return (
@@ -153,6 +155,49 @@ export function QaAction({
       </button>
       <ProblemAlert problem={problem} />
     </span>
+  );
+}
+
+/**
+ * "Báo cáo" under someone else's post: folded, with a short optional reason. Mentors and
+ * admins see the report on /admin/qa; the author is not told who reported.
+ */
+export function ReportForm({ path }: { path: string }) {
+  const { run, busy, problem } = useMutation();
+  const id = useId();
+  const [reason, setReason] = useState('');
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    await run(() =>
+      sendJson<{ id: string }>(path, 'POST', reason.trim() ? { reason: reason.trim() } : {}),
+    );
+  }
+
+  return (
+    <details className="text-xs">
+      <summary className="press muted min-h-11 cursor-pointer hover:underline sm:min-h-0">
+        Báo cáo
+      </summary>
+      <form onSubmit={submit} className="mt-2 space-y-2">
+        <label htmlFor={`${id}-reason`} className="block font-medium">
+          Vì sao bài này không phù hợp? <span className="muted font-normal">(không bắt buộc)</span>
+        </label>
+        <input
+          id={`${id}-reason`}
+          maxLength={QA_REPORT_REASON_MAX}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Ví dụ: lời lẽ xúc phạm, quảng cáo, chép lời giải"
+          className={FIELD}
+        />
+        <p className="muted">Mentor sẽ xem và ẩn bài nếu cần. Người viết không biết ai báo cáo.</p>
+        <button type="submit" disabled={busy} aria-busy={busy} className={BUTTON}>
+          {busy ? 'Đang gửi…' : 'Gửi báo cáo'}
+        </button>
+        <ProblemAlert problem={problem} />
+      </form>
+    </details>
   );
 }
 

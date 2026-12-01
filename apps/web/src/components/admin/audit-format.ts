@@ -47,6 +47,8 @@ const ACTION_LABEL: Record<string, string> = {
   'cohort.delete': 'Xoá đợt học',
   'qa.hide': 'Ẩn bài hỏi đáp',
   'qa.unhide': 'Hiện lại bài hỏi đáp',
+  'qa.report': 'Báo cáo bài hỏi đáp',
+  'qa.report_resolve': 'Xử lý báo cáo hỏi đáp',
   'showcase.remove': 'Gỡ dự án khỏi trang trưng bày',
 };
 
@@ -140,7 +142,10 @@ export function describeAudit(row: Pick<AuditLogRow, 'action' | 'metadata'>): st
       return `${str(m.trackSlug) || '—'} · ${str(m.code) || '—'}: ${str(m.startsOn)} → ${str(m.endsOn)}, ${num(m.milestones)} mốc`;
     case 'qa.hide':
     case 'qa.unhide':
-      return `${str(m.trackSlug) || '—'}: ${str(m.entity) === 'answer' ? 'câu trả lời' : 'câu hỏi'}`;
+    case 'qa.report':
+      return `${str(m.trackSlug) || '—'}: ${qaEntity(m.entity)}`;
+    case 'qa.report_resolve':
+      return `${str(m.trackSlug) || '—'}: ${qaEntity(m.entity)}, ${str(m.outcome) === 'hidden' ? 'ẩn bài' : 'giữ bài'}, đóng ${num(m.reports)} báo cáo`;
     case 'showcase.remove':
       return `@${str(m.ownerLogin) || '—'} · ${str(m.track) || '—'}`;
     default:
@@ -153,6 +158,8 @@ function describeMenteeMentor(m: Record<string, unknown>): string {
   const who = (v: unknown) => (str(v) ? `@${str(v)}` : 'chưa có');
   return `@${str(m.menteeLogin) || '—'} · ${str(m.track) || '—'}: ${who(m.previousMentorLogin)} → ${who(m.mentorLogin)}`;
 }
+
+const qaEntity = (v: unknown) => (str(v) === 'answer' ? 'câu trả lời' : 'câu hỏi');
 
 const reportStatus = (v: unknown) =>
   CONTENT_REPORT_STATUS_LABEL[str(v) as ContentReportStatus] ?? (str(v) || '—');

@@ -18,6 +18,7 @@ describe('adminTabsFor', () => {
       '/admin/cohorts',
       '/admin/content',
       '/admin/content-reports',
+      '/admin/qa',
       '/admin/certificates',
       '/admin/leaderboard',
       '/admin/reports',
@@ -26,12 +27,17 @@ describe('adminTabsFor', () => {
   });
 
   it('shows members to mentors and content to content maintainers only', () => {
-    expect(hrefs(['member', 'mentor'])).toEqual(['/admin/members', '/admin/content-reports']);
+    expect(hrefs(['member', 'mentor'])).toEqual([
+      '/admin/members',
+      '/admin/content-reports',
+      '/admin/qa',
+    ]);
     expect(hrefs(['member', 'content_maintainer'])).toEqual(['/admin/content']);
     expect(hrefs(['member', 'mentor', 'content_maintainer'])).toEqual([
       '/admin/members',
       '/admin/content',
       '/admin/content-reports',
+      '/admin/qa',
     ]);
   });
 

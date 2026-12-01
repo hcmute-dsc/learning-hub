@@ -19,6 +19,7 @@ export const ADMIN_TABS: AdminTab[] = [
   { href: '/admin/cohorts', label: 'Đợt học', roles: [] },
   { href: '/admin/content', label: 'Nội dung', roles: ['content_maintainer'] },
   { href: '/admin/content-reports', label: 'Báo lỗi', roles: ['mentor'] },
+  { href: '/admin/qa', label: 'Hỏi đáp', roles: ['mentor'] },
   { href: '/admin/certificates', label: 'Chứng nhận', roles: [] },
   { href: '/admin/leaderboard', label: 'Bảng xếp hạng', roles: [] },
   { href: '/admin/reports', label: 'Báo cáo', roles: [] },

@@ -4,13 +4,11 @@ import type {
   AnswerView,
   CreateAnswerInput,
   CreateQuestionInput,
-  QaAuthor,
   QaTarget,
   QaTargetInput,
   QaThread,
   QuestionStatus,
   QuestionView,
-  Role,
   UpdateAnswerInput,
   UpdateQuestionInput,
 } from '@hub/shared';
@@ -36,21 +34,12 @@ import {
   questionLink,
   statusAfterHide,
 } from './qa-rules';
+import { AUTHOR_SELECT, toAuthor } from './qa-queries';
+import { QaReportsService } from './qa-reports.service';
 import { QaEvents, type QaAnswerPostedEvent, type QaModeratedEvent } from './qa.events';
 
 /** Questions shown under one lesson or exercise; enough for a club, keeps the page light. */
 const LIST_LIMIT = 100;
-
-const AUTHOR_SELECT = {
-  select: {
-    githubLogin: true,
-    displayName: true,
-    avatarUrl: true,
-    roles: { select: { role: { select: { code: true } } } },
-  },
-} as const;
-
-type AuthorRecord = Prisma.UserGetPayload<typeof AUTHOR_SELECT>;
 
 const staleChange = () => DomainError.conflict('Bài vừa được người khác đổi. Tải lại trang.');
 
@@ -68,6 +57,7 @@ export class QaService {
     private readonly exerciseStates: ExerciseStateService,
     private readonly clock: Clock,
     private readonly events: EventEmitter2,
+    private readonly reports: QaReportsService,
   ) {}
 
   async list(viewer: AuthUser, target: QaTargetInput): Promise<QaThread> {
@@ -94,6 +84,10 @@ export class QaService {
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: LIST_LIMIT,
     });
+    const marks = await this.reports.marks(viewer, staff, {
+      questionIds: rows.map((q) => q.id),
+      answerIds: rows.flatMap((q) => q.answers.map((a) => a.id)),
+    });
 
     const views = rows.map((q) => {
       const isAsker = q.authorId === viewer.id;
@@ -113,6 +107,8 @@ export class QaService {
           helpful: a.helpful,
           hidden: a.hidden,
           mine: isAuthor,
+          reportCount: marks.counts.get(a.id) ?? 0,
+          reportedByMe: marks.mine.has(a.id),
           createdAt: a.createdAt.toISOString(),
         };
       });
@@ -124,6 +120,8 @@ export class QaService {
         status: q.status as QuestionStatus,
         mine: isAsker,
         canResolve: canResolve({ staff, isAsker }),
+        reportCount: marks.counts.get(q.id) ?? 0,
+        reportedByMe: marks.mine.has(q.id),
         answers,
         createdAt: q.createdAt.toISOString(),
       };
@@ -210,6 +208,7 @@ export class QaService {
     if (count === 0) throw staleChange();
     if ('hidden' in input) {
       await this.moderated(viewer, 'question', id, question, input.hidden);
+      if (input.hidden) await this.reports.closeOnHide(viewer.id, 'question', id, question);
     }
   }
 
@@ -238,6 +237,7 @@ export class QaService {
         { ...question, authorId: answer.authorId },
         input.hidden,
       );
+      if (input.hidden) await this.reports.closeOnHide(viewer.id, 'answer', id, question);
       return;
     }
     if (!canResolve({ staff, isAsker: question.authorId === viewer.id })) {
@@ -301,14 +301,4 @@ export class QaService {
     const exercise = await this.catalog.exercise(target.id);
     return { trackId: exercise.track.id, title: exercise.title };
   }
-}
-
-function toAuthor(a: AuthorRecord): QaAuthor {
-  const roles = a.roles.map((r) => r.role.code as Role);
-  return {
-    githubLogin: a.githubLogin,
-    displayName: a.displayName,
-    avatarUrl: a.avatarUrl,
-    staff: isQaStaff(roles),
-  };
 }

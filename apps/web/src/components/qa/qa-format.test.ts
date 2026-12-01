@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { QA_BODY_MAX, QA_TITLE_MAX, type AnswerView } from '@hub/shared';
-import { bodyError, questionTag, sectionTitle, titleError } from './qa-format';
+import {
+  bodyError,
+  placeLabel,
+  questionTag,
+  scopeNote,
+  reportControl,
+  reportedTag,
+  sectionTitle,
+  titleError,
+} from './qa-format';
 
 const answer = { id: 'a' } as AnswerView;
 
@@ -26,5 +35,29 @@ describe('qa-format (learning-hub#139)', () => {
     expect(questionTag({ status: 'open', answers: [answer, answer] }).label).toBe('2 trả lời');
     expect(questionTag({ status: 'resolved', answers: [answer] }).tone).toBe('done');
     expect(questionTag({ status: 'hidden', answers: [] }).label).toBe('Đã ẩn');
+  });
+
+  it('offers "Báo cáo" only on posts a member may report (part 2)', () => {
+    const post = { mine: false, reportedByMe: false, hidden: false, covered: false };
+    expect(reportControl(post, false)).toBe('form');
+    expect(reportControl({ ...post, reportedByMe: true }, false)).toBe('done');
+    expect(reportControl({ ...post, mine: true }, false)).toBe('none');
+    expect(reportControl({ ...post, covered: true }, false)).toBe('none');
+    expect(reportControl({ ...post, hidden: true }, false)).toBe('none');
+    expect(reportControl(post, true)).toBe('none');
+  });
+
+  it('names the place and the scope of the staff lists', () => {
+    const track = { slug: 'git', title: 'Git' };
+    expect(placeLabel({ title: 'Bài 3', track })).toBe('Git › Bài 3');
+    expect(placeLabel({ title: null, track })).toBe('Git › (bài đã gỡ)');
+    expect(scopeNote('all')).toMatch(/Mọi lộ trình/);
+    expect(scopeNote([])).toMatch(/chưa phụ trách/);
+    expect(scopeNote(['Git', 'SQL'])).toMatch(/Git, SQL/);
+  });
+
+  it('tags reported posts for staff', () => {
+    expect(reportedTag(0)).toBeNull();
+    expect(reportedTag(2)).toBe('Bị báo cáo (2)');
   });
 });

@@ -211,6 +211,19 @@ describe('Q&A moderation audit lines (learning-hub#139)', () => {
       describeAudit({ action: 'qa.unhide', metadata: { trackSlug: 'git', entity: 'question' } }),
     ).toBe('git: câu hỏi');
   });
+
+  it('shows reports and how staff closed them, never the reason text', () => {
+    expect(actionLabel('qa.report')).toBe('Báo cáo bài hỏi đáp');
+    expect(
+      describeAudit({ action: 'qa.report', metadata: { trackSlug: 'git', entity: 'answer' } }),
+    ).toBe('git: câu trả lời');
+    expect(
+      describeAudit({
+        action: 'qa.report_resolve',
+        metadata: { trackSlug: 'git', entity: 'question', outcome: 'dismissed', reports: 2 },
+      }),
+    ).toBe('git: câu hỏi, giữ bài, đóng 2 báo cáo');
+  });
 });
 
 describe('showcase audit lines (learning-hub#140)', () => {

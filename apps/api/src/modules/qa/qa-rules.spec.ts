@@ -1,5 +1,12 @@
-import { QA_DAILY_LIMIT } from '@hub/shared';
+import { QA_DAILY_LIMIT, QA_HELPER_MIN } from '@hub/shared';
 import {
+  alreadyReported,
+  assertCanReport,
+  excerpt,
+  groupReports,
+  isHelper,
+  unansweredScope,
+  unansweredWhere,
   assertResolveChange,
   assertUnderDailyLimit,
   canResolve,
@@ -95,5 +102,65 @@ describe('qa rules (learning-hub#139)', () => {
   it('links to the question card on its page', () => {
     expect(questionLink('lesson', 'l1', 'q1')).toBe('/lessons/l1#q-q1');
     expect(questionLink('exercise', 'e1', 'q1')).toBe('/exercises/e1#q-q1');
+  });
+});
+
+describe('qa rules, part 2: reports, unanswered, helpers (learning-hub#139)', () => {
+  const ok = { post: 'answer' as const, hidden: false, isAuthor: false, bodyVisible: true };
+
+  const statusOf = (v: Parameters<typeof assertCanReport>[0]) => {
+    try {
+      assertCanReport(v);
+      return null;
+    } catch (err) {
+      return (err as { status: number }).status;
+    }
+  };
+
+  it('lets a member report a post they can read, never their own', () => {
+    expect(statusOf(ok)).toBeNull();
+    expect(statusOf({ ...ok, isAuthor: true })).toBe(403);
+    expect(statusOf({ ...ok, hidden: true })).toBe(404);
+    expect(statusOf({ ...ok, bodyVisible: false })).toBe(403);
+    expect(alreadyReported()).toMatchObject({ status: 409 });
+  });
+
+  it('cuts post text to one short line', () => {
+    expect(excerpt('  Một\n\ndòng   ngắn ')).toBe('Một dòng ngắn');
+    const long = excerpt('x'.repeat(300), 50);
+    expect(long).toHaveLength(50);
+    expect(long.endsWith('…')).toBe(true);
+  });
+
+  it('groups reports by post, the oldest report first', () => {
+    const at = (m: number) => new Date(Date.UTC(2026, 11, 1, 0, m));
+    const groups = groupReports([
+      { post: 'answer' as const, postId: 'a1', createdAt: at(5) },
+      { post: 'question' as const, postId: 'q1', createdAt: at(1) },
+      { post: 'answer' as const, postId: 'a1', createdAt: at(2) },
+    ]);
+    expect(groups.map((g) => [g.postId, g.reports.length])).toEqual([
+      ['q1', 1],
+      ['a1', 2],
+    ]);
+    expect(groups[1].reports[0].createdAt).toEqual(at(2));
+  });
+
+  it('scopes unanswered questions: admins all tracks, mentors their own', () => {
+    const tracks = [{ id: 't1' }];
+    expect(unansweredScope(['member', 'admin'], tracks)).toBe('all');
+    expect(unansweredScope(['member', 'mentor'], tracks)).toBe(tracks);
+    expect(unansweredWhere('all')).toEqual({
+      status: 'open',
+      answers: { none: { hidden: false } },
+      track: { status: 'active' },
+    });
+    expect(unansweredWhere(['t1'])).toMatchObject({ trackId: { in: ['t1'] } });
+  });
+
+  it('gives the helper label from the first helpful answer', () => {
+    expect(isHelper(0)).toBe(false);
+    expect(isHelper(QA_HELPER_MIN)).toBe(true);
+    expect(isHelper(2, 3)).toBe(false);
   });
 });

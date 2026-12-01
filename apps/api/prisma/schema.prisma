@@ -77,6 +77,8 @@ model User {
   createdCohorts         Cohort[]
   questions              Question[]
   answers                Answer[]
+  qaReports              QaReport[]              @relation("QaReportReporter")
+  resolvedQaReports      QaReport[]              @relation("QaReportResolver")
   peerReviewsGiven       PeerReview[]            @relation("PeerReviewsGiven")
   reviewCards            ReviewCard[]
   reviewSetting          ReviewSetting?
@@ -730,9 +732,10 @@ model Question {
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  author  User     @relation(fields: [authorId], references: [id])
-  track   Track    @relation(fields: [trackId], references: [id], onDelete: Restrict)
+  author  User       @relation(fields: [authorId], references: [id])
+  track   Track      @relation(fields: [trackId], references: [id], onDelete: Restrict)
   answers Answer[]
+  reports QaReport[]
 
   @@index([targetKind, targetId, createdAt(sort: Desc)])
   @@index([trackId, status])
@@ -753,12 +756,41 @@ model Answer {
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
-  author   User     @relation(fields: [authorId], references: [id])
+  question Question   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  author   User       @relation(fields: [authorId], references: [id])
+  reports  QaReport[]
 
   @@index([questionId, createdAt])
   @@index([authorId, createdAt(sort: Desc)])
   @@map("answers")
+}
+
+/// A member reported a question or an answer as inappropriate (learning-hub#139). Exactly
+/// one of questionId / answerId is set (CHECK in the migration).
+model QaReport {
+  id         String    @id @db.Uuid
+  reporterId String    @map("reporter_id") @db.Uuid
+  questionId String?   @map("question_id") @db.Uuid
+  answerId   String?   @map("answer_id") @db.Uuid
+  /// optional, up to 300 characters
+  reason     String?
+  /// open | hidden (staff hid the post) | dismissed (staff kept it)
+  status     String    @default("open")
+  resolvedBy String?   @map("resolved_by") @db.Uuid
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  reporter User      @relation("QaReportReporter", fields: [reporterId], references: [id])
+  resolver User?     @relation("QaReportResolver", fields: [resolvedBy], references: [id], onDelete: SetNull)
+  question Question? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answer   Answer?   @relation(fields: [answerId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterId, questionId])
+  @@unique([reporterId, answerId])
+  @@index([status, createdAt])
+  @@index([questionId])
+  @@index([answerId])
+  @@map("qa_reports")
 }
 
 // ---------------------------------------------------------------- operations
@@ -824,18 +856,18 @@ model LeaderboardWeekPost {
 /// posts it after a preview; the note and hidden members are kept for "Cập nhật".
 model ClubDigestPost {
   /// ISO week, e.g. "2026-W47"
-  weekId           String   @id @map("week_id")
+  weekId           String    @id @map("week_id")
   /// NULL while the posting request is sending it, or when Discord accepted the post but
   /// the id could not be saved (then sentAt is set)
-  discordMessageId String?  @map("discord_message_id")
+  discordMessageId String?   @map("discord_message_id")
   /// when Discord accepted the post; a row with it is never freed for a re-post (#153)
   sentAt           DateTime? @map("sent_at") @db.Timestamptz
   /// admin's opening line, at most 500 characters (CHECK in SQL migration)
-  note             String   @default("")
+  note             String    @default("")
   /// finishers the admin left out of the post
-  hiddenUserIds    String[] @default([]) @map("hidden_user_ids") @db.Uuid
-  postedAt         DateTime @default(now()) @map("posted_at") @db.Timestamptz
-  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  hiddenUserIds    String[]  @default([]) @map("hidden_user_ids") @db.Uuid
+  postedAt         DateTime  @default(now()) @map("posted_at") @db.Timestamptz
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("club_digest_posts")
 }
