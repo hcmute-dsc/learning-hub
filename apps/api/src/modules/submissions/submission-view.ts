@@ -4,6 +4,7 @@ import type {
   SubmissionStatus,
   SubmissionView,
 } from '@hub/shared';
+import { canShareSubmission } from './community-solutions';
 
 /**
  * What a quiz submission stores in `submissions.answers`. The table has no score
@@ -25,7 +26,9 @@ export interface SubmissionRow {
   status: string;
   answers: unknown;
   submittedAt: Date;
-  exercise: { title: string };
+  /** NULL = not shared under "Lời giải cộng đồng" (learning-hub#40) */
+  sharedAt: Date | null;
+  exercise: { title: string; requiresReview: boolean };
 }
 
 /** Prisma `select` matching SubmissionRow, so every query loads the same columns. */
@@ -39,7 +42,8 @@ export const SUBMISSION_ROW_SELECT = {
   status: true,
   answers: true,
   submittedAt: true,
-  exercise: { select: { title: true } },
+  sharedAt: true,
+  exercise: { select: { title: true, requiresReview: true } },
 } as const;
 
 /** Score of a quiz submission, null for every other kind (or a malformed row). */
@@ -66,5 +70,11 @@ export function toSubmissionView(
     score: scoreOf(row),
     submittedAt: row.submittedAt.toISOString(),
     review,
+    shared: row.sharedAt !== null,
+    canShare: canShareSubmission({
+      sourceType: row.sourceType,
+      status: row.status,
+      requiresReview: row.exercise.requiresReview,
+    }),
   };
 }

@@ -421,23 +421,26 @@ model Certificate {
 }
 
 model Submission {
-  id               String   @id @db.Uuid
-  userId           String   @map("user_id") @db.Uuid
-  exerciseId       String   @map("exercise_id") @db.Uuid
-  contentVersionId String   @map("content_version_id") @db.Uuid
+  id               String    @id @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  exerciseId       String    @map("exercise_id") @db.Uuid
+  contentVersionId String    @map("content_version_id") @db.Uuid
   attempt          Int
   /// github_pr | github_commit | quiz_answers | self_check | link
-  sourceType       String   @map("source_type")
-  repoFullName     String?  @map("repo_full_name")
-  prNumber         Int?     @map("pr_number")
-  headSha          String?  @map("head_sha") @db.Char(40)
-  sourceUrl        String?  @map("source_url")
+  sourceType       String    @map("source_type")
+  repoFullName     String?   @map("repo_full_name")
+  prNumber         Int?      @map("pr_number")
+  headSha          String?   @map("head_sha") @db.Char(40)
+  sourceUrl        String?   @map("source_url")
   answers          Json?
   note             String?
-  status           String   @default("submitted")
-  idempotencyKey   String?  @map("idempotency_key")
-  submittedAt      DateTime @default(now()) @map("submitted_at") @db.Timestamptz
-  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  status           String    @default("submitted")
+  idempotencyKey   String?   @map("idempotency_key")
+  /// when the member shared it under "Lời giải cộng đồng" (learning-hub#40); NULL = not shared
+  /// (the default). Only github_pr | github_commit | link (CHECK in SQL migration).
+  sharedAt         DateTime? @map("shared_at") @db.Timestamptz
+  submittedAt      DateTime  @default(now()) @map("submitted_at") @db.Timestamptz
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   user           User           @relation(fields: [userId], references: [id])
   exercise       Exercise       @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
@@ -965,6 +968,8 @@ model ShowcaseEntry {
   userId      String   @map("user_id") @db.Uuid
   exerciseId  String   @map("exercise_id") @db.Uuid
   trackId     String   @map("track_id") @db.Uuid
+  /// the project's name, 1–80 characters, written by the member ('' on rows from before it)
+  title       String
   /// 1–500 characters, written by the member
   description String
   /// https only (CHECK): copied from the member's approved submission (PR or repo)
