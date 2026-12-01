@@ -4,6 +4,7 @@ import { LearningModule } from '../learning/learning.module';
 import { SubmissionsModule } from '../submissions/submissions.module';
 import { UsersModule } from '../users/users.module';
 import { MenteeActivity } from './mentee-activity';
+import { ReviewPraiseService } from './review-praise.service';
 import { ReviewRecordsModule } from './review-records.module';
 import { ReviewThreadController } from './review-thread.controller';
 import { ReviewThreadService } from './review-thread.service';
@@ -21,11 +22,13 @@ import { ReviewsService } from './reviews.service';
  *   review-records.module.ts binds the submissions module's COMPLETED_REVIEWS port
  *   mentee-activity.ts       a mentor's active mentees and who went quiet (E8 data, read-only)
  *   review-thread-*.ts       the member–mentor conversation and thank-you note (learning-hub#41)
- *   reviews.events.ts        Claimed / Released / Completed / MessagePosted / ThanksSent
+ *   review-praise.service.ts "Khen bài này" on an approved review (learning-hub#156)
+ *   reviews.events.ts        Claimed / Released / Completed / MessagePosted / ThanksSent /
+ *                            PraiseChanged
  */
 @Module({
   imports: [SubmissionsModule, CatalogModule, LearningModule, UsersModule, ReviewRecordsModule],
   controllers: [ReviewsController, ReviewThreadController],
-  providers: [ReviewsService, ReviewThreadService, MenteeActivity],
+  providers: [ReviewsService, ReviewThreadService, ReviewPraiseService, MenteeActivity],
 })
 export class ReviewsModule {}

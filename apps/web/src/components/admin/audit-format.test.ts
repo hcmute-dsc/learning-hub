@@ -52,6 +52,18 @@ describe('describeAudit', () => {
     );
   });
 
+  it('names praise given and taken back, without member ids', () => {
+    expect(actionLabel('review.praise')).toBe('Khen bài');
+    expect(actionLabel('review.unpraise')).toBe('Bỏ khen bài');
+    const metadata = { submissionId: 's1', memberId: 'u1', reviewerId: 'm1' };
+    const praise = describeAudit({ action: 'review.praise', metadata });
+    expect(praise).toContain('bản tin tuần');
+    expect(describeAudit({ action: 'review.unpraise', metadata })).toContain('Được mentor khen');
+    for (const text of [praise, describeAudit({ action: 'review.unpraise', metadata })]) {
+      expect(text).not.toContain('u1');
+    }
+  });
+
   it('shows a mentor review outcome without member ids', () => {
     const text = describeAudit({
       action: 'review.complete',

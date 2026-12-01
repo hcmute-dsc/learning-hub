@@ -20,19 +20,18 @@ export interface ClubWeekFacts {
   trackActivity: { slug: string; title: string; completions: number; members: number }[];
   /** finished reviews in the week, per mentor (staff: naming them is fine) */
   reviewers: { displayName: string; count: number }[];
-  /** approved reviews in the week with rubric scores, of opted-in members (ADR-08) */
-  approvedReviews: ApprovedReview[];
+  /** reviews praised in the week, of opted-in members (ADR-08), earliest praise first */
+  praisedReviews: PraisedReview[];
 }
 
-/** An approved review of an opted-in member's work; club-digest.ts decides if it is praise. */
-export interface ApprovedReview {
+/** An approved review of an opted-in member's work that was praised ("Khen bài này", #156). */
+export interface PraisedReview {
   userId: string;
   displayName: string;
   exercise: string;
+  /** the reviewer (staff: naming them is fine), also when an admin gave the praise */
   mentor: string;
-  reviewedAt: Date;
-  /** reviews.rubric_scores as stored: [{ criterion, weight, score }] */
-  rubricScores: unknown;
+  praisedAt: Date;
 }
 
 /**
@@ -62,14 +61,14 @@ export class ClubWeekReader {
   constructor(private readonly prisma: PrismaService) {}
 
   async factsBetween(from: Date, to: Date): Promise<ClubWeekFacts> {
-    const [chapters, tracks, trackActivity, reviewers, approvedReviews] = await Promise.all([
+    const [chapters, tracks, trackActivity, reviewers, praisedReviews] = await Promise.all([
       this.chaptersBetween(from, to),
       this.tracksBetween(from, to),
       this.trackActivityBetween(from, to),
       this.reviewersBetween(from, to),
-      this.approvedReviewsBetween(from, to),
+      this.praisedReviewsBetween(from, to),
     ]);
-    return { chapters, tracks, trackActivity, reviewers, approvedReviews };
+    return { chapters, tracks, trackActivity, reviewers, praisedReviews };
   }
 
   /**
@@ -157,20 +156,23 @@ export class ClubWeekReader {
     return rows.map((r) => ({ displayName: r.display_name, count: Number(r.count) }));
   }
 
-  /** Only reviews with rubric scores: without a score there is no praise to read. */
-  private async approvedReviewsBetween(from: Date, to: Date): Promise<ApprovedReview[]> {
+  /**
+   * Praise counts in the week it was given (reviews.praised_at), not the week of the
+   * review: a mentor who praises a few days later still gets the work into a digest, and
+   * no praise falls between two weeks. DATABASE §3.16b.
+   */
+  private async praisedReviewsBetween(from: Date, to: Date): Promise<PraisedReview[]> {
     const rows = await this.prisma.$queryRaw<
       {
         user_id: string;
         display_name: string;
         exercise: string;
         mentor: string;
-        reviewed_at: Date;
-        rubric_scores: unknown;
+        praised_at: Date;
       }[]
     >`
       SELECT u.id AS user_id, u.display_name, e.title AS exercise, m.display_name AS mentor,
-             r.submitted_at AS reviewed_at, r.rubric_scores
+             r.praised_at
         FROM reviews r
         JOIN submissions s ON s.id = r.submission_id
         JOIN users u ON u.id = s.user_id
@@ -178,17 +180,16 @@ export class ClubWeekReader {
         JOIN exercises e ON e.id = s.exercise_id AND e.status = 'active'
         JOIN modules mo ON mo.id = e.module_id AND mo.status = 'active'
         JOIN tracks t ON t.id = mo.track_id AND t.status = 'active'
-       WHERE r.status = 'approved' AND r.rubric_scores IS NOT NULL
-         AND r.submitted_at >= ${from} AND r.submitted_at < ${to}
+       WHERE r.status = 'approved'
+         AND r.praised_at >= ${from} AND r.praised_at < ${to}
          AND u.leaderboard_opt_in AND u.status = 'active' AND u.deleted_at IS NULL
-       ORDER BY r.submitted_at`;
+       ORDER BY r.praised_at`;
     return rows.map((r) => ({
       userId: r.user_id,
       displayName: r.display_name,
       exercise: r.exercise,
       mentor: r.mentor,
-      reviewedAt: r.reviewed_at,
-      rubricScores: r.rubric_scores,
+      praisedAt: r.praised_at,
     }));
   }
 }

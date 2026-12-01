@@ -3,9 +3,11 @@ import { DomainError } from '../../common/errors';
 import {
   assertCanClaim,
   assertCanComplete,
+  assertCanPraise,
   assertCanRelease,
   countInactiveMentees,
   latestActivity,
+  praiseChange,
   rubricTotal,
   scoreRubric,
   waitingTime,
@@ -84,6 +86,45 @@ describe('assertCanComplete', () => {
     expect(
       statusOf(() => assertCanComplete(mentor, { ...open, status: 'changes_requested' })),
     ).toBe(409);
+  });
+});
+
+describe('assertCanPraise (learning-hub#156)', () => {
+  const approved = { reviewerId: mentor.id, status: 'approved' };
+
+  it('lets the reviewer or an admin praise an approved review', () => {
+    expect(statusOf(() => assertCanPraise(mentor, approved, 'member-1'))).toBeNull();
+    expect(statusOf(() => assertCanPraise(admin, approved, 'member-1'))).toBeNull();
+  });
+
+  it('forbids another mentor', () => {
+    expect(statusOf(() => assertCanPraise(otherMentor, approved, 'member-1'))).toBe(403);
+  });
+
+  it('forbids praising your own work, admins included', () => {
+    expect(statusOf(() => assertCanPraise(admin, approved, admin.id))).toBe(403);
+  });
+
+  it('refuses a review that is not approved', () => {
+    for (const status of ['in_progress', 'changes_requested']) {
+      expect(statusOf(() => assertCanPraise(mentor, { ...approved, status }, 'member-1'))).toBe(
+        409,
+      );
+    }
+  });
+});
+
+describe('praiseChange', () => {
+  const at = new Date('2026-12-01T03:00:00Z');
+
+  it('praises or takes back only when the value changes', () => {
+    expect(praiseChange(null, true)).toBe('praise');
+    expect(praiseChange(at, false)).toBe('unpraise');
+  });
+
+  it('changes nothing when set to the same value (the first praise time stays)', () => {
+    expect(praiseChange(at, true)).toBeNull();
+    expect(praiseChange(null, false)).toBeNull();
   });
 });
 
@@ -198,7 +239,19 @@ describe('completeReviewSchema (shared)', () => {
     expect(completeReviewSchema.parse({ outcome: 'approved' })).toEqual({
       outcome: 'approved',
       summaryMd: '',
+      praised: false,
     });
+  });
+
+  it('takes "Khen bài này" with an approved outcome only (learning-hub#156)', () => {
+    expect(completeReviewSchema.parse({ outcome: 'approved', praised: true }).praised).toBe(true);
+    const result = completeReviewSchema.safeParse({
+      outcome: 'changes_requested',
+      summaryMd: 'Sửa lại phần 2',
+      praised: true,
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].path).toEqual(['praised']);
   });
 
   it('limits the summary length', () => {

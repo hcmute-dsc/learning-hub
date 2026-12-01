@@ -66,6 +66,34 @@ export function assertCanComplete(viewer: Viewer, review: ReviewState): void {
   }
 }
 
+/**
+ * "Khen bài này" (learning-hub#156): the mentor who reviewed it, or an admin, on an
+ * approved review. Nobody praises their own work, not even an admin (like reviewing).
+ * Other mentors cannot: praise is the reviewer's judgement of work they read.
+ */
+export function assertCanPraise(viewer: Viewer, review: ReviewState, memberId: string): void {
+  assertNotOwnSubmission(viewer, memberId);
+  if (viewer.id !== review.reviewerId && !viewer.roles.includes('admin')) {
+    throw DomainError.forbidden('Chỉ mentor đã review bài này (hoặc admin) mới khen được.');
+  }
+  if (review.status !== 'approved') {
+    throw DomainError.conflict('Chỉ khen được bài có kết luận Đạt.');
+  }
+}
+
+/**
+ * What a praise toggle does to the stored time: 'praise' when it is not praised yet,
+ * 'unpraise' when it is, null when nothing changes (praising twice keeps the first time,
+ * so a second click cannot move the work into another week's digest).
+ */
+export function praiseChange(
+  praisedAt: Date | null,
+  praised: boolean,
+): 'praise' | 'unpraise' | null {
+  if (praised) return praisedAt ? null : 'praise';
+  return praisedAt ? 'unpraise' : null;
+}
+
 function invalidScores(message: string): DomainError {
   return new DomainError('VALIDATION_FAILED', 422, 'Điểm rubric không hợp lệ', [
     { path: 'rubricScores', message },

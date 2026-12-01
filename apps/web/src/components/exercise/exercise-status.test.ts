@@ -38,6 +38,7 @@ describe('bannerReview', () => {
     rubricTotal: null,
     reviewer: { id: 'm1', githubLogin: 'mentor', displayName: 'Mentor', avatarUrl: null },
     completedAt: '2026-11-17T08:00:00.000Z',
+    praisedAt: null,
   };
   const history = [
     { id: 's2', review: null },

@@ -27,7 +27,11 @@ import {
 } from '../mentorship/mentorship.events';
 import { ReportEvents, type ReportExportedEvent } from '../reports/reports.events';
 import { QaEvents, type QaModeratedEvent } from '../qa/qa.events';
-import { ReviewEvents, type ReviewCompletedEvent } from '../reviews/reviews.events';
+import {
+  ReviewEvents,
+  type ReviewCompletedEvent,
+  type ReviewPraiseEvent,
+} from '../reviews/reviews.events';
 import { ShowcaseEvents, type ShowcaseEntryRemovedEvent } from '../showcase/showcase.events';
 import {
   UserEvents,
@@ -276,6 +280,22 @@ export class AuditListener {
       memberId: e.memberId,
       outcome: e.outcome,
     });
+  }
+
+  /** "Khen bài này" on or off (learning-hub#156); the actor is the reviewer or an admin. */
+  @OnEvent(ReviewEvents.PraiseChanged)
+  onReviewPraiseChanged(e: ReviewPraiseEvent) {
+    return this.write(
+      e.praised ? 'review.praise' : 'review.unpraise',
+      'review',
+      e.reviewId,
+      e.actorId,
+      {
+        submissionId: e.submissionId,
+        memberId: e.memberId,
+        reviewerId: e.reviewerId,
+      },
+    );
   }
 
   /** The reason is kept: admins need it later, and it names no personal data. */

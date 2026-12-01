@@ -52,7 +52,7 @@ function setup(opts: { rows?: Row[]; facts?: Partial<ClubWeekFacts> } = {}) {
     tracks: [],
     trackActivity: [],
     reviewers: [{ displayName: 'Mentor', count: 2 }],
-    approvedReviews: [],
+    praisedReviews: [],
     ...opts.facts,
   };
   const reader = { factsBetween: jest.fn(async () => facts) };

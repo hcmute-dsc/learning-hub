@@ -26,12 +26,14 @@ export type RubricScoreInput = z.infer<typeof rubricScoreSchema>;
  * POST /api/v1/reviews/:id/complete → { data: CompletedReview }.
  * A summary is required when asking for changes: the member must know what to fix.
  * Whether each score fits its criterion's weight is checked by the API (it knows the rubric).
+ * `praised` ("Khen bài này", learning-hub#156) only goes with an approved outcome.
  */
 export const completeReviewSchema = z
   .object({
     outcome: z.enum(REVIEW_OUTCOMES),
     summaryMd: z.string().trim().max(REVIEW_SUMMARY_MAX).default(''),
     rubricScores: z.array(rubricScoreSchema).max(50).optional(),
+    praised: z.boolean().default(false),
   })
   .strict()
   .superRefine((value, ctx) => {
@@ -40,6 +42,13 @@ export const completeReviewSchema = z
         code: z.ZodIssueCode.custom,
         path: ['summaryMd'],
         message: 'Hãy viết nhận xét để thành viên biết cần sửa gì.',
+      });
+    }
+    if (value.praised && value.outcome !== 'approved') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['praised'],
+        message: 'Chỉ khen được bài có kết luận Đạt.',
       });
     }
   });
@@ -73,6 +82,23 @@ export interface CompletedReview {
   rubricTotal: number | null;
   reviewer: PersonRef;
   completedAt: string;
+  /**
+   * When the reviewer or an admin praised the work ("Mentor khen", learning-hub#156);
+   * null when not praised. Only an approved review can be praised.
+   */
+  praisedAt: string | null;
+}
+
+/**
+ * PUT /api/v1/reviews/:id/praise → { data: ReviewPraiseView } (learning-hub#156).
+ * The reviewer of that review or an admin; approved reviews only. Praising twice keeps
+ * the first time; `praised: false` takes the praise back.
+ */
+export const reviewPraiseSchema = z.object({ praised: z.boolean() }).strict();
+export type ReviewPraiseInput = z.infer<typeof reviewPraiseSchema>;
+
+export interface ReviewPraiseView {
+  praisedAt: string | null;
 }
 
 /** A review a mentor has claimed and not finished yet. */

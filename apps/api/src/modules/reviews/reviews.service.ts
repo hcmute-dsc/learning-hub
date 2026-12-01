@@ -29,11 +29,16 @@ import {
 import { MenteeActivity } from './mentee-activity';
 import { ReviewRecords } from './review-records';
 import { toOpenReview, toQueueItem, toReviewedSubmission, unknownPerson } from './review-view';
-import { ReviewEvents, type ReviewClaimedEvent, type ReviewCompletedEvent } from './reviews.events';
+import {
+  ReviewEvents,
+  type ReviewClaimedEvent,
+  type ReviewCompletedEvent,
+  type ReviewPraiseEvent,
+} from './reviews.events';
 
 /** The parsed body of POST /reviews/:id/complete (defaults applied by the Zod schema). */
 type CompleteReview = Required<Pick<CompleteReviewInput, 'outcome' | 'summaryMd'>> &
-  Pick<CompleteReviewInput, 'rubricScores'>;
+  Pick<CompleteReviewInput, 'rubricScores' | 'praised'>;
 
 /**
  * Mentor review (E7, USER-FLOWS "mentor review"): the queue, claiming a submission,
@@ -194,6 +199,8 @@ export class ReviewsService {
     const scores = scoreRubric(rubric, input.rubricScores);
     const summaryMd = input.summaryMd.trim() || null;
     const completedAt = this.clock.now();
+    // "Khen bài này" ticked in the form (learning-hub#156); the schema allows it on approved only.
+    const praisedAt = input.praised && input.outcome === 'approved' ? completedAt : null;
 
     const submission = await this.submissions.recordReviewOutcome(
       review.submissionId,
@@ -205,6 +212,7 @@ export class ReviewsService {
             status: input.outcome,
             summaryMd,
             submittedAt: completedAt,
+            praisedAt,
             // No scores → the column stays NULL.
             ...(scores.length ? { rubricScores: scores as object[] } : {}),
           },
@@ -222,6 +230,17 @@ export class ReviewsService {
       outcome: input.outcome,
     };
     await this.events.emitAsync(ReviewEvents.Completed, event);
+    if (praisedAt) {
+      const praise: ReviewPraiseEvent = {
+        reviewId: review.id,
+        submissionId: review.submissionId,
+        memberId: submission.userId,
+        reviewerId: viewer.id,
+        actorId: viewer.id,
+        praised: true,
+      };
+      await this.events.emitAsync(ReviewEvents.PraiseChanged, praise);
+    }
 
     const reviewer = (await this.people.byIds([viewer.id])).get(viewer.id);
     return {
@@ -232,6 +251,7 @@ export class ReviewsService {
       rubricTotal: rubricTotal(scores),
       reviewer: reviewer ?? unknownPerson(viewer.id),
       completedAt: completedAt.toISOString(),
+      praisedAt: praisedAt?.toISOString() ?? null,
     };
   }
 }

@@ -6,7 +6,9 @@ import { TONE_CLASS, submissionTone } from '@/components/exercise/exercise-statu
 import { Breadcrumbs } from '@/components/learn/Breadcrumbs';
 import { Markdown } from '@/components/markdown/Markdown';
 import { ClaimButton } from '@/components/review/ClaimButton';
+import { PraiseToggle } from '@/components/review/PraiseToggle';
 import { ReleaseButton } from '@/components/review/ReleaseButton';
+import { canPraise } from '@/components/review/review-form';
 import { ReviewCard } from '@/components/review/ReviewCard';
 import { ReviewForm } from '@/components/review/ReviewForm';
 import { ReviewThread } from '@/components/review/ReviewThread';
@@ -34,6 +36,7 @@ export default async function ReviewSubmissionPage({ params }: Params) {
     `/reviews/submissions/${encodeURIComponent(submissionId)}`,
   );
   const { submission, member, exercise } = page;
+  const praise = { memberId: member.id, viewerId: me.id, isAdmin };
 
   return (
     <div className="page-wide space-y-6">
@@ -59,7 +62,7 @@ export default async function ReviewSubmissionPage({ params }: Params) {
             <h2 id="submission-title" className="font-semibold">
               Bài nộp
             </h2>
-            <SubmissionDetails submission={submission} />
+            <SubmissionDetails submission={submission} praise={praise} />
             {/* Advice from members who completed the project (learning-hub#142). */}
             <PeerFeedbackList submissionId={submission.id} />
           </section>
@@ -93,7 +96,7 @@ export default async function ReviewSubmissionPage({ params }: Params) {
                 {page.earlierAttempts.map((attempt) => (
                   <li key={attempt.id} className="border-t border-[var(--border)] pt-3">
                     <p className="text-sm font-medium">Lần {attempt.attempt}</p>
-                    <SubmissionDetails submission={attempt} />
+                    <SubmissionDetails submission={attempt} praise={praise} />
                   </li>
                 ))}
               </ol>
@@ -184,8 +187,18 @@ function ReviewPanel({
   );
 }
 
-function SubmissionDetails({ submission }: { submission: ReviewedSubmission }) {
+/** Who is looking, for the "Khen bài này" switch (learning-hub#156). */
+type PraiseViewer = { memberId: string; viewerId: string; isAdmin: boolean };
+
+function SubmissionDetails({
+  submission,
+  praise,
+}: {
+  submission: ReviewedSubmission;
+  praise: PraiseViewer;
+}) {
   const tone = submissionTone(submission.status);
+  const review = submission.review;
   return (
     <div className="mt-2 space-y-2 text-sm">
       <div className="flex flex-wrap items-center gap-2">
@@ -213,10 +226,14 @@ function SubmissionDetails({ submission }: { submission: ReviewedSubmission }) {
           {submission.note}
         </blockquote>
       )}
-      {submission.review && (
+      {review && (
         <>
-          <ReviewCard review={submission.review} />
-          <ReviewThread reviewId={submission.review.id} />
+          <ReviewCard review={review}>
+            {canPraise({ review, ...praise }) && (
+              <PraiseToggle reviewId={review.id} praised={review.praisedAt !== null} />
+            )}
+          </ReviewCard>
+          <ReviewThread reviewId={review.id} />
         </>
       )}
     </div>

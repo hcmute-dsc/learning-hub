@@ -31,7 +31,8 @@ const OUTCOME_HINT: Record<ReviewOutcome, string> = {
 
 /**
  * The mentor's review: a score per rubric criterion (0..weight) with the live total,
- * a Markdown summary and the outcome, sent with POST /reviews/:id/complete. Nothing is
+ * a Markdown summary, the outcome and, for "Đạt", "Khen bài này" (learning-hub#156),
+ * sent with POST /reviews/:id/complete. Nothing is
  * saved before "Hoàn thành review", so nothing half-written ever reaches the member.
  */
 export function ReviewForm({
@@ -46,6 +47,7 @@ export function ReviewForm({
   const [draft, setDraft] = useState<ScoreDraft>(() => emptyScores(rubric));
   const [summary, setSummary] = useState('');
   const [outcome, setOutcome] = useState<ReviewOutcome | null>(null);
+  const [praised, setPraised] = useState(false);
   const [errors, setErrors] = useState<ReturnType<typeof validateReview>>({});
   const total = liveTotal(rubric, draft);
 
@@ -60,6 +62,8 @@ export function ReviewForm({
       outcome,
       summaryMd: summary.trim(),
       ...(rubric.length ? { rubricScores: scoresToSend(rubric, draft) } : {}),
+      // Praise goes with "Đạt" only (learning-hub#156); the API refuses it otherwise.
+      praised: outcome === 'approved' && praised,
     };
     // On success the refreshed page shows the finished review instead of this form.
     await run(() =>
@@ -164,6 +168,25 @@ export function ReviewForm({
           ))}
         </div>
         {errors.outcome && <FieldError>{errors.outcome}</FieldError>}
+        {outcome === 'approved' && (
+          <label className="motion-fade-up mt-3 flex cursor-pointer items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={praised}
+              onChange={(e) => setPraised(e.target.checked)}
+              className="mt-1"
+            />
+            <span>
+              <span className="font-semibold">
+                <span aria-hidden>🌟 </span>Khen bài này
+              </span>
+              <span className="muted block text-xs">
+                Cho bài làm tốt. Thành viên thấy nhãn “Mentor khen”, bản tin tuần nêu tên bài nếu
+                thành viên bật bảng xếp hạng. Bỏ khen được sau.
+              </span>
+            </span>
+          </label>
+        )}
       </fieldset>
 
       <button

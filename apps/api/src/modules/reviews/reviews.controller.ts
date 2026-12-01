@@ -1,9 +1,16 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { completeReviewSchema, reviewQueueQuerySchema, type ReviewQueueQuery } from '@hub/shared';
+import {
+  completeReviewSchema,
+  reviewPraiseSchema,
+  reviewQueueQuerySchema,
+  type ReviewPraiseInput,
+  type ReviewQueueQuery,
+} from '@hub/shared';
 import { z } from 'zod';
 import { AuthUser, CurrentUser, Roles } from '../../common/auth.decorators';
 import { ZodPipe } from '../../common/zod';
+import { ReviewPraiseService } from './review-praise.service';
 import { ReviewsService } from './reviews.service';
 
 /** Malformed ids are a 422 like every other validation error (BACKEND-DESIGN §3.4). */
@@ -17,7 +24,10 @@ const idPipe = new ZodPipe(z.string().uuid());
 @Controller()
 @Roles('mentor')
 export class ReviewsController {
-  constructor(private readonly reviews: ReviewsService) {}
+  constructor(
+    private readonly reviews: ReviewsService,
+    private readonly praise: ReviewPraiseService,
+  ) {}
 
   /** ?track=<slug>&mentee=<github login>, both optional; anything else is a 422. */
   @Get('reviews/queue')
@@ -60,5 +70,18 @@ export class ReviewsController {
     @Body(new ZodPipe(completeReviewSchema)) body: z.output<typeof completeReviewSchema>,
   ) {
     return this.reviews.complete(user, id, body).then((data) => ({ data }));
+  }
+
+  /**
+   * "Khen bài này" on or off (learning-hub#156): the reviewer or an admin, approved
+   * reviews only (403 / 409). Setting the same value again changes nothing.
+   */
+  @Put('reviews/:id/praise')
+  setPraise(
+    @CurrentUser() user: AuthUser,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodPipe(reviewPraiseSchema)) body: ReviewPraiseInput,
+  ) {
+    return this.praise.setPraised(user, id, body.praised).then((data) => ({ data }));
   }
 }

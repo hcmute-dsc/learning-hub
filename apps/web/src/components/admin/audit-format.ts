@@ -32,6 +32,8 @@ const ACTION_LABEL: Record<string, string> = {
   'content.publish': 'Publish nội dung',
   'content.reject': 'Từ chối nội dung',
   'review.complete': 'Hoàn thành review',
+  'review.praise': 'Khen bài',
+  'review.unpraise': 'Bỏ khen bài',
   'certificate.revoke': 'Thu hồi chứng nhận',
   'report.export': 'Xuất báo cáo CSV',
   'content_report.status': 'Xử lý báo lỗi nội dung',
@@ -114,6 +116,10 @@ export function describeAudit(row: Pick<AuditLogRow, 'action' | 'metadata'>): st
       return `Commit ${shortSha(str(m.commitSha))}`;
     case 'review.complete':
       return `Kết luận: ${REVIEW_OUTCOME_LABEL[str(m.outcome)] ?? (str(m.outcome) || '—')}`;
+    case 'review.praise':
+      return 'Bài được nêu trong bản tin tuần (nếu thành viên bật bảng xếp hạng)';
+    case 'review.unpraise':
+      return 'Bài không còn trong mục “Được mentor khen”';
     case 'certificate.revoke':
       return `Lộ trình ${str(m.trackSlug) || '—'}: ${str(m.reason) || 'không ghi lý do'}`;
     case 'report.export':

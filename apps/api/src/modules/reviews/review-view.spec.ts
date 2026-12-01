@@ -25,6 +25,7 @@ const row: ReviewRow = {
     { criterion: 'Query', weight: 40, score: 40 },
   ],
   submittedAt: new Date('2026-11-17T08:00:00Z'),
+  praisedAt: null,
   createdAt: new Date('2026-11-17T07:00:00Z'),
 };
 
@@ -41,7 +42,16 @@ describe('toCompletedReview', () => {
       rubricTotal: 70,
       reviewer,
       completedAt: '2026-11-17T08:00:00.000Z',
+      praisedAt: null,
     });
+  });
+
+  it('shows the praise time of an approved review only (learning-hub#156)', () => {
+    const praisedAt = new Date('2026-11-18T01:00:00Z');
+    expect(toCompletedReview({ ...row, status: 'approved', praisedAt }, reviewer)?.praisedAt).toBe(
+      '2026-11-18T01:00:00.000Z',
+    );
+    expect(toCompletedReview({ ...row, praisedAt }, reviewer)?.praisedAt).toBeNull();
   });
 
   it('never turns an in-progress review (a draft) into a completed one', () => {

@@ -28,6 +28,8 @@ export interface ReviewRow {
   summaryMd: string | null;
   rubricScores: unknown;
   submittedAt: Date | null;
+  /** "Khen bài này" (learning-hub#156); approved reviews only */
+  praisedAt: Date | null;
   createdAt: Date;
 }
 
@@ -40,6 +42,7 @@ export const REVIEW_ROW_SELECT = {
   summaryMd: true,
   rubricScores: true,
   submittedAt: true,
+  praisedAt: true,
   createdAt: true,
 } as const;
 
@@ -82,6 +85,8 @@ export function toCompletedReview(row: ReviewRow, reviewer: PersonRef): Complete
     rubricTotal: rubricTotal(rubricScores),
     reviewer,
     completedAt: row.submittedAt.toISOString(),
+    // The CHECK keeps praise on approved reviews; the outcome test is a second guard.
+    praisedAt: row.status === 'approved' && row.praisedAt ? row.praisedAt.toISOString() : null,
   };
 }
 

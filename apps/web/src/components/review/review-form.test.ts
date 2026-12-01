@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canPraise,
   emptyScores,
   formatWaiting,
   liveTotal,
@@ -103,5 +104,25 @@ describe('formatWaiting', () => {
     expect(formatWaiting(5)).toBe('5 giờ');
     expect(formatWaiting(48)).toBe('2 ngày');
     expect(formatWaiting(50)).toBe('2 ngày 2 giờ');
+  });
+});
+
+describe('canPraise (learning-hub#156)', () => {
+  const review = { outcome: 'approved' as const, reviewer: { id: 'mentor' } };
+  const base = { review, memberId: 'member', viewerId: 'mentor', isAdmin: false };
+
+  it('shows the switch to the reviewer and to admins on an approved review', () => {
+    expect(canPraise(base)).toBe(true);
+    expect(canPraise({ ...base, viewerId: 'boss', isAdmin: true })).toBe(true);
+  });
+
+  it('hides it from other mentors, on your own work, and on "Cần sửa"', () => {
+    expect(canPraise({ ...base, viewerId: 'other' })).toBe(false);
+    expect(canPraise({ ...base, viewerId: 'member', memberId: 'member', isAdmin: true })).toBe(
+      false,
+    );
+    expect(
+      canPraise({ ...base, review: { ...review, outcome: 'changes_requested' as const } }),
+    ).toBe(false);
   });
 });

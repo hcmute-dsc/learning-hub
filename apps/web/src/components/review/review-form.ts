@@ -79,6 +79,22 @@ export function scoresToSend(rubric: Rubric, draft: ScoreDraft): RubricScoreInpu
   }));
 }
 
+/**
+ * Whether the viewer gets the "Khen bài này" switch on a finished review (learning-hub#156):
+ * an approved review, seen by its reviewer or an admin, of someone else's work. Same rule
+ * as assertCanPraise in the API, which decides; this only hides a switch that would 403.
+ */
+export function canPraise(input: {
+  review: { outcome: ReviewOutcome; reviewer: { id: string } };
+  memberId: string;
+  viewerId: string;
+  isAdmin: boolean;
+}): boolean {
+  const { review, memberId, viewerId, isAdmin } = input;
+  if (review.outcome !== 'approved' || viewerId === memberId) return false;
+  return viewerId === review.reviewer.id || isAdmin;
+}
+
 /** 5 → "5 giờ", 50 → "2 ngày 2 giờ", 0 → "dưới 1 giờ". */
 export function formatWaiting(hours: number): string {
   if (hours < 1) return 'dưới 1 giờ';

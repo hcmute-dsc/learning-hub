@@ -14,6 +14,8 @@ export const ReviewEvents = {
   MessagePosted: 'review.message_posted',
   /** the member thanked the mentor for a finished review (learning-hub#41) */
   ThanksSent: 'review.thanks_sent',
+  /** the reviewer or an admin praised an approved review, or took it back (learning-hub#156) */
+  PraiseChanged: 'review.praise_changed',
 } as const;
 
 export type ReviewOutcome = 'approved' | 'changes_requested';
@@ -32,6 +34,19 @@ export interface ReviewCompletedEvent {
   memberId: string;
   reviewerId: string;
   outcome: ReviewOutcome;
+}
+
+/** PraiseChanged: for the audit log (who praised whose work). */
+export interface ReviewPraiseEvent {
+  reviewId: string;
+  submissionId: string;
+  /** the member who submitted */
+  memberId: string;
+  reviewerId: string;
+  /** who clicked: the reviewer or an admin */
+  actorId: string;
+  /** true = praised, false = praise taken back */
+  praised: boolean;
 }
 
 /** MessagePosted and ThanksSent: enough for the bell to pick recipients and links. */

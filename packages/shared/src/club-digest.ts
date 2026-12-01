@@ -18,9 +18,9 @@ export interface ClubDigestFinisher {
 }
 
 /**
- * Work a mentor praised last week (learning-hub#153): an approved review whose rubric
- * score is at least DIGEST_PRAISE_MIN_PERCENT. There is no separate "praise" button, so a
- * (near) full rubric score is the mentor's praise. Opted-in members only, one per member.
+ * Work praised last week (learning-hub#153, #156): an approved review the reviewer or an
+ * admin marked "Khen bài này", counted in the week the praise was given. Opted-in
+ * members only, one per member.
  */
 export interface ClubDigestPraised {
   user: { id: string; displayName: string };
@@ -30,8 +30,6 @@ export interface ClubDigestPraised {
   mentor: string;
 }
 
-/** Rubric score (percent) from which an approved review counts as praise. */
-export const DIGEST_PRAISE_MIN_PERCENT = 90;
 /** Praised works in one digest. */
 export const DIGEST_MAX_PRAISED = 2;
 
@@ -44,7 +42,7 @@ export const TOP_TRACK_MIN_MEMBERS = 3;
 export interface ClubDigest {
   /** opted-in members only */
   finishers: ClubDigestFinisher[];
-  /** at most DIGEST_MAX_PRAISED, opted-in members only, best score first */
+  /** at most DIGEST_MAX_PRAISED, opted-in members only, earliest praise first */
   praised: ClubDigestPraised[];
   /** the track with the most exercises completed last week, by every member (counts only) */
   topTrack: { title: string; slug: string; completions: number; members: number } | null;

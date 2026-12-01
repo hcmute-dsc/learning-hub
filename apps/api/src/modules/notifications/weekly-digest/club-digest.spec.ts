@@ -8,7 +8,6 @@ import {
   mostActiveTrack,
   praisedWork,
   reviewSummary,
-  rubricPercent,
   topTrackLine,
 } from './club-digest';
 
@@ -27,17 +26,13 @@ const EMPTY: ClubDigest = {
   reviews: { count: 0, topMentor: null },
 };
 
-/** An approved review with `earned` of 10 rubric points. */
-const approved = (userId: string, earned: number, day: number, exercise = `Bài ${userId}`) => ({
+/** A review praised on `day` of the week. */
+const praisedOn = (userId: string, day: number, exercise = `Bài ${userId}`) => ({
   userId,
   displayName: `Bạn ${userId}`,
   exercise,
   mentor: 'Chi',
-  reviewedAt: at(day),
-  rubricScores: [
-    { criterion: 'Đúng', weight: 6, score: Math.min(earned, 6) },
-    { criterion: 'Gọn', weight: 4, score: Math.max(earned - 6, 0) },
-  ],
+  praisedAt: at(day),
 });
 
 function post(digest: ClubDigest, over: { note?: string; hiddenUserIds?: string[] } = {}) {
@@ -84,49 +79,29 @@ describe('mostActiveTrack', () => {
   });
 });
 
-describe('rubricPercent', () => {
-  it('adds the rubric lines up like the review page', () => {
-    expect(rubricPercent([{ criterion: 'a', weight: 3, score: 2 }])).toBe(67);
-    expect(rubricPercent(approved('a', 10, 0).rubricScores)).toBe(100);
-  });
-
-  it('is null for missing or broken scores', () => {
-    expect(rubricPercent(null)).toBeNull();
-    expect(rubricPercent([])).toBeNull();
-    expect(rubricPercent([{ criterion: 'a', weight: '3', score: 2 }])).toBeNull();
-    expect(rubricPercent({ weight: 3, score: 3 })).toBeNull();
-  });
-});
-
 describe('praisedWork', () => {
-  it('keeps reviews from 90% up, best score first, then the earliest', () => {
-    const praised = praisedWork([
-      approved('a', 9, 1),
-      approved('b', 8, 0),
-      approved('c', 10, 2),
-      approved('d', 9, 0),
-    ]);
-    expect(praised.map((p) => p.user.id)).toEqual(['c', 'd']);
+  it('lists praised work, earliest praise first, whatever the rubric score', () => {
+    const praised = praisedWork([praisedOn('a', 3), praisedOn('b', 1)]);
+    expect(praised.map((p) => p.user.id)).toEqual(['b', 'a']);
     expect(praised[0]).toEqual({
-      user: { id: 'c', displayName: 'Bạn c' },
-      exercise: 'Bài c',
+      user: { id: 'b', displayName: 'Bạn b' },
+      exercise: 'Bài b',
       mentor: 'Chi',
     });
   });
 
   it('names a member once, at most two works, and nobody in a week without praise', () => {
     const praised = praisedWork([
-      approved('a', 10, 0, 'Một'),
-      approved('a', 10, 1, 'Hai'),
-      approved('b', 9, 2),
-      approved('c', 9, 3),
+      praisedOn('a', 0, 'Một'),
+      praisedOn('a', 1, 'Hai'),
+      praisedOn('b', 2),
+      praisedOn('c', 3),
     ]);
     expect(praised.map((p) => [p.user.id, p.exercise])).toEqual([
       ['a', 'Một'],
       ['b', 'Bài b'],
     ]);
-    expect(praisedWork([approved('a', 8, 0)])).toEqual([]);
-    expect(praisedWork([{ ...approved('a', 10, 0), rubricScores: null }])).toEqual([]);
+    expect(praisedWork([])).toEqual([]);
   });
 });
 
@@ -174,7 +149,7 @@ describe('hasNews', () => {
   });
 
   it('counts praised works of members who are not hidden', () => {
-    const digest = { ...EMPTY, praised: praisedWork([approved('a', 10, 0)]) };
+    const digest = { ...EMPTY, praised: praisedWork([praisedOn('a', 0)]) };
     expect(hasNews(digest)).toBe(true);
     expect(hasNews(digest, ['a'])).toBe(false);
   });
@@ -186,7 +161,7 @@ describe('buildDigestPost', () => {
     tracks: [item('b', 'Git & GitHub', 2, 'Bình')],
     trackActivity: [{ slug: 'git', title: 'Git & GitHub', completions: 12, members: 4 }],
     reviewers: [{ displayName: 'Chi', count: 3 }],
-    approvedReviews: [{ ...approved('a', 10, 1, 'Mở PR đầu tiên'), displayName: 'An' }],
+    praisedReviews: [{ ...praisedOn('a', 1, 'Mở PR đầu tiên'), displayName: 'An' }],
   };
 
   it('is null when there is nothing to say', () => {
@@ -221,9 +196,9 @@ describe('buildDigestPost', () => {
     const digest = digestFromFacts({
       ...facts,
       chapters: [item('a', '**[x](http://evil)**', 1, '@everyone')],
-      approvedReviews: [
+      praisedReviews: [
         {
-          ...approved('b', 10, 1, '[bấm](http://evil)'),
+          ...praisedOn('b', 1, '[bấm](http://evil)'),
           displayName: '@here',
           mentor: '@everyone',
         },

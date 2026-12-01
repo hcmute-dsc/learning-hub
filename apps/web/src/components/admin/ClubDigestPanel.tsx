@@ -2,12 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import {
-  CLUB_DIGEST_NOTE_MAX,
-  DIGEST_PRAISE_MIN_PERCENT,
-  TOP_TRACK_MIN_MEMBERS,
-  type ClubDigestStatus,
-} from '@hub/shared';
+import { CLUB_DIGEST_NOTE_MAX, TOP_TRACK_MIN_MEMBERS, type ClubDigestStatus } from '@hub/shared';
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
 import { sendJson } from '@/lib/client-api';
 import { formatDateTime } from '@/lib/format';
@@ -92,7 +87,7 @@ export function ClubDigestPanel({ status }: { status: ClubDigestStatus }) {
 
       <div>
         <h3 className="text-sm font-semibold">
-          Được mentor khen (review đạt từ {DIGEST_PRAISE_MIN_PERCENT}% điểm rubric)
+          Được mentor khen (bài mentor bấm “Khen bài này” trong tuần)
         </h3>
         {preview.praised.length === 0 ? (
           <p className="muted mt-1 text-sm italic">Chưa có.</p>

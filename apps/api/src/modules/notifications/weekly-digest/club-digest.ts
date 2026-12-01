@@ -1,14 +1,13 @@
 import {
   CLUB_DIGEST_NOTE_MAX,
   DIGEST_MAX_PRAISED,
-  DIGEST_PRAISE_MIN_PERCENT,
   hasNews,
   TOP_TRACK_MIN_MEMBERS,
   type ClubDigest,
   type ClubDigestFinisher,
   type ClubDigestPraised,
 } from '@hub/shared';
-import type { ApprovedReview, ClubWeekFacts } from '../../leaderboard/club-week.reader';
+import type { ClubWeekFacts, PraisedReview } from '../../leaderboard/club-week.reader';
 import { escapeDiscord } from '../messages';
 import type { ClubPost } from '../ports/notification-channel';
 
@@ -70,40 +69,18 @@ export function reviewSummary(rows: ClubWeekFacts['reviewers']): ClubDigest['rev
 }
 
 /**
- * Rubric score in percent (rounded), like rubricTotal in reviews/review-rules.ts; null
- * when the stored scores are not a usable [{ weight, score }] list.
- */
-export function rubricPercent(stored: unknown): number | null {
-  if (!Array.isArray(stored)) return null;
-  let earned = 0;
-  let possible = 0;
-  for (const line of stored as { weight?: unknown; score?: unknown }[]) {
-    if (typeof line?.weight !== 'number' || typeof line?.score !== 'number') return null;
-    earned += line.score;
-    possible += line.weight;
-  }
-  return possible > 0 ? Math.round((earned / possible) * 100) : null;
-}
-
-/**
- * "Bài được mentor khen" (learning-hub#153): approved reviews scored at least
- * DIGEST_PRAISE_MIN_PERCENT on the rubric. Best score first, then the earliest review;
- * one work per member, at most `max`.
+ * "Bài được mentor khen" (learning-hub#153, #156): reviews the mentor (or an admin)
+ * marked "Khen bài này" during the week. Earliest praise first; one work per member, at
+ * most `max`. The reader already keeps only opted-in, active members and active content.
  */
 export function praisedWork(
-  reviews: ApprovedReview[],
+  reviews: PraisedReview[],
   max: number = DIGEST_MAX_PRAISED,
 ): ClubDigestPraised[] {
-  const scored = reviews
-    .map((r) => ({ r, percent: rubricPercent(r.rubricScores) }))
-    .filter(
-      (x): x is { r: ApprovedReview; percent: number } =>
-        x.percent !== null && x.percent >= DIGEST_PRAISE_MIN_PERCENT,
-    )
-    .sort((a, b) => b.percent - a.percent || a.r.reviewedAt.getTime() - b.r.reviewedAt.getTime());
+  const ordered = [...reviews].sort((a, b) => a.praisedAt.getTime() - b.praisedAt.getTime());
   const seen = new Set<string>();
   const praised: ClubDigestPraised[] = [];
-  for (const { r } of scored) {
+  for (const r of ordered) {
     if (seen.has(r.userId)) continue;
     seen.add(r.userId);
     praised.push({
@@ -119,7 +96,7 @@ export function praisedWork(
 export function digestFromFacts(facts: ClubWeekFacts): ClubDigest {
   return {
     finishers: groupFinishers(facts),
-    praised: praisedWork(facts.approvedReviews),
+    praised: praisedWork(facts.praisedReviews),
     topTrack: mostActiveTrack(facts.trackActivity),
     reviews: reviewSummary(facts.reviewers),
   };
