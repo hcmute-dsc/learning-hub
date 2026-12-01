@@ -5,7 +5,11 @@ import {
   CertificateEvents,
   type CertificateRevokedEvent,
 } from '../certificates/certificates.events';
-import { ContentEvents, type ContentVersionEvent } from '../content/content.events';
+import {
+  ContentEvents,
+  type ContentPublishedEvent,
+  type ContentVersionEvent,
+} from '../content/content.events';
 import { CohortEvents, type CohortChangedEvent } from '../learning/cohorts/cohort.events';
 import {
   ContentReportEvents,
@@ -348,9 +352,11 @@ export class AuditListener {
   }
 
   @OnEvent(ContentEvents.Published)
-  onContentPublished(e: ContentVersionEvent) {
+  onContentPublished(e: ContentPublishedEvent) {
     return this.write('content.publish', 'content_version', e.versionId, e.actorId, {
       commitSha: e.commitSha,
+      // the live version written again (learning-hub#167)
+      ...(e.reapplied && { reapplied: true }),
     });
   }
 

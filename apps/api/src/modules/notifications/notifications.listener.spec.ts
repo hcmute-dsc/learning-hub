@@ -71,6 +71,7 @@ describe('NotificationsListener', () => {
         tracks: [{ slug: 'sql', title: 'SQL', isNew: false, added: [], changed: ['Ngày 1'] }],
         removed: 0,
       },
+      reapplied: false,
     });
     await flush();
     const msg = channel.send.mock.calls[0][0];
@@ -93,6 +94,29 @@ describe('NotificationsListener', () => {
       },
       previousTrackSources: null,
       changes: { tracks: [], removed: 0 },
+      reapplied: false,
+    });
+    await flush();
+    expect(channel.send).not.toHaveBeenCalled();
+  });
+
+  // learning-hub#167: writing the live version again changes nothing members can read
+  it('posts nothing when the live version is applied again', async () => {
+    const { listener, channel } = setup();
+    listener.onContentPublished({
+      actorId: null,
+      versionId: 'v',
+      commitSha: 'abcdef0123',
+      status: 'published',
+      sourceRepo: 'hcmute-dsc/learning-hub-content',
+      previousCommitSha: 'abcdef0123',
+      trackSources: null,
+      previousTrackSources: null,
+      changes: {
+        tracks: [{ slug: 'sql', title: 'SQL', isNew: false, added: [], changed: [] }],
+        removed: 0,
+      },
+      reapplied: true,
     });
     await flush();
     expect(channel.send).not.toHaveBeenCalled();

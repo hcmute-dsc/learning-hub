@@ -61,7 +61,8 @@ describe('versionActions', () => {
   it('offers publish/reject on drafts and restore on superseded versions, to admins', () => {
     expect(versionActions('draft', true)).toEqual(['publish', 'reject']);
     expect(versionActions('superseded', true)).toEqual(['restore']);
-    expect(versionActions('published', true)).toEqual([]);
+    // learning-hub#167: write the live version again after an app update
+    expect(versionActions('published', true)).toEqual(['reapply']);
     expect(versionActions('rejected', true)).toEqual([]);
   });
 

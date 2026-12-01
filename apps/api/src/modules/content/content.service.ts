@@ -16,6 +16,7 @@ import {
 } from './content.events';
 import { planChanges, type ChangePlan } from './domain/plan';
 import { publishedChanges } from './domain/published-changes';
+import { publishMode } from './domain/publish-mode';
 import {
   CONTENT_SOURCE,
   loadDownloadAssets,
@@ -166,12 +167,15 @@ export class ContentService {
     const version = await this.prisma.contentVersion.findUnique({ where: { id: versionId } });
     if (!version) throw DomainError.notFound('Content version');
     // `superseded` = it was live before: publishing it again is a rollback to that commit.
-    // The diff is recomputed below against today's catalog, so this is safe.
-    if (version.status !== 'draft' && version.status !== 'superseded') {
+    // `published` = it is live: writing it again fills catalog columns added since
+    // (learning-hub#167). The diff is recomputed below against today's catalog, so both are safe.
+    const mode = publishMode(version.status);
+    if (!mode) {
       throw DomainError.conflict(
-        `Only a draft or an older (superseded) version can be published (this version is ${version.status})`,
+        `A ${version.status} version cannot be published; only a draft, the live version or an older one`,
       );
     }
+    const reapplied = mode === 'reapply';
     if (version.sourceRepo !== this.source.sourceRepo) {
       throw DomainError.conflict(
         `This version came from ${version.sourceRepo}, but the configured source is ${this.source.sourceRepo}`,
@@ -201,18 +205,29 @@ export class ContentService {
           await this.writer.apply(tx, tree, plan, version.id);
           const published = await tx.contentVersion.update({
             where: { id: version.id },
-            data: {
-              status: 'published',
-              publishedBy: actorId,
-              publishedAt: now,
-              summary: {
-                ...(version.summary as object),
-                counts: counts(tree),
-                diff: plan.diff,
-                solutionsFrom,
-                appliedAt: now.toISOString(),
-              } as unknown as Prisma.InputJsonValue,
-            },
+            data: reapplied
+              ? {
+                  // keep who published it and the diff of that publish; note the re-apply
+                  status: 'published',
+                  summary: {
+                    ...(version.summary as object),
+                    counts: counts(tree),
+                    reappliedAt: now.toISOString(),
+                    reappliedDiff: plan.diff,
+                  } as unknown as Prisma.InputJsonValue,
+                }
+              : {
+                  status: 'published',
+                  publishedBy: actorId,
+                  publishedAt: now,
+                  summary: {
+                    ...(version.summary as object),
+                    counts: counts(tree),
+                    diff: plan.diff,
+                    solutionsFrom,
+                    appliedAt: now.toISOString(),
+                  } as unknown as Prisma.InputJsonValue,
+                },
           });
           return {
             published,
@@ -234,6 +249,7 @@ export class ContentService {
       trackSources: toTrackSources(published.trackSources),
       previousTrackSources,
       changes: publishedChanges(tree, plan),
+      reapplied,
     } satisfies ContentPublishedEvent);
     return view(published);
   }
