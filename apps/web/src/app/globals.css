@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* Enter/exit animations of the shadcn/ui primitives (animate-in, fade-in-0, zoom-in-95…). */
+@import 'tw-animate-css';
 
 /* Dark mode: the member picks it in /settings (users.theme). The root layout writes
    <html data-theme="light|dark">; without the attribute ("system") the device decides.
@@ -167,6 +169,38 @@
   --color-neutral-soft: var(--neutral-soft);
   --color-neutral-line: var(--neutral-line);
   --color-neutral-solid: var(--neutral-solid);
+}
+
+/* shadcn/ui bridge (learning-hub#285, DESIGN-SYSTEM.md). The primitives in
+   components/ui/primitives use shadcn's colour names (bg-background, text-muted-foreground,
+   ring-ring…). Each name points at one of our tokens, so a primitive follows the brand and
+   the dark theme with no colour of its own. Change a colour in the token, never here. */
+@theme inline {
+  --color-background: var(--surface);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--brand-solid);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--neutral-soft);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--neutral-soft);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--neutral-soft);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--danger);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--color-brand-500);
+}
+
+/* Sonner (toasts) reads these plain variables. */
+:root {
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --radius: 0.75rem;
 }
 
 /* Native controls (scrollbars, form fields) follow the same scheme. */

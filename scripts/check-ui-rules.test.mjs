@@ -50,6 +50,25 @@ test('orange and window.confirm count in pages too', () => {
   assert.deepEqual(countHits(PAGE, source), { orange: 1, confirm: 1 });
 });
 
+test('UI libraries are imported only inside components/ui', () => {
+  const source = [
+    "import { Dialog as DialogPrimitive } from 'radix-ui';",
+    'import { DataTable } from "primereact/datatable";',
+    "import { Button } from 'antd';",
+    "import Box from '@mui/material/Box';",
+  ].join('\n');
+  assert.deepEqual(countHits(PAGE, source), { library: 4 });
+  assert.deepEqual(countHits('apps/web/src/components/ui/primitives/dialog.tsx', source), {});
+});
+
+test('our own components/ui imports are not a UI library', () => {
+  const source = [
+    "import { Dialog } from '@/components/ui/primitives/dialog';",
+    "import { cn } from '@/lib/utils';",
+  ].join('\n');
+  assert.deepEqual(countHits(PAGE, source), {});
+});
+
 test('comments are ignored, URLs are kept', () => {
   const source = [
     '// Replaces window.confirm and the 🔒 emoji.',
