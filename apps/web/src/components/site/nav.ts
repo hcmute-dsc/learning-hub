@@ -22,6 +22,12 @@ export interface NavItem {
 /** The track catalog: public, so guests get it too (learning-hub#165). */
 const TRACKS_LINK: NavItem = { href: '/tracks', label: 'Lộ trình', icon: '🧭' };
 
+/**
+ * "Bản đồ học" (learning-hub#187): public too. Guests get it as a main link; members have
+ * no room left among their four, so it sits at the top of the account menu.
+ */
+export const ROADMAP_LINK: NavItem = { href: '/roadmap', label: 'Bản đồ học', icon: '🗺️' };
+
 /** Main links for people who are signed in. */
 const MEMBER_LINKS: NavItem[] = [
   { href: '/dashboard', label: 'Bảng điều khiển', icon: '🏠' },
@@ -46,11 +52,11 @@ export function canReview(me: Me | null): boolean {
 
 /**
  * Main links in the top bar, 4 for members: members end with Trưng bày, mentors and
- * admins with Review. Guests get "Lộ trình" only, the one public section
- * (learning-hub#165), next to the "Đăng nhập" button.
+ * admins with Review. Guests get the public sections, "Lộ trình" (learning-hub#165) and
+ * "Bản đồ học" (learning-hub#187), next to the "Đăng nhập" button.
  */
 export function mainLinksFor(me: Me | null): NavItem[] {
-  if (!me) return [TRACKS_LINK];
+  if (!me) return [TRACKS_LINK, ROADMAP_LINK];
   return [...MEMBER_LINKS, canReview(me) ? REVIEW_LINK : SHOWCASE_LINK];
 }
 
@@ -62,6 +68,7 @@ export function mainLinksFor(me: Me | null): NavItem[] {
 export function accountLinksFor(me: Me): NavItem[] {
   const adminHref = adminHomeFor(me.roles);
   return [
+    ROADMAP_LINK,
     { href: `/u/${me.githubLogin}`, label: 'Hồ sơ của tôi', icon: '👤' },
     ...(canReview(me) ? [SHOWCASE_LINK] : []),
     { href: '/settings', label: 'Cài đặt', icon: '⚙️' },

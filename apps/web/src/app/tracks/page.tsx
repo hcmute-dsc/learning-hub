@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import type { Paginated, TrackProgress, TrackSummary } from '@hub/shared';
 import { CatalogToolbar } from '@/components/catalog/CatalogToolbar';
@@ -57,6 +58,12 @@ export default async function TracksPage({
         <p className="muted mx-auto mt-3 max-w-xl">
           Mỗi lộ trình gồm bài học ngắn và bài tập thực hành, do chính thành viên CLB viết và
           review.
+        </p>
+        <p className="mt-2 text-sm">
+          Chưa biết học gì trước?{' '}
+          <Link href="/roadmap" className="font-medium text-brand-600 hover:underline">
+            Xem bản đồ học →
+          </Link>
         </p>
       </header>
 

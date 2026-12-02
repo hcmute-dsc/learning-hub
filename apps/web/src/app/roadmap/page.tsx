@@ -1,0 +1,109 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import type { MyRoadmapProgress, RoadmapView } from '@hub/shared';
+import { itemHref } from '@/components/learn/links';
+import { RoadmapLegend, RoadmapMap } from '@/components/roadmap/RoadmapMap';
+import { nodeAnchor } from '@/components/roadmap/RoadmapNodeCard';
+import { doneCount } from '@/components/roadmap/roadmap';
+import { api, getMe } from '@/lib/api';
+import { publicPageMetadata } from '@/lib/seo';
+
+/** Public (learning-hub#187), like the catalog: the map is the same for everyone. */
+export const metadata: Metadata = publicPageMetadata({
+  title: 'Bản đồ học',
+  description:
+    'Bản đồ các chủ đề học của HCMUTE DSC: học gì trước, học gì tiếp, các lộ trình liên quan với nhau thế nào, và bạn đang ở đâu.',
+  path: '/roadmap',
+});
+
+/**
+ * "Bản đồ học", like roadmap.sh (learning-hub#187): every topic across the tracks, how they
+ * relate, and, for a signed-in member, where they are on it. The map comes from
+ * roadmap.yaml in learning-hub-content (CONTENT-SPECIFICATION §3.11).
+ */
+export default async function RoadmapPage() {
+  const me = await getMe();
+  const signedIn = me?.status === 'active';
+  const [{ data: map }, progress] = await Promise.all([
+    api<{ data: RoadmapView }>('/roadmap'),
+    signedIn
+      ? api<{ data: MyRoadmapProgress }>('/me/roadmap').then((r) => r.data)
+      : Promise.resolve(null),
+  ]);
+  const current = progress?.current
+    ? map.nodes.find((n) => n.id === progress.current?.nodeId)
+    : undefined;
+  const count = progress ? doneCount(map, progress) : null;
+
+  return (
+    <section>
+      <header className="motion-fade-up max-w-2xl">
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Bản đồ học</h1>
+        <p className="muted mt-3">
+          Các chủ đề CLB đang dạy và cách chúng nối với nhau: học gì trước, học gì tiếp. Mỗi ô là
+          một{' '}
+          <Link href="/tracks" className="text-brand-600 hover:underline">
+            lộ trình
+          </Link>{' '}
+          hoặc một chương trong lộ trình; bấm vào tên để mở.
+        </p>
+      </header>
+
+      {progress && (
+        <div className="surface mt-6 rounded-xl p-4 text-sm" role="status">
+          {current ? (
+            <p>
+              Bạn đang ở{' '}
+              <a href={`#${nodeAnchor(current.id)}`} className="font-semibold hover:underline">
+                {current.title}
+              </a>
+              {progress.current?.next && (
+                <>
+                  {' '}
+                  ·{' '}
+                  <Link
+                    href={itemHref(progress.current.next)}
+                    className="font-semibold text-brand-600 hover:underline"
+                  >
+                    Tiếp tục: {progress.current.next.title} →
+                  </Link>
+                </>
+              )}
+            </p>
+          ) : (
+            <p>Bạn chưa học lộ trình nào trên bản đồ. Chọn một ô ở hàng đầu tiên để bắt đầu.</p>
+          )}
+          {count && count.total > 0 && (
+            <p className="muted mt-1">
+              Đã xong {count.done}/{count.total} chủ đề.
+            </p>
+          )}
+        </div>
+      )}
+
+      {map.nodes.length === 0 ? (
+        <p className="muted mt-10">
+          Bản đồ học đang được chuẩn bị. Bạn xem các lộ trình ở trang Lộ trình nhé.
+        </p>
+      ) : (
+        <>
+          <div className="mt-6">
+            <RoadmapLegend signedIn={!!progress} />
+          </div>
+          <div className="mt-10">
+            <RoadmapMap map={map} progress={progress} />
+          </div>
+        </>
+      )}
+
+      {!me && (
+        <p className="muted mt-10 text-sm">
+          <Link href="/login" className="font-semibold text-brand-600 hover:underline">
+            Đăng nhập
+          </Link>{' '}
+          để thấy bạn đã học tới đâu trên bản đồ.
+        </p>
+      )}
+    </section>
+  );
+}

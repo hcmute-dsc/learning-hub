@@ -10,13 +10,14 @@ export const dynamic = 'force-dynamic';
 
 /**
  * /sitemap.xml (learning-hub#165): the public pages only. The front page, the catalog,
- * the contribution guide, and each track with its "Cài đặt", "Tài liệu thêm" and
+ * the learning map (learning-hub#187), the contribution guide, and each track with its "Cài đặt", "Tài liệu thêm" and
  * "Từ vựng" pages when it has them. If the API is down, the fixed pages are still listed.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, changeFrequency: 'weekly', priority: 1 },
     { url: `${SITE_URL}/tracks`, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${SITE_URL}/roadmap`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${SITE_URL}/contribute`, changeFrequency: 'monthly', priority: 0.4 },
   ];
   try {
@@ -31,7 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (track.hasGlossary) entries.push({ url: `${base}/glossary`, priority: 0.5 });
     }
   } catch {
-    // keep the two fixed entries
+    // keep the fixed entries
   }
   return entries;
 }

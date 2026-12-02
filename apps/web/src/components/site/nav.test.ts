@@ -19,8 +19,8 @@ const person = (roles: Me['roles'], status: Me['status'] = 'active'): Me => ({
 const labels = (items: { label: string }[]) => items.map((i) => i.label);
 
 describe('mainLinksFor', () => {
-  it('gives guests the public track catalog only (learning-hub#165)', () => {
-    expect(mainLinksFor(null).map((l) => l.href)).toEqual(['/tracks']);
+  it('gives guests the public sections: catalog (#165) and learning map (#187)', () => {
+    expect(mainLinksFor(null).map((l) => l.href)).toEqual(['/tracks', '/roadmap']);
   });
 
   it('gives members four links, the showcase last, and no Review', () => {
@@ -67,9 +67,10 @@ describe('canReview', () => {
 });
 
 describe('accountLinksFor', () => {
-  it('lists the profile and settings for everyone', () => {
+  it('lists the learning map, the profile and settings for everyone', () => {
     expect(accountLinksFor(person(['member'])).map(({ href, label }) => ({ href, label }))).toEqual(
       [
+        { href: '/roadmap', label: 'Bản đồ học' },
         { href: '/u/mai', label: 'Hồ sơ của tôi' },
         { href: '/settings', label: 'Cài đặt' },
       ],

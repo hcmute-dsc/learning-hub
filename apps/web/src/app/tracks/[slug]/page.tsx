@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import type { TrackItemsProgress } from '@hub/shared';
 import { CohortChipLink } from '@/components/cohort/CohortChipLink';
 import { JoinCohortBanner } from '@/components/cohort/JoinCohortBanner';
@@ -125,6 +126,12 @@ export default async function TrackPage({
       {(!member || track.outcomes.length > 0) && (
         <TrackOutcomes outcomes={track.outcomes} modules={track.modules} />
       )}
+
+      <p className="text-sm">
+        <Link href="/roadmap" className="font-medium text-brand-600 hover:underline">
+          🗺️ Xem lộ trình này trên bản đồ học: học gì trước, học gì sau
+        </Link>
+      </p>
 
       <TrackMentors mentors={mentors} />
 

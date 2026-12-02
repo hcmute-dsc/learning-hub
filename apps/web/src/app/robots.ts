@@ -3,14 +3,14 @@ import { SITE_URL } from '@/lib/seo';
 
 /**
  * /robots.txt (learning-hub#165). Search engines may read the public pages: the front
- * page, /contribute, /tracks and every track's overview, setup, resources and glossary.
+ * page, /contribute, /tracks, /roadmap (learning-hub#187) and every track's overview, setup, resources and glossary.
  * Everything else needs sign-in, so crawling it only produces redirects to /login.
  */
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: '*',
-      allow: ['/', '/tracks', '/contribute'],
+      allow: ['/', '/tracks', '/roadmap', '/contribute'],
       disallow: [
         '/api/',
         '/admin',
