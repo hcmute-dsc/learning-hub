@@ -2,8 +2,8 @@ import { TRACK_DOC_PAGES, type Role, type TrackDocPage } from '@hub/shared';
 import { glossaryHref } from './glossary';
 
 /**
- * Optional track pages "Cài đặt" and "Tài liệu thêm" (CONTENT-SPECIFICATION §3.1b,
- * learning-hub#44), like the "Installation" and "Resources" pages of an Exercism track.
+ * Optional track pages "Chuẩn bị máy" and "Tài liệu thêm" (CONTENT-SPECIFICATION §3.1b,
+ * learning-hub#44, renamed in #258 to avoid colliding with account "Cài đặt").
  * Pure functions: tested in track-docs.test.ts.
  */
 
@@ -11,7 +11,7 @@ import { glossaryHref } from './glossary';
 export type TrackDocFlags = Record<TrackDocPage, boolean>;
 
 export const TRACK_DOC_LABEL: Record<TrackDocPage, string> = {
-  setup: 'Cài đặt',
+  setup: 'Chuẩn bị máy',
   resources: 'Tài liệu thêm',
 };
 

@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import type { TrackItemsProgress } from '@hub/shared';
+import type { MyRoadmapProgress, RoadmapView, TrackItemsProgress } from '@hub/shared';
 import { CohortChipLink } from '@/components/cohort/CohortChipLink';
 import { JoinCohortBanner } from '@/components/cohort/JoinCohortBanner';
 import { EnrollButton } from '@/components/learn/EnrollButton';
 import { ModuleOutline } from '@/components/learn/ModuleOutline';
 import { OpenModuleFromHash } from '@/components/learn/OpenModuleFromHash';
-import { SignInToLearn } from '@/components/learn/SignInToLearn';
-import { JsonLd } from '@/components/seo/JsonLd';
+import { PendingToLearn, SignInToLearn } from '@/components/learn/SignInToLearn';
+import { trackOverviewVisibility, trackViewerState } from '@/components/learn/track-cta';
 import { countDone, openModuleIndex } from '@/components/learn/track-progress';
+import { trackPrerequisites } from '@/components/roadmap/roadmap';
+import { JsonLd } from '@/components/seo/JsonLd';
 import { ProgressPanel } from '@/components/track/ProgressPanel';
 import { StatCards } from '@/components/track/StatCards';
 import { TrackHeader } from '@/components/track/TrackHeader';
@@ -18,12 +20,12 @@ import { TrackTabs } from '@/components/track/TrackTabs';
 import { trackTabs } from '@/components/track/track-docs';
 import {
   countByKind,
-  firstTrackItem,
   groupTrackItemsByModule,
   listTrackItems,
 } from '@/components/track/track-items';
+import { Alert } from '@/components/ui/Alert';
 import { Icon } from '@/components/ui/Icon';
-import { getMe } from '@/lib/api';
+import { api, getMe } from '@/lib/api';
 import { loadCohortInvite, loadMyCohortChips } from '@/lib/cohort';
 import { courseJsonLd, metaDescription, publicPageMetadata } from '@/lib/seo';
 import { canSeeTrackStats, loadTrack, loadTrackMentors, loadTrackProgress } from '@/lib/track';
@@ -51,9 +53,9 @@ const GUEST_PROGRESS: TrackItemsProgress = {
 
 /**
  * Track overview, in the spirit of Exercism's track page (e.g. exercism.org/tracks/go).
- * Public (learning-hub#165): visitors who are not signed in, and accounts still waiting for
- * approval, see the outline and "Đăng nhập để học"; the member-only calls (progress,
- * cohorts) are skipped for them. Lessons and exercises still need sign-in.
+ * Public (learning-hub#165): guests see outcomes and outline without 0-count noise (#247),
+ * pending accounts see an approval notice instead of a login loop (#244), and members get
+ * one primary CTA in TrackHeader (#246) plus prerequisite status from /roadmap (#248).
  */
 export default async function TrackPage({
   params,
@@ -65,15 +67,25 @@ export default async function TrackPage({
   // there. loadTrackProgress has no such mapping, so it must not fail first.
   const track = await loadTrack(slug);
   const me = await getMe();
-  const member = me?.status === 'active';
-  const [progress, canSeeStats, mentors, chips, invite] = await Promise.all([
-    member ? loadTrackProgress(slug) : GUEST_PROGRESS,
-    canSeeTrackStats(),
-    loadTrackMentors(slug),
-    member ? loadMyCohortChips() : [],
-    // the invitation link /tracks/<slug>?cohort=<code> (learning-hub#134)
-    member && typeof cohort === 'string' ? loadCohortInvite(slug, cohort) : null,
-  ]);
+  const viewer = trackViewerState(me);
+  const member = viewer === 'member';
+  const [progress, canSeeStats, mentors, chips, invite, roadmap, roadmapProgress] =
+    await Promise.all([
+      member ? loadTrackProgress(slug) : GUEST_PROGRESS,
+      canSeeTrackStats(),
+      loadTrackMentors(slug),
+      member ? loadMyCohortChips() : [],
+      // the invitation link /tracks/<slug>?cohort=<code> (learning-hub#134)
+      member && typeof cohort === 'string' ? loadCohortInvite(slug, cohort) : null,
+      api<{ data: RoadmapView }>('/roadmap')
+        .then((r) => r.data)
+        .catch(() => null),
+      member
+        ? api<{ data: MyRoadmapProgress }>('/me/roadmap')
+            .then((r) => r.data)
+            .catch(() => null)
+        : Promise.resolve(null),
+    ]);
   // after sign-in, come back here, with the cohort invitation if there was one
   const returnTo =
     typeof cohort === 'string'
@@ -86,8 +98,60 @@ export default async function TrackPage({
   const byKind = countByKind(items);
   const overall = countDone(track.modules, progress);
   const openIndex = openModuleIndex(track.modules, progress, progress.enrolled);
-  // Guests have GUEST_PROGRESS.next = null; point "Bắt đầu với" at the first item (#197).
-  const nextItem = progress.next ?? (!progress.enrolled ? firstTrackItem(track.modules) : null);
+  const visibility = trackOverviewVisibility(viewer, items.length);
+  const prereqs = trackPrerequisites(roadmap, track.slug, roadmapProgress);
+
+  const headerAction =
+    viewer === 'member' ? (
+      <EnrollButton
+        slug={track.slug}
+        enrolled={progress.enrolled}
+        completed={progress.completed}
+        next={progress.next}
+        hasSetup={track.docs.setup}
+        doneCount={overall.done}
+      />
+    ) : viewer === 'pending' ? (
+      <PendingToLearn />
+    ) : (
+      <SignInToLearn returnTo={returnTo} />
+    );
+
+  const prereqBanner =
+    prereqs.items.length > 0 ? (
+      <Alert tone={prereqs.unmet ? 'warning' : member ? 'success' : 'info'} title="Cần học trước">
+        <ul className="mt-1 space-y-1">
+          {prereqs.items.map((item) => (
+            <li key={item.id} className="flex flex-wrap items-center gap-1.5">
+              {item.href ? (
+                item.href.startsWith('/') ? (
+                  <Link href={item.href} className="font-semibold underline underline-offset-2">
+                    {item.title}
+                  </Link>
+                ) : (
+                  <a
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold underline underline-offset-2"
+                  >
+                    {item.title}
+                    <Icon name="external" size="sm" />
+                  </a>
+                )
+              ) : (
+                <span className="font-semibold">{item.title}</span>
+              )}
+              {item.percent !== null && (
+                <span className="text-xs">
+                  ({item.done ? 'đã xong' : `bạn đã xong ${item.percent}%`})
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Alert>
+    ) : null;
 
   return (
     <article className="space-y-6 sm:space-y-8">
@@ -99,18 +163,8 @@ export default async function TrackPage({
         estHours={track.estHours}
         lessonCount={byKind.lessons.total}
         exerciseCount={byKind.exercises.total}
-        action={
-          member ? (
-            <EnrollButton
-              slug={track.slug}
-              enrolled={progress.enrolled}
-              completed={progress.completed}
-              next={progress.next}
-            />
-          ) : (
-            <SignInToLearn returnTo={returnTo} />
-          )
-        }
+        beforeAction={prereqBanner}
+        action={headerAction}
       />
       <JsonLd data={courseJsonLd(track)} />
 
@@ -119,21 +173,16 @@ export default async function TrackPage({
 
       <TrackTabs tabs={trackTabs(track.slug, { ...track, canSeeStats }, 'overview')} />
 
-      <ProgressPanel
-        items={items}
-        moduleGroups={moduleGroups}
-        percent={overall.percent}
-        enrolled={progress.enrolled}
-      />
-
-      {items.length > 0 && (
-        <StatCards
-          lessons={byKind.lessons}
-          exercises={byKind.exercises}
-          next={nextItem}
+      {visibility.showProgress && (
+        <ProgressPanel
+          items={items}
+          moduleGroups={moduleGroups}
+          percent={overall.percent}
           enrolled={progress.enrolled}
         />
       )}
+
+      {visibility.showStats && <StatCards lessons={byKind.lessons} exercises={byKind.exercises} />}
 
       {/* members see it when the track has outcomes; visitors also get the chapters
           as a stand-in until then (learning-hub#167) */}
@@ -143,7 +192,7 @@ export default async function TrackPage({
 
       <p className="text-sm">
         <Link
-          href="/roadmap"
+          href={prereqs.roadmapHref}
           className="inline-flex items-center gap-1.5 font-medium text-brand hover:underline"
         >
           <Icon name="roadmap" size="sm" />
@@ -180,7 +229,7 @@ export default async function TrackPage({
         )}
       </section>
 
-      {!member && track.modules.length > 0 && (
+      {viewer === 'guest' && track.modules.length > 0 && (
         <div className="surface flex flex-col items-start gap-3 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <p className="font-medium">
             Miễn phí cho thành viên HCMUTE DSC. Bài học, bài tập và góp ý của mentor mở ra sau khi

@@ -23,6 +23,14 @@ export const CLUB_LINKS = {
   conduct: 'https://github.com/hcmute-dsc/.github/blob/master/CODE_OF_CONDUCT.md',
   /** registry of tracks (ADR-10); each track lives in its own repo */
   content: 'https://github.com/hcmute-dsc/learning-hub-content',
+  /** club mentoring site (learning-hub#259) */
+  mentoring: 'https://mentoring.hcmute-dsc.io.vn',
+  /** GitHub email settings page for pending accounts (#244) */
+  githubEmails: 'https://github.com/settings/emails',
+  /** club Discord / contact channel for pending accounts (#244) */
+  discord: process.env.NEXT_PUBLIC_CLUB_DISCORD_URL ?? `${CLUB_SITE}/#contact`,
+  /** temporary Git & GitHub guide while the Hub Git track is planned (#243) */
+  gitGuide: process.env.NEXT_PUBLIC_GIT_GUIDE_URL ?? 'https://docs.github.com/vi/get-started',
 };
 
 export interface ClubProject {

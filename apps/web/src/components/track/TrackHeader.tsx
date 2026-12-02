@@ -26,6 +26,7 @@ export function TrackHeader({
   estHours,
   lessonCount,
   exerciseCount,
+  beforeAction,
   action,
 }: {
   title: string;
@@ -35,6 +36,7 @@ export function TrackHeader({
   estHours: number | null;
   lessonCount: number;
   exerciseCount: number;
+  beforeAction?: ReactNode;
   action: ReactNode;
 }) {
   const visual = trackVisual({ title, tags, level });
@@ -82,6 +84,7 @@ export function TrackHeader({
               </li>
             </ul>
 
+            {beforeAction && <div className="mt-4">{beforeAction}</div>}
             <div className="mt-5">{action}</div>
           </div>
         </div>
