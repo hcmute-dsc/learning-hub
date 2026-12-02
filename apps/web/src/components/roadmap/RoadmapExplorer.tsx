@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MyRoadmapProgress, RoadmapView } from '@hub/shared';
 import { InlineMarkdown } from '@/components/markdown/InlineMarkdown';
+import type { GraphLayout } from './graph-layout';
+import { RoadmapGraph, type GraphHandlers } from './RoadmapGraph';
 import { RoadmapNodeCard } from './RoadmapNodeCard';
 import { RoadmapPanel } from './RoadmapPanel';
 import { highlightOf, laneGroups, nodeAnchor, statusOf, type NodeDetail } from './roadmap';
@@ -17,22 +19,40 @@ const HASH = /^#node-(.+)$/;
  * lanes relate is shown on demand: pointing at or opening a topic lights up the related
  * ones with their relation ("Cần học trước"…) and dims the rest, and the panel lists them.
  *
+ * From `lg` the same topics show as a graph with lines between them (learning-hub#298,
+ * RoadmapGraph); the spine stays for phones, where a graph is too small to read. Both share
+ * the state below, so the panel, the highlight and the keyboard work the same on each.
+ *
  * `#node-<id>` in the address opens that topic, so a topic can be shared as a link.
  */
+
+const WIDE = '(min-width: 64rem)';
+
+/** The card of a topic in the layout on screen (the other one is display: none). */
+function visible(...els: (HTMLButtonElement | undefined)[]) {
+  return els.find((el) => el && el.offsetParent !== null);
+}
+
 export function RoadmapExplorer({
   map,
   progress,
   details,
+  layout,
 }: {
   map: RoadmapView;
   progress: MyRoadmapProgress | null;
   details: Record<string, NodeDetail>;
+  /** null when ELK failed: then every screen gets the spine */
+  layout: GraphLayout | null;
 }) {
   const groups = useMemo(() => laneGroups(map), [map]);
   const currentId = progress?.current?.nodeId ?? null;
   const [selected, setSelected] = useState<string | null>(null);
   const [pointed, setPointed] = useState<string | null>(null);
   const cards = useRef(new Map<string, HTMLButtonElement>());
+  const graphCards = useRef(new Map<string, HTMLButtonElement>());
+  const [center, setCenter] = useState<{ id: string; nonce: number } | null>(null);
+  const card = (id: string) => visible(cards.current.get(id), graphCards.current.get(id));
 
   const focusId = selected ?? pointed;
   const related = useMemo(() => highlightOf(map, focusId), [map, focusId]);
@@ -42,14 +62,18 @@ export function RoadmapExplorer({
       if (!details[id]) return;
       setSelected(id);
       history.replaceState(null, '', `#${nodeAnchor(id)}`);
-      if (scroll) {
-        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        cards.current
-          .get(id)
-          ?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+      if (!scroll) return;
+      if (layout && window.matchMedia(WIDE).matches) {
+        // on the graph: move the view to the topic, the page stays where it is
+        setCenter((c) => ({ id, nonce: (c?.nonce ?? 0) + 1 }));
+        return;
       }
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      cards.current
+        .get(id)
+        ?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
     },
-    [details],
+    [details, layout],
   );
 
   const close = useCallback(() => {
@@ -57,7 +81,7 @@ export function RoadmapExplorer({
     setSelected(null);
     history.replaceState(null, '', location.pathname + location.search);
     // back to the topic the panel was about (learning-hub#231)
-    if (id) cards.current.get(id)?.focus({ preventScroll: true });
+    if (id) card(id)?.focus({ preventScroll: true });
   }, [selected]);
 
   // open the topic named in the address, now and when an in-page link changes it
@@ -71,9 +95,36 @@ export function RoadmapExplorer({
     return () => window.removeEventListener('hashchange', fromHash);
   }, [open]);
 
+  const handlers = useMemo(
+    (): GraphHandlers => ({
+      onOpen: (id) => (id === selected ? close() : open(id, false)),
+      onPoint: (id, on) => setPointed((was) => (on ? id : was === id ? null : was)),
+      register: (id, el) => {
+        if (el) graphCards.current.set(id, el);
+        else graphCards.current.delete(id);
+      },
+    }),
+    [selected, close, open],
+  );
+  const graphState = useMemo(
+    () => ({ focusId, selected, related, center }),
+    [focusId, selected, related, center],
+  );
+
   return (
     <>
-      <div className="relative">
+      {layout && (
+        <div className="hidden lg:block">
+          <RoadmapGraph
+            map={map}
+            layout={layout}
+            progress={progress}
+            state={graphState}
+            handlers={handlers}
+          />
+        </div>
+      )}
+      <div className={`relative ${layout ? 'lg:hidden' : ''}`}>
         {/* the spine: left on phones, centre on wide screens */}
         <span
           aria-hidden="true"
