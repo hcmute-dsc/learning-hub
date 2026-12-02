@@ -4,8 +4,7 @@ import type { MyRoadmapProgress, RoadmapView, TrackItemsProgress } from '@hub/sh
 import { itemHref } from '@/components/learn/links';
 import { RoadmapExplorer } from '@/components/roadmap/RoadmapExplorer';
 import { RoadmapLegend } from '@/components/roadmap/RoadmapLegend';
-import { nodeAnchor } from '@/components/roadmap/RoadmapNodeCard';
-import { doneCount, nodeDetail, type NodeDetail } from '@/components/roadmap/roadmap';
+import { doneCount, nodeAnchor, nodeDetail, type NodeDetail } from '@/components/roadmap/roadmap';
 import { api, getMe } from '@/lib/api';
 import type { TrackDetail } from '@/lib/track';
 import { loginHref } from '@/lib/login-href';

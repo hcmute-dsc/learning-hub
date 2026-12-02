@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MyRoadmapProgress, RoadmapView } from '@hub/shared';
 import { InlineMarkdown } from '@/components/markdown/InlineMarkdown';
-import { RoadmapNodeCard, nodeAnchor } from './RoadmapNodeCard';
+import { RoadmapNodeCard } from './RoadmapNodeCard';
 import { RoadmapPanel } from './RoadmapPanel';
-import { highlightOf, laneGroups, statusOf, type NodeDetail } from './roadmap';
+import { highlightOf, laneGroups, nodeAnchor, statusOf, type NodeDetail } from './roadmap';
 
 const HASH = /^#node-(.+)$/;
 

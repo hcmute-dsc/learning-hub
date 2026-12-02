@@ -3,8 +3,7 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { InlineMarkdown } from '@/components/markdown/InlineMarkdown';
-import { PANEL_ID } from './RoadmapNodeCard';
-import { statusLabel, type NodeDetail } from './roadmap';
+import { PANEL_ID, statusLabel, type NodeDetail } from './roadmap';
 
 /**
  * Details of one topic on "Bản đồ học" (learning-hub#231): a side panel on wide screens, a

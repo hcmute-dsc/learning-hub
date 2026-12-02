@@ -19,6 +19,15 @@ import { LEVEL_LABEL } from '@/lib/labels';
  * one vertical spine (like roadmap.sh), and builds the data of the detail panel.
  */
 
+/**
+ * Anchor of a node on /roadmap: `#node-<id>` opens its panel (shareable link). Kept here,
+ * not in a 'use client' file: the server page calls it too (learning-hub#276).
+ */
+export const nodeAnchor = (id: string) => `node-${id}`;
+
+/** Id of the detail panel, for `aria-controls`. */
+export const PANEL_ID = 'roadmap-panel';
+
 export type Side = 'left' | 'right';
 
 export interface PlacedNode {

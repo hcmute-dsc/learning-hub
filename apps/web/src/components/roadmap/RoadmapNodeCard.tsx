@@ -3,13 +3,7 @@
 import { forwardRef } from 'react';
 import type { RoadmapNodeProgress, RoadmapNodeView } from '@hub/shared';
 import { plainInlineMarkdown } from '@/components/markdown/inline-markdown';
-import { kickerOf, statusLabel } from './roadmap';
-
-/** Anchor of a node on /roadmap: `#node-<id>` opens its panel (shareable link). */
-export const nodeAnchor = (id: string) => `node-${id}`;
-
-/** Id of the detail panel, for `aria-controls`. */
-export const PANEL_ID = 'roadmap-panel';
+import { kickerOf, nodeAnchor, PANEL_ID, statusLabel } from './roadmap';
 
 const FRAME: Record<RoadmapNodeProgress['status'] | 'guest' | 'planned', string> = {
   done: 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950',
