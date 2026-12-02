@@ -150,6 +150,36 @@ describe('toTrackDetail', () => {
       null,
     ]);
   });
+
+  it('includes lesson and exercise sourcePath for internal Hub link rewriting (#194, #209)', () => {
+    const base = trackRow().modules[0];
+    const row = trackRow({
+      modules: [
+        {
+          ...base,
+          lessons: [
+            {
+              ...base.lessons[0],
+              sourcePath: 'tracks/sql-30-days/modules/01-foundations/lessons/01.md',
+            },
+          ],
+          exercises: [
+            {
+              ...base.exercises[0],
+              sourcePath: 'tracks/sql-30-days/modules/01-foundations/exercises/01/exercise.yaml',
+            },
+          ],
+        },
+      ],
+    });
+    const detail = toTrackDetail(row, null);
+    expect(detail.modules[0].lessons[0].sourcePath).toBe(
+      'tracks/sql-30-days/modules/01-foundations/lessons/01.md',
+    );
+    expect(detail.modules[0].exercises[0].sourcePath).toBe(
+      'tracks/sql-30-days/modules/01-foundations/exercises/01/exercise.yaml',
+    );
+  });
 });
 
 describe('track pages (learning-hub#44)', () => {

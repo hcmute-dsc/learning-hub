@@ -4,6 +4,7 @@ import {
   glossaryGroups,
   glossaryHref,
   glossaryLetter,
+  glossarySearchPlaceholder,
   letterId,
   matchesGlossaryQuery,
 } from './glossary';
@@ -90,5 +91,16 @@ describe('matchesGlossaryQuery', () => {
 
   it('needs every word of the query', () => {
     expect(matchesGlossaryQuery(init, 'khởi commit')).toBe(false);
+  });
+});
+
+describe('glossarySearchPlaceholder (learning-hub#203)', () => {
+  it('uses examples from the track terms instead of hardcoded Git words', () => {
+    expect(
+      glossarySearchPlaceholder([term('PRIMARY KEY', { literal: 'khóa chính' }), term('JOIN')]),
+    ).toBe('PRIMARY KEY, khóa chính…');
+    expect(glossarySearchPlaceholder([term('SELECT'), term('WHERE')])).toBe('SELECT, WHERE…');
+    expect(glossarySearchPlaceholder([term('SELECT')])).toBe('SELECT…');
+    expect(glossarySearchPlaceholder([])).toBe('Nhập từ cần tìm…');
   });
 });

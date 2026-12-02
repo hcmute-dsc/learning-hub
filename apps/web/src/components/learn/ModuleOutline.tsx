@@ -23,8 +23,15 @@ export interface ModuleOutlineData {
     /** one-paragraph summary from the front matter (learning-hub#171), null when none */
     summary: string | null;
     estMinutes: number | null;
+    sourcePath?: string;
   }[];
-  exercises: { id: string; title: string; type: ExerciseType; difficulty: Difficulty }[];
+  exercises: {
+    id: string;
+    title: string;
+    type: ExerciseType;
+    difficulty: Difficulty;
+    sourcePath?: string;
+  }[];
 }
 
 /**

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type ComponentPropsWithoutRef } from 'react';
-import { useOverflowFlag } from './use-overflow';
+import { scrollRegionProps, useOverflowFlag } from './use-overflow';
 
 /**
  * A code block of a lesson with a "Chép" (copy) button in its top-right corner.
@@ -11,7 +11,7 @@ import { useOverflowFlag } from './use-overflow';
 export function CodeBlock(props: ComponentPropsWithoutRef<'pre'>) {
   const preRef = useRef<HTMLPreElement>(null);
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
-  useOverflowFlag(preRef);
+  const overflow = useOverflowFlag(preRef);
 
   async function copy() {
     const text = preRef.current?.innerText.replace(/\n$/, '') ?? '';
@@ -30,7 +30,7 @@ export function CodeBlock(props: ComponentPropsWithoutRef<'pre'>) {
   const label = { idle: 'Chép', copied: '✓ Đã chép', failed: 'Bấm Ctrl+C' }[state];
   return (
     <div className="code-block group/code relative">
-      <pre ref={preRef} tabIndex={0} {...props} />
+      <pre ref={preRef} {...scrollRegionProps(overflow, 'Đoạn code')} {...props} />
       <button
         type="button"
         onClick={copy}

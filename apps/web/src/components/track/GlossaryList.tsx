@@ -4,7 +4,12 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { TrackGlossaryView } from '@hub/shared';
 import { lessonHref } from '@/components/learn/links';
-import { glossaryGroups, letterId, matchesGlossaryQuery } from './glossary';
+import {
+  glossaryGroups,
+  glossarySearchPlaceholder,
+  letterId,
+  matchesGlossaryQuery,
+} from './glossary';
 
 type Term = TrackGlossaryView['terms'][number];
 
@@ -31,7 +36,7 @@ export function GlossaryList({ terms }: { terms: Term[] }) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="init, khởi tạo…"
+            placeholder={glossarySearchPlaceholder(terms)}
             className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
           />
         </label>

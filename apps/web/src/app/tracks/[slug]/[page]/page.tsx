@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ReportContentButton } from '@/components/content-report/ReportContentButton';
 import { Breadcrumbs } from '@/components/learn/Breadcrumbs';
-import { editOnGitHubUrl } from '@/components/markdown/content-url';
+import { editOnGitHubUrl, trackContentLinks } from '@/components/markdown/content-url';
 import { getMe } from '@/lib/api';
 import { Markdown } from '@/components/markdown/Markdown';
 import { downloadLinks } from '@/components/track/downloads';
@@ -97,7 +97,13 @@ export default async function TrackDocPage({ params }: Params) {
 
       {doc.bodyMd && (
         <div className="max-w-[60rem]">
-          <Markdown source={doc.bodyMd} origin={doc.source} downloads={links} />
+          <Markdown
+            source={doc.bodyMd}
+            origin={doc.source}
+            downloads={links}
+            trackLinks={trackContentLinks(track)}
+            pageTitle={TRACK_DOC_LABEL[page]}
+          />
         </div>
       )}
 

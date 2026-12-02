@@ -224,6 +224,7 @@ main:has(> .page-wide) {
 .markdown h5,
 .markdown h6 {
   margin-top: 1.6em;
+  scroll-margin-top: 5rem;
   font-weight: 700;
   line-height: 1.3;
 }

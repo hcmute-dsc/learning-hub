@@ -111,12 +111,26 @@ export class CatalogService {
             lessons: {
               where: { status: 'active' },
               orderBy: { position: 'asc' },
-              select: { id: true, slug: true, title: true, summary: true, estMinutes: true },
+              select: {
+                id: true,
+                slug: true,
+                title: true,
+                summary: true,
+                estMinutes: true,
+                sourcePath: true,
+              },
             },
             exercises: {
               where: { status: 'active' },
               orderBy: { position: 'asc' },
-              select: { id: true, slug: true, title: true, type: true, difficulty: true },
+              select: {
+                id: true,
+                slug: true,
+                title: true,
+                type: true,
+                difficulty: true,
+                sourcePath: true,
+              },
             },
           },
         },

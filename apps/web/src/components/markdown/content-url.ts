@@ -39,10 +39,92 @@ export function githubBlobUrl(origin: ContentOrigin): string | null {
   return `https://github.com/${origin.repo}/blob/${origin.commitSha}/${origin.path}`;
 }
 
+/** Map of repo-relative POSIX paths to internal Hub routes (learning-hub#194, #209). */
+export type TrackContentLinks = ReadonlyMap<string, string>;
+
+export interface TrackLinkSource {
+  slug: string;
+  source: { repo: string; commitSha: string; path: string };
+  docs?: { setup?: boolean; resources?: boolean };
+  hasGlossary?: boolean;
+  modules: {
+    lessons: { id: string; sourcePath?: string }[];
+    exercises: { id: string; sourcePath?: string }[];
+  }[];
+}
+
+function normalizeRepoPath(path: string): string {
+  return path.replace(/^\/+|\/+$/g, '');
+}
+
+function trackDirOf(trackSourcePath: string): string {
+  const clean = normalizeRepoPath(trackSourcePath);
+  return clean.endsWith('/track.yaml') ? clean.slice(0, -'/track.yaml'.length) : clean;
+}
+
+/**
+ * Builds the lookup table that turns relative Markdown links between lessons, exercises
+ * and track docs into internal Hub routes instead of GitHub blob URLs (learning-hub#209).
+ */
+export function trackContentLinks(track: TrackLinkSource): TrackContentLinks {
+  const map = new Map<string, string>();
+  const trackDir = trackDirOf(track.source.path);
+  const trackBase = `/tracks/${encodeURIComponent(track.slug)}`;
+  if (trackDir) {
+    map.set(`${trackDir}/track.yaml`, trackBase);
+    map.set(`${trackDir}/README.md`, trackBase);
+    if (track.docs?.setup) map.set(`${trackDir}/docs/setup.md`, `${trackBase}/setup`);
+    if (track.docs?.resources) map.set(`${trackDir}/docs/resources.md`, `${trackBase}/resources`);
+    if (track.hasGlossary) map.set(`${trackDir}/glossary.yaml`, `${trackBase}/glossary`);
+  }
+  for (const mod of track.modules) {
+    for (const lesson of mod.lessons) {
+      if (!lesson.sourcePath) continue;
+      map.set(normalizeRepoPath(lesson.sourcePath), `/lessons/${encodeURIComponent(lesson.id)}`);
+    }
+    for (const exercise of mod.exercises) {
+      if (!exercise.sourcePath) continue;
+      const clean = normalizeRepoPath(exercise.sourcePath);
+      const href = `/exercises/${encodeURIComponent(exercise.id)}`;
+      map.set(clean, href);
+      if (clean.endsWith('/exercise.yaml')) {
+        const dir = clean.slice(0, -'/exercise.yaml'.length);
+        map.set(`${dir}/statement.md`, href);
+        map.set(dir, href);
+      }
+    }
+  }
+  return map;
+}
+
+/**
+ * ContentOrigin for an exercise's `statement.md`, derived from the track outline's
+ * `exercise.sourcePath` (`…/exercise.yaml` → `…/statement.md`) so relative links inside
+ * exercise statements resolve cleanly (learning-hub#194).
+ */
+export function exerciseStatementOrigin(
+  track: TrackLinkSource,
+  exerciseId: string,
+): ContentOrigin | null {
+  for (const mod of track.modules) {
+    const found = mod.exercises.find((e) => e.id === exerciseId);
+    if (found?.sourcePath) {
+      const clean = normalizeRepoPath(found.sourcePath);
+      const path = clean.endsWith('/exercise.yaml')
+        ? `${clean.slice(0, -'/exercise.yaml'.length)}/statement.md`
+        : clean;
+      return { repo: track.source.repo, commitSha: track.source.commitSha, path };
+    }
+  }
+  return null;
+}
+
 /**
  * Rewrites one URL found in a Markdown document.
  * - absolute URLs, protocol-relative URLs and in-page anchors (#x) are kept;
  * - with no origin everything is kept (nothing to resolve against);
+ * - a link to another lesson, exercise or track doc (`trackLinks`, learning-hub#194, #209) →
+ *   the internal Hub page (preserving `#anchor` / `?query`);
  * - a link to a file or folder of the track's downloads (`downloads`, learning-hub#170) →
  *   the hub's file viewer or the bundle's card, so members never need the repo;
  * - GitHub repo: images → raw.githubusercontent.com so the browser gets the file
@@ -55,6 +137,7 @@ export function rewriteContentUrl(
   kind: 'image' | 'link',
   origin: ContentOrigin | null,
   downloads: DownloadLinks | null = null,
+  trackLinks: TrackContentLinks | null = null,
 ): string {
   if (!origin) return url;
   if (url === '' || url.startsWith('#') || url.startsWith('//') || HAS_SCHEME.test(url)) {
@@ -62,6 +145,10 @@ export function rewriteContentUrl(
   }
   const { pathPart, suffix } = splitSuffix(url);
   const resolved = resolvePosix(origin.path, pathPart);
+  if (kind === 'link' && trackLinks) {
+    const internal = trackLinks.get(resolved);
+    if (internal) return internal + suffix;
+  }
   const hubLink = kind === 'link' && downloads ? downloadHref(resolved, downloads) : null;
   if (hubLink) return hubLink;
 

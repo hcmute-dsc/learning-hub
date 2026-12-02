@@ -3,10 +3,12 @@ import { canEditOnGitHub } from '@hub/shared';
 import { downloadLinks } from '@/components/track/downloads';
 import {
   editOnGitHubUrl,
+  exerciseStatementOrigin,
   githubBlobUrl,
   isGithubRepo,
   resolvePosix,
   rewriteContentUrl,
+  trackContentLinks,
   type ContentOrigin,
 } from './content-url';
 
@@ -167,6 +169,74 @@ describe('rewriteContentUrl with track downloads (learning-hub#170)', () => {
     );
     expect(rewriteContentUrl('https://x.dev/setup/', 'link', lesson, links)).toBe(
       'https://x.dev/setup/',
+    );
+  });
+});
+
+describe('rewriteContentUrl with internal trackLinks (learning-hub#194, #209)', () => {
+  const track = {
+    slug: 'sql-30-days',
+    source: {
+      repo: 'hcmute-dsc/learning-hub-track-sql-30-days',
+      commitSha: '75813568',
+      path: 'tracks/sql-30-days/track.yaml',
+    },
+    docs: { setup: true, resources: true },
+    hasGlossary: true,
+    modules: [
+      {
+        lessons: [
+          {
+            id: 'lesson-01',
+            sourcePath: 'tracks/sql-30-days/modules/01-foundations/lessons/01-intro.md',
+          },
+          {
+            id: 'lesson-15',
+            sourcePath: 'tracks/sql-30-days/modules/03-database-objects/lessons/15-index.md',
+          },
+        ],
+        exercises: [
+          {
+            id: 'ex-01',
+            sourcePath:
+              'tracks/sql-30-days/modules/01-foundations/exercises/01-intro/exercise.yaml',
+          },
+        ],
+      },
+    ],
+  };
+
+  it('rewrites relative links between lessons to /lessons/:id while keeping anchors (#209)', () => {
+    const map = trackContentLinks(track);
+    const day20: ContentOrigin = {
+      ...track.source,
+      path: 'tracks/sql-30-days/modules/04-perf/lessons/20-explain.md',
+    };
+    expect(
+      rewriteContentUrl(
+        '../../03-database-objects/lessons/15-index.md#btree',
+        'link',
+        day20,
+        null,
+        map,
+      ),
+    ).toBe('/lessons/lesson-15#btree');
+  });
+
+  it('resolves relative lesson and setup links inside exercise statements (#194)', () => {
+    const map = trackContentLinks(track);
+    const origin = exerciseStatementOrigin(track, 'ex-01');
+    expect(origin?.path).toBe(
+      'tracks/sql-30-days/modules/01-foundations/exercises/01-intro/statement.md',
+    );
+    expect(
+      rewriteContentUrl('../../lessons/01-intro.md#c%C3%A2u-select', 'link', origin, null, map),
+    ).toBe('/lessons/lesson-01#c%C3%A2u-select');
+    expect(rewriteContentUrl('../../../../docs/setup.md', 'link', origin, null, map)).toBe(
+      '/tracks/sql-30-days/setup',
+    );
+    expect(rewriteContentUrl('../01-intro/statement.md', 'link', origin, null, map)).toBe(
+      '/exercises/ex-01',
     );
   });
 });

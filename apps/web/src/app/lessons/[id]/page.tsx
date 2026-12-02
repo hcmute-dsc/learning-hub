@@ -9,7 +9,7 @@ import { MarkLessonDone } from '@/components/learn/MarkLessonDone';
 import { NewWords } from '@/components/learn/NewWords';
 import { RelatedExercises } from '@/components/learn/RelatedExercises';
 import { TrackSidebar } from '@/components/learn/TrackSidebar';
-import { editOnGitHubUrl } from '@/components/markdown/content-url';
+import { editOnGitHubUrl, trackContentLinks } from '@/components/markdown/content-url';
 import { InlineMarkdown } from '@/components/markdown/InlineMarkdown';
 import { Markdown } from '@/components/markdown/Markdown';
 import { QaSection } from '@/components/qa/QaSection';
@@ -98,6 +98,8 @@ export default async function LessonPage({ params }: Params) {
           origin={lesson.source}
           glossary={{ trackSlug: lesson.track.slug, terms: lesson.terms ?? [] }}
           downloads={downloads}
+          trackLinks={trackContentLinks(track)}
+          pageTitle={lesson.title}
         />
 
         <NewWords trackSlug={lesson.track.slug} terms={lesson.terms ?? []} />

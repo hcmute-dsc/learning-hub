@@ -10,11 +10,12 @@ import { bannerReview } from '@/components/exercise/exercise-status';
 import { LessonNav } from '@/components/learn/LessonNav';
 import { TrackSidebar } from '@/components/learn/TrackSidebar';
 import { PeerReviewPanel } from '@/components/peer-review/PeerReviewPanel';
+import { exerciseStatementOrigin, trackContentLinks } from '@/components/markdown/content-url';
 import { Markdown } from '@/components/markdown/Markdown';
 import { QaSection } from '@/components/qa/QaSection';
 import { CapstoneShowcasePanel } from '@/components/showcase/CapstoneShowcasePanel';
 import { apiOrNotFound } from '@/lib/api';
-import { loadTrack, loadTrackProgress } from '@/lib/track';
+import { loadDownloadLinks, loadTrack, loadTrackProgress } from '@/lib/track';
 import { trackIconLabel } from '@/lib/track-icon';
 
 type Params = { params: Promise<{ id: string }> };
@@ -54,6 +55,8 @@ export default async function ExercisePage({ params }: Params) {
     loadTrack(exercise.track.slug),
     loadTrackProgress(exercise.track.slug),
   ]);
+  const downloads = await loadDownloadLinks(track);
+  const statementOrigin = exerciseStatementOrigin(track, exercise.id);
   const sidebar = <TrackSidebar track={track} progress={progress} currentId={exercise.id} />;
 
   const statement = (
@@ -61,8 +64,13 @@ export default async function ExercisePage({ params }: Params) {
       <PanelTitle id="statement-title" icon="📄">
         Đề bài
       </PanelTitle>
-      {/* The API sends no source path for statements yet, so relative links stay as written. */}
-      <Markdown source={exercise.statementMd} />
+      <Markdown
+        source={exercise.statementMd}
+        origin={statementOrigin}
+        downloads={downloads}
+        trackLinks={trackContentLinks(track)}
+        pageTitle={exercise.title}
+      />
     </section>
   );
   const actions = (

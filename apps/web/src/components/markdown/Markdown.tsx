@@ -5,12 +5,14 @@ import rehypeHighlight from 'rehype-highlight';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize, { defaultSchema, type Options as SanitizeSchema } from 'rehype-sanitize';
 import remarkGfm from 'remark-gfm';
-import { rewriteContentUrl, type ContentOrigin } from './content-url';
+import { rewriteContentUrl, type ContentOrigin, type TrackContentLinks } from './content-url';
 import type { DownloadLinks } from '@/components/track/downloads';
 import { glossaryHref } from '@/components/track/glossary';
 import { CodeBlock } from './CodeBlock';
+import { remarkNoEmailAutolinks } from './email-autolink';
 import { GlossaryNote } from './GlossaryNote';
 import { rehypeGlossaryTerms } from './glossary-terms';
+import { rehypeHeadingIds, rehypeStripLeadingTitle } from './heading-ids';
 import { MermaidDiagram } from './MermaidDiagram';
 import { mermaidSource } from './mermaid-source';
 import { MEMBER_LINK_REL, rehypeMarkImagesInLinks, remarkMemberText } from './member-text';
@@ -50,6 +52,8 @@ export function Markdown({
   origin = null,
   glossary = null,
   downloads = null,
+  trackLinks = null,
+  pageTitle = null,
   from = 'content',
 }: {
   source: string;
@@ -64,6 +68,10 @@ export function Markdown({
   glossary?: { trackSlug: string; terms: GlossaryTerm[] } | null;
   /** The track's download files (learning-hub#170): relative links to them open the hub viewer */
   downloads?: DownloadLinks | null;
+  /** Repo path → internal Hub route map for lessons, exercises and track docs (#194, #209) */
+  trackLinks?: TrackContentLinks | null;
+  /** Page's own `<h1>` title: if Markdown starts with a duplicate `# title`, strip it (#208) */
+  pageTitle?: string | null;
 }) {
   if (from === 'member') return <MemberMarkdown source={source} />;
   const terms = glossary?.terms ?? [];
@@ -72,10 +80,14 @@ export function Markdown({
   return (
     <div className="markdown">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkOsTabs]}
+        remarkPlugins={[remarkGfm, remarkNoEmailAutolinks, remarkOsTabs]}
         rehypePlugins={[
           rehypeRaw,
           [rehypeSanitize, SANITIZE_SCHEMA],
+          // After sanitize: drop duplicate leading # title (#208) and add clean heading ids (#204)
+          // without sanitize's `user-content-` prefix.
+          [rehypeStripLeadingTitle, pageTitle],
+          rehypeHeadingIds,
           // After sanitize: the data-glossary it adds must not come from the author.
           [rehypeGlossaryTerms, terms],
           [rehypeHighlight, { detect: false, plainText: ['mermaid'] }],
@@ -84,7 +96,7 @@ export function Markdown({
           const safe = defaultUrlTransform(url);
           if (!safe) return safe;
           const kind = key === 'src' && node.tagName === 'img' ? 'image' : 'link';
-          return rewriteContentUrl(safe, kind, origin, downloads);
+          return rewriteContentUrl(safe, kind, origin, downloads, trackLinks);
         }}
         components={components}
       >

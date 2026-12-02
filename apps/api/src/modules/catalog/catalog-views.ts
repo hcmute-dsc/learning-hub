@@ -105,8 +105,18 @@ export interface TrackDetailRow extends TrackRow, TrackDocsRow {
       /** front matter `summary` (learning-hub#171), null when the lesson has none */
       summary: string | null;
       estMinutes: number | null;
+      /** repo-relative POSIX path, used to rewrite relative Markdown links into Hub routes (#209) */
+      sourcePath?: string;
     }[];
-    exercises: { id: string; slug: string; title: string; type: string; difficulty: string }[];
+    exercises: {
+      id: string;
+      slug: string;
+      title: string;
+      type: string;
+      difficulty: string;
+      /** repo-relative POSIX path, used to rewrite relative Markdown links into Hub routes (#194, #209) */
+      sourcePath?: string;
+    }[];
   }[];
 }
 
@@ -143,19 +153,21 @@ export function toTrackDetail(track: TrackDetailRow, published: Source | null) {
       summary: m.summary,
       // Fields picked one by one: GET /tracks/:slug is public (learning-hub#165), so a
       // wider Prisma select must never pass a lesson or exercise body through.
-      lessons: m.lessons.map(({ id, slug, title, summary, estMinutes }) => ({
+      lessons: m.lessons.map(({ id, slug, title, summary, estMinutes, sourcePath }) => ({
         id,
         slug,
         title,
         summary,
         estMinutes,
+        ...(sourcePath ? { sourcePath } : {}),
       })),
-      exercises: m.exercises.map(({ id, slug, title, type, difficulty }) => ({
+      exercises: m.exercises.map(({ id, slug, title, type, difficulty, sourcePath }) => ({
         id,
         slug,
         title,
         type,
         difficulty,
+        ...(sourcePath ? { sourcePath } : {}),
       })),
     })),
   };

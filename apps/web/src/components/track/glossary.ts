@@ -68,3 +68,19 @@ export function matchesGlossaryQuery(term: Searchable, query: string): boolean {
   );
   return words.every((word) => haystack.includes(word));
 }
+
+/**
+ * Search box placeholder derived from this track's own terms (learning-hub#203), so a SQL
+ * glossary does not suggest Git words. Falls back to neutral Vietnamese copy when empty.
+ */
+export function glossarySearchPlaceholder(
+  terms: readonly Pick<Searchable, 'term' | 'literal'>[],
+): string {
+  const first = terms[0];
+  if (!first) return 'Nhập từ cần tìm…';
+  if (first.literal && first.literal.length <= 24) {
+    return `${first.term}, ${first.literal}…`;
+  }
+  const second = terms[1];
+  return second ? `${first.term}, ${second.term}…` : `${first.term}…`;
+}
