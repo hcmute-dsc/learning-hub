@@ -38,6 +38,8 @@ function normalizeTitle(text: string): string {
 /**
  * GitHub-compatible heading slug keeping Vietnamese letters and marks intact
  * (e.g. "Chạy song song (Gather)" → "chạy-song-song-gather").
+ * The content validator checks `#anchor` links with a copy of this rule
+ * (`githubSlug` in packages/content/src/links.ts, learning-hub#307): change both together.
  */
 export function githubSlug(text: string): string {
   return text

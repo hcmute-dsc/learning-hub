@@ -1,6 +1,7 @@
 import { parse as parseYaml, YAMLParseError } from 'yaml';
 import type { ZodError } from 'zod';
 import { findCrossFileProblems } from './checks';
+import { findBrokenLinks } from './links';
 import {
   checkBundleSize,
   downloadsHashInput,
@@ -106,6 +107,7 @@ export function parseContent(files: FileMap, options: ParseOptions = {}): ParseR
   const tree: ContentTree = { tracks, roadmap: null };
   if (options.solutions) attachSolutions(ctx, tree, options.solutions);
   ctx.issues.push(...findCrossFileProblems(files, tree, ctx.issues));
+  ctx.issues.push(...findBrokenLinks(files, options.assets?.paths));
   const roadmap = buildRoadmap(files.get(ROADMAP_FILE) ?? null, tracks);
   tree.roadmap = roadmap.roadmap;
   ctx.issues.push(...roadmap.issues);
