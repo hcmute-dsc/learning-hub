@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import type {
   ProblemDetails,
@@ -11,13 +10,10 @@ import type {
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
 import { QuizQuestion } from '@/components/exercise/QuizQuestion';
 import { isAnswered, type QuizDraft } from '@/components/exercise/quiz-answers';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { sendJson } from '@/lib/client-api';
 import { canSkipAfter, nextReviewText, sessionDoneText } from './spaced-review';
-
-const PRIMARY =
-  'press rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60';
-const SECONDARY =
-  'press rounded-lg border-2 border-brand-600 px-4 py-2 font-semibold text-brand-700 hover:bg-brand-500/10 disabled:cursor-not-allowed disabled:opacity-60';
 
 /**
  * Today's cards one at a time (learning-hub#141). A term: think of its meaning, "Xem nghĩa",
@@ -35,16 +31,16 @@ export function ReviewSession({ cards }: { cards: SpacedReviewCardView[] }) {
 
   if (index >= cards.length) {
     return (
-      <div className="surface rounded-2xl p-5 text-center sm:p-6">
-        <p className="text-4xl" aria-hidden>
-          🎉
-        </p>
-        <p className="mt-2 text-lg font-semibold">Xong buổi ôn hôm nay</p>
-        <p className="muted mt-1 text-sm">{sessionDoneText(score.correct, score.answered)}</p>
-        <Link href="/dashboard" className={`${PRIMARY} mt-4 inline-block`}>
-          Về bảng điều khiển
-        </Link>
-      </div>
+      <EmptyState
+        icon="done"
+        title="Xong buổi ôn hôm nay"
+        description={sessionDoneText(score.correct, score.answered)}
+        action={
+          <ButtonLink href="/dashboard" variant="primary">
+            Về bảng điều khiển
+          </ButtonLink>
+        }
+      />
     );
   }
 
@@ -128,44 +124,44 @@ export function ReviewSession({ cards }: { cards: SpacedReviewCardView[] }) {
 
       <div className="flex flex-wrap gap-3">
         {result || canSkipAfter(problem) ? (
-          <button type="button" onClick={next} className={PRIMARY}>
+          <Button type="button" variant="primary" onClick={next}>
             {index + 1 < cards.length ? 'Thẻ tiếp' : 'Xem kết quả'}
-          </button>
+          </Button>
         ) : card.kind === 'quiz' ? (
-          <button
+          <Button
             type="button"
+            variant="primary"
             disabled={busy || !isAnswered(card.question, draft)}
             onClick={() =>
               draft !== undefined &&
               send({ kind: 'quiz', answer: typeof draft === 'string' ? draft.trim() : draft })
             }
-            className={PRIMARY}
           >
             {busy ? 'Đang chấm…' : 'Kiểm tra'}
-          </button>
+          </Button>
         ) : revealed ? (
           <>
-            <button
+            <Button
               type="button"
+              variant="primary"
               disabled={busy}
               onClick={() => send({ kind: 'glossary', remembered: true })}
-              className={PRIMARY}
             >
               Nhớ
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="secondary"
               disabled={busy}
               onClick={() => send({ kind: 'glossary', remembered: false })}
-              className={SECONDARY}
             >
               Quên
-            </button>
+            </Button>
           </>
         ) : (
-          <button type="button" onClick={() => setRevealed(true)} className={PRIMARY}>
+          <Button type="button" variant="primary" onClick={() => setRevealed(true)}>
             Xem nghĩa
-          </button>
+          </Button>
         )}
       </div>
     </div>

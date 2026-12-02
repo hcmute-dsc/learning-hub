@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { shareUrl } from './certificate';
 
 /**
@@ -20,16 +22,16 @@ export function CertificateActions({ code }: { code: string }) {
     }
   }
 
-  const button =
-    'press rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-medium hover:border-brand-500';
   return (
     <div className="flex flex-wrap justify-center gap-2 print:hidden">
-      <button type="button" onClick={() => window.print()} className={button}>
-        🖨️ In / Lưu PDF
-      </button>
-      <button type="button" onClick={copy} className={button} aria-live="polite">
-        {copied ? '✅ Đã sao chép' : '🔗 Sao chép link'}
-      </button>
+      <Button type="button" variant="secondary" onClick={() => window.print()}>
+        <Icon name="print" size="sm" />
+        In / Lưu PDF
+      </Button>
+      <Button type="button" variant="secondary" onClick={copy} aria-live="polite">
+        <Icon name={copied ? 'check' : 'link'} size="sm" />
+        {copied ? 'Đã sao chép' : 'Sao chép link'}
+      </Button>
     </div>
   );
 }

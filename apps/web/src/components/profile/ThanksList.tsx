@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { PublicThanks } from '@hub/shared';
 import { Avatar } from '@/components/ui/Avatar';
+import { Icon } from '@/components/ui/Icon';
 import { formatDateTime } from '@/lib/format';
 
 /**
@@ -16,9 +17,9 @@ export function ThanksList({ thanks }: { thanks: PublicThanks[] }) {
       <ul className="mt-3 grid gap-3 md:grid-cols-2">
         {thanks.map((t) => (
           <li key={t.id} className="surface rounded-2xl p-4 text-sm">
-            <blockquote className="whitespace-pre-line">
-              <span aria-hidden>💛 </span>
-              {t.body}
+            <blockquote className="flex items-start gap-2 whitespace-pre-line">
+              <Icon name="thanks" size="sm" className="mt-0.5 text-brand" />
+              <span>{t.body}</span>
             </blockquote>
             <p className="muted mt-2 flex flex-wrap items-center gap-1.5 text-xs">
               <Avatar src={t.from.avatarUrl} size={18} />

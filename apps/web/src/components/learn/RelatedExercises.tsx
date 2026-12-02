@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { LessonView } from '@hub/shared';
 import { ExerciseStateBadge } from '@/components/exercise/ExerciseStateBadge';
+import { Icon } from '@/components/ui/Icon';
 import { EXERCISE_TYPE_LABEL } from '@/lib/labels';
 import { exerciseHref } from './links';
 
@@ -18,8 +19,12 @@ export function RelatedExercises({ exercises }: { exercises: LessonView['exercis
       <ul className="mt-3 divide-y divide-[var(--border)] text-sm">
         {exercises.map((x) => (
           <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-            <Link prefetch={false} href={exerciseHref(x.id)} className="hover:underline">
-              <span aria-hidden>🛠️ </span>
+            <Link
+              prefetch={false}
+              href={exerciseHref(x.id)}
+              className="inline-flex items-center gap-1.5 hover:underline"
+            >
+              <Icon name="exercise" size="sm" className="muted" />
               {x.title}
             </Link>
             <span className="flex items-center gap-2">

@@ -8,6 +8,8 @@ import {
   type ShowcaseEntry,
 } from '@hub/shared';
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
+import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
 import {
@@ -71,8 +73,12 @@ export function ShowcaseForm({
   });
   const error = (name: keyof ShowcaseFormValues) =>
     errors[name] && (
-      <p id={`${id}-${name}-error`} className="mt-1 text-sm text-red-700 dark:text-red-300">
-        <span aria-hidden>⚠ </span>
+      <p
+        id={`${id}-${name}-error`}
+        role="alert"
+        className="mt-1 inline-flex items-center gap-1 text-sm text-danger"
+      >
+        <Icon name="warning" size="sm" />
         {errors[name]}
       </p>
     );
@@ -123,18 +129,19 @@ export function ShowcaseForm({
         {error('demoUrl')}
       </div>
 
-      <button
+      <Button
         type="submit"
+        variant="primary"
         disabled={busy}
         aria-busy={busy}
-        className="press w-full rounded-lg bg-brand-600 px-4 py-2.5 font-semibold text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+        className="w-full sm:w-auto"
       >
         {busy ? 'Đang lưu…' : entry ? 'Lưu thay đổi' : 'Đăng lên trang trưng bày'}
-      </button>
+      </Button>
 
       <div aria-live="polite">
         {saved && !busy && (
-          <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
+          <p className="text-sm font-medium text-success">
             Đã lưu. Dự án của bạn đang hiện trên trang trưng bày.
           </p>
         )}

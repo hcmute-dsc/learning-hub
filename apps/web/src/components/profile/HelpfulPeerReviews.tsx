@@ -1,4 +1,5 @@
 import type { PeerReviewStats } from '@hub/shared';
+import { Icon } from '@/components/ui/Icon';
 import { api } from '@/lib/api';
 
 /**
@@ -15,8 +16,9 @@ export async function HelpfulPeerReviews({ login }: { login: string }) {
 
   return (
     <section aria-labelledby="peer-help-heading" className="surface rounded-2xl p-5 text-sm">
-      <h2 id="peer-help-heading" className="font-semibold">
-        <span aria-hidden>👥 </span>Góp ý chéo hữu ích
+      <h2 id="peer-help-heading" className="flex items-center gap-2 font-semibold">
+        <Icon name="peerReview" size="sm" className="text-brand" />
+        Góp ý chéo hữu ích
       </h2>
       <p className="mt-1">
         <span className="font-semibold">{data.helpfulGiven}</span> góp ý cho bạn cùng học được đánh

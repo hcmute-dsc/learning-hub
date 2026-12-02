@@ -6,6 +6,7 @@ import { ShowcaseFilters } from '@/components/showcase/ShowcaseFilters';
 import { parseShowcaseFilter, showcaseHref, showcaseSearch } from '@/components/showcase/showcase';
 import { ButtonLink } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { api } from '@/lib/api';
 
 export const metadata: Metadata = { title: 'Trưng bày dự án' };
@@ -30,16 +31,10 @@ export default async function ShowcasePage({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <header className="space-y-1">
-        <p className="text-sm font-semibold tracking-wide text-brand-600 uppercase">
-          🎨 Trưng bày dự án
-        </p>
-        <h1 className="text-2xl font-bold sm:text-3xl">Dự án cuối khóa của thành viên</h1>
-        <p className="muted text-sm">
-          Mỗi dự án đã được mentor duyệt. Xong dự án cuối khóa của một lộ trình, bạn có thể đăng nó
-          ở trang bài tập đó.
-        </p>
-      </header>
+      <PageHeader
+        title="Trưng bày dự án"
+        description="Dự án cuối khóa của thành viên đã được mentor duyệt. Xong dự án cuối khóa của một lộ trình, bạn có thể đăng nó ở trang bài tập đó."
+      />
 
       <ShowcaseFilters
         filter={filter}

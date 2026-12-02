@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { PeerReportItem } from '@hub/shared';
+import { Icon } from '@/components/ui/Icon';
 import { api } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { peerAnchor } from './peer-review';
@@ -16,10 +17,11 @@ export async function PeerReportList() {
   return (
     <section
       aria-labelledby="peer-reports-title"
-      className="surface rounded-2xl border-l-4 border-amber-500 p-5"
+      className="surface rounded-2xl border-l-4 border-l-warning-solid p-5"
     >
-      <h2 id="peer-reports-title" className="font-semibold">
-        <span aria-hidden>🚩 </span>Góp ý chéo bị báo cáo ({reports.length})
+      <h2 id="peer-reports-title" className="flex items-center gap-2 font-semibold">
+        <Icon name="report" size="sm" className="text-warning" />
+        Góp ý chéo bị báo vi phạm ({reports.length})
       </h2>
       <p className="muted mt-1 text-sm">
         Bạn nộp bài thấy góp ý này không phù hợp. Mở bài để ẩn góp ý hoặc giữ lại.

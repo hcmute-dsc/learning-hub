@@ -1,12 +1,22 @@
 import Link from 'next/link';
-import type { TrackItemsProgress } from '@hub/shared';
+import type { ExerciseState, TrackItemsProgress } from '@hub/shared';
 import { HexIcon } from '@/components/ui/HexIcon';
+import { Icon } from '@/components/ui/Icon';
+import type { IconName } from '@/components/ui/icon-meanings';
 import { EXERCISE_STATE_LABEL, LESSON_PROGRESS_LABEL } from '@/lib/labels';
 import type { TrackDetail } from '@/lib/track';
 import { trackVisual } from '@/lib/track-icon';
 import { exerciseHref, lessonHref } from './links';
 import { ProgressBar } from './ProgressBar';
 import { countDone } from './track-progress';
+
+const EXERCISE_STATE_ICON: Partial<Record<ExerciseState, IconName>> = {
+  locked: 'locked',
+  testing: 'pending',
+  in_review: 'inReview',
+  needs_changes: 'edit',
+  completed: 'done',
+};
 
 /**
  * "Where am I in this track": every module with its lessons and exercises, the current
@@ -54,27 +64,35 @@ export function TrackSidebar({
                   </span>
                 </summary>
                 <ul className="mb-2 ml-2 border-l border-[var(--border)] pl-2">
-                  {m.lessons.map((l) => (
-                    <SidebarItem
-                      key={l.id}
-                      href={lessonHref(l.id)}
-                      title={l.title}
-                      status={LESSON_PROGRESS_LABEL[progress.lessons[l.id] ?? 'not_started']}
-                      done={progress.lessons[l.id] === 'completed'}
-                      current={l.id === currentId}
-                    />
-                  ))}
-                  {m.exercises.map((x) => (
-                    <SidebarItem
-                      key={x.id}
-                      href={exerciseHref(x.id)}
-                      title={x.title}
-                      status={EXERCISE_STATE_LABEL[progress.exercises[x.id] ?? 'not_started']}
-                      done={progress.exercises[x.id] === 'completed'}
-                      current={x.id === currentId}
-                      exercise
-                    />
-                  ))}
+                  {m.lessons.map((l) => {
+                    const st = progress.lessons[l.id] ?? 'not_started';
+                    return (
+                      <SidebarItem
+                        key={l.id}
+                        href={lessonHref(l.id)}
+                        title={l.title}
+                        status={LESSON_PROGRESS_LABEL[st]}
+                        icon={st === 'completed' ? 'done' : undefined}
+                        done={st === 'completed'}
+                        current={l.id === currentId}
+                      />
+                    );
+                  })}
+                  {m.exercises.map((x) => {
+                    const st = progress.exercises[x.id] ?? 'not_started';
+                    return (
+                      <SidebarItem
+                        key={x.id}
+                        href={exerciseHref(x.id)}
+                        title={x.title}
+                        status={EXERCISE_STATE_LABEL[st]}
+                        icon={EXERCISE_STATE_ICON[st]}
+                        done={st === 'completed'}
+                        current={x.id === currentId}
+                        exercise
+                      />
+                    );
+                  })}
                 </ul>
               </details>
             </li>
@@ -89,6 +107,7 @@ function SidebarItem({
   href,
   title,
   status,
+  icon,
   done,
   current,
   exercise = false,
@@ -96,6 +115,7 @@ function SidebarItem({
   href: string;
   title: string;
   status: { text: string; icon: string };
+  icon?: IconName;
   done: boolean;
   current: boolean;
   exercise?: boolean;
@@ -107,14 +127,14 @@ function SidebarItem({
         href={href}
         aria-current={current ? 'page' : undefined}
         className={`flex items-start gap-2 rounded-md px-2 py-1 leading-snug ${
-          current ? 'bg-brand-50 font-semibold text-brand-700' : 'hover:bg-[var(--code-bg)]'
+          current ? 'bg-brand-soft font-semibold text-brand' : 'hover:bg-[var(--code-bg)]'
         }`}
       >
         <span
           aria-hidden
-          className={`mt-px w-4 shrink-0 text-center ${done ? 'text-emerald-600 dark:text-emerald-400' : 'muted'}`}
+          className={`mt-0.5 flex w-4 shrink-0 items-center justify-center ${done ? 'text-success' : 'muted'}`}
         >
-          {status.icon}
+          {icon ? <Icon name={icon} size="sm" /> : status.icon}
         </span>
         <span className="min-w-0">
           {exercise && <span className="sr-only">Bài tập: </span>}

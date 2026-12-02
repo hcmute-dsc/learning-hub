@@ -8,6 +8,7 @@ import remarkGfm from 'remark-gfm';
 import { rewriteContentUrl, type ContentOrigin, type TrackContentLinks } from './content-url';
 import type { DownloadLinks } from '@/components/track/downloads';
 import { glossaryHref } from '@/components/track/glossary';
+import { Icon } from '@/components/ui/Icon';
 import { CodeBlock } from './CodeBlock';
 import { remarkNoEmailAutolinks } from './email-autolink';
 import { GlossaryNote } from './GlossaryNote';
@@ -201,10 +202,10 @@ const MEMBER_COMPONENTS: Components = {
   // Inside a link it is only a label (no link in a link).
   img: ({ node, src, alt }) => {
     const label = (
-      <>
-        <span aria-hidden>🖼 </span>
+      <span className="inline-flex items-center gap-1">
+        <Icon name="image" size="sm" />
         {alt || 'Ảnh'}
-      </>
+      </span>
     );
     const inLink = node?.properties?.dataInLink === true;
     if (inLink || typeof src !== 'string' || src === '') return label;

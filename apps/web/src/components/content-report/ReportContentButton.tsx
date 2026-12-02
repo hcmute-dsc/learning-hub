@@ -18,6 +18,9 @@ import {
   type ContentReportCategory,
   type ContentReportTargetInput,
 } from '@hub/shared';
+import { Button } from '@/components/ui/Button';
+import { buttonClass } from '@/components/ui/button-styles';
+import { Icon } from '@/components/ui/Icon';
 import { sendJson } from '@/lib/client-api';
 import {
   CATEGORY_ICON,
@@ -217,7 +220,7 @@ export function ReportContentButton({
         onClick={start}
         className="press inline-flex items-center gap-1 hover:underline"
       >
-        <span aria-hidden>⚑</span> Báo lỗi nội dung
+        <Icon name="report" size="sm" /> Báo lỗi nội dung
       </button>
       <dialog
         ref={dialog}
@@ -235,14 +238,14 @@ export function ReportContentButton({
               Cảm ơn bạn đã báo lỗi
             </h2>
             <p className="text-sm">
-              Mentor sẽ xem và sửa. Khi xử lý xong, bạn nhận thông báo ở chuông 🔔.
+              Mentor sẽ xem và sửa. Khi xử lý xong, bạn sẽ nhận thông báo ở biểu tượng chuông.
             </p>
             <div className="flex justify-end">
               <button
                 ref={doneButton}
                 type="button"
                 onClick={close}
-                className="press min-h-11 rounded-lg bg-brand-600 px-3 text-sm font-medium text-white hover:bg-brand-700 sm:min-h-9"
+                className={buttonClass({ variant: 'primary', size: 'sm' })}
               >
                 Đóng
               </button>
@@ -262,7 +265,7 @@ export function ReportContentButton({
               <p className="muted mt-2 text-xs">
                 Mô tả và đoạn trích có thể được đăng công khai trong issue GitHub của lộ trình
                 (không kèm tên bạn). Không ghi thông tin cá nhân. Dấu{' '}
-                <span className="text-red-700 dark:text-red-300">*</span> là bắt buộc.
+                <span className="text-danger">*</span> là bắt buộc.
               </p>
             </div>
 
@@ -274,7 +277,7 @@ export function ReportContentButton({
                 {CONTENT_REPORT_CATEGORIES.map((c, i) => (
                   <label
                     key={c}
-                    className="press inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] px-3 text-sm hover:border-brand-500 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50 has-[:checked]:font-medium has-[:checked]:text-brand-700 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-500 sm:min-h-9"
+                    className="press inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] px-3 text-sm hover:border-brand-500 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-soft has-[:checked]:font-medium has-[:checked]:text-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-500 sm:min-h-9"
                   >
                     <input
                       ref={i === 0 ? firstChip : undefined}
@@ -290,9 +293,7 @@ export function ReportContentButton({
                       }}
                       className="sr-only"
                     />
-                    <span aria-hidden className="text-xs">
-                      {CATEGORY_ICON[c]}
-                    </span>
+                    <Icon name={CATEGORY_ICON[c]} size="sm" />
                     {CONTENT_REPORT_CATEGORY_LABEL[c]}
                   </label>
                 ))}
@@ -415,27 +416,29 @@ export function ReportContentButton({
             </div>
 
             {error && (
-              <p id={ids.error} role="alert" className="text-sm text-red-700 dark:text-red-300">
+              <p id={ids.error} role="alert" className="text-sm text-danger">
                 {error}
               </p>
             )}
             <div className="flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={close}
                 disabled={sending}
-                className="press min-h-11 rounded-lg border border-[var(--border)] px-3 text-sm hover:border-brand-500 disabled:opacity-60 sm:min-h-9"
               >
                 Hủy
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
+                variant="primary"
+                size="sm"
                 disabled={sending}
                 aria-busy={sending}
-                className="press min-h-11 rounded-lg bg-brand-600 px-3 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60 sm:min-h-9"
               >
                 {sending ? 'Đang gửi…' : 'Gửi báo lỗi'}
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -447,7 +450,7 @@ export function ReportContentButton({
 /** The required-field star; screen readers get "required" from the field itself. */
 function Required() {
   return (
-    <span aria-hidden className="text-red-700 dark:text-red-300">
+    <span aria-hidden className="text-danger">
       *
     </span>
   );

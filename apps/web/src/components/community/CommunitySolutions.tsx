@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { CommunitySolutions as CommunitySolutionsView } from '@hub/shared';
 import { Avatar } from '@/components/ui/Avatar';
+import { Badge } from '@/components/ui/Badge';
+import { Icon } from '@/components/ui/Icon';
 import { api, ApiError } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { communityNote, communityTitle, SOLUTION_LINK_LABEL } from './community-format';
@@ -29,10 +31,10 @@ export async function CommunitySolutions({ exerciseId }: { exerciseId: string })
 
   return (
     <details className="surface rounded-2xl p-5">
-      <summary className="cursor-pointer text-lg font-semibold">
-        <span aria-hidden>🌱 </span>
-        {communityTitle(view.total)}
-        {!view.unlocked && <span aria-hidden> 🔒</span>}
+      <summary className="flex cursor-pointer items-center gap-2 text-lg font-semibold">
+        <Icon name="code" size="md" className="text-brand" />
+        <span>{communityTitle(view.total)}</span>
+        {!view.unlocked && <Icon name="locked" size="sm" className="muted" />}
       </summary>
       <p className="muted mt-2 text-sm">{communityNote(view)}</p>
 
@@ -48,11 +50,7 @@ export async function CommunitySolutions({ exerciseId }: { exerciseId: string })
                 {s.member.displayName}
               </Link>
               <span className="muted font-mono text-xs">@{s.member.githubLogin}</span>
-              {s.mine && (
-                <span className="rounded bg-brand-50 px-1.5 text-xs text-brand-700 dark:bg-brand-950 dark:text-brand-200">
-                  Của bạn
-                </span>
-              )}
+              {s.mine && <Badge tone="brand">Của bạn</Badge>}
               <time dateTime={s.submittedAt} className="muted text-xs">
                 {formatDateTime(s.submittedAt)}
               </time>

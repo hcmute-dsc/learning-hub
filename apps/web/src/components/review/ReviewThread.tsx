@@ -1,6 +1,7 @@
 import type { ReviewThread as Thread } from '@hub/shared';
 import { Markdown } from '@/components/markdown/Markdown';
 import { Avatar } from '@/components/ui/Avatar';
+import { Icon } from '@/components/ui/Icon';
 import { ApiError, api } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { THREAD_ROLE_LABEL, threadTitle } from './review-thread';
@@ -29,8 +30,8 @@ export async function ReviewThread({ reviewId }: { reviewId: string }) {
       open={messages.length > 0 || thread.thanks !== null}
       className="mt-2 rounded-lg border border-[var(--border)] p-3"
     >
-      <summary className="cursor-pointer text-sm font-medium">
-        <span aria-hidden>💬 </span>
+      <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium">
+        <Icon name="comment" size="sm" className="text-brand" />
         {threadTitle(thread.viewerRole, messages.length)}
       </summary>
 
@@ -67,8 +68,8 @@ export async function ReviewThread({ reviewId }: { reviewId: string }) {
 
       {thread.thanks && (
         <figure className="mt-3 rounded-lg bg-[var(--code-bg)] p-3 text-sm">
-          <figcaption className="muted text-xs">
-            <span aria-hidden>💛 </span>
+          <figcaption className="muted flex items-center gap-1.5 text-xs">
+            <Icon name="thanks" size="sm" className="text-brand" />
             {thread.viewerRole === 'mentee' ? 'Lời cảm ơn bạn đã gửi' : 'Lời cảm ơn của thành viên'}
           </figcaption>
           <blockquote className="mt-1 whitespace-pre-line">{thread.thanks.body}</blockquote>

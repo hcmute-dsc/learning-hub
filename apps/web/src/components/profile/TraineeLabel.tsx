@@ -1,5 +1,7 @@
 import type { MentorTraineeStatus } from '@hub/shared';
 import { traineeSummary } from '@/components/mentor-path/mentor-path';
+import { Badge } from '@/components/ui/Badge';
+import { Icon } from '@/components/ui/Icon';
 import { api, ApiError } from '@/lib/api';
 
 /**
@@ -22,12 +24,11 @@ export async function TraineeLabel({ login }: { login: string }) {
   if (status.tracks.length === 0) return null;
   const summary = traineeSummary(status);
   return (
-    <p
-      className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-800 dark:bg-sky-950 dark:text-sky-200"
-      title="Mentor mới, có mentor hướng dẫn trong kỳ đầu"
-    >
-      <span aria-hidden>🎓</span>
-      Mentor tập sự · {summary}
+    <p className="mt-2" title="Mentor mới, có mentor hướng dẫn trong kỳ đầu">
+      <Badge tone="info">
+        <Icon name="mentorPath" size="sm" />
+        Mentor tập sự · {summary}
+      </Badge>
     </p>
   );
 }

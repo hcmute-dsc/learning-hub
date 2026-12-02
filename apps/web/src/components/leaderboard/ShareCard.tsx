@@ -96,7 +96,7 @@ function Header({ data, logo, wide }: { data: ShareCardData; logo: string; wide:
     >
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', color: C.brand, fontSize: wide ? 22 : 26, fontWeight: 800 }}>
-          🏆 {data.title.toUpperCase()}
+          {data.title.toUpperCase()}
         </div>
         <div style={{ display: 'flex', fontSize: wide ? 40 : 44, fontWeight: 800, marginTop: 6 }}>
           {data.period}

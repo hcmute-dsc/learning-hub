@@ -3,6 +3,8 @@ import type { CompletedReview } from '@hub/shared';
 import { TONE_CLASS } from '@/components/exercise/exercise-status';
 import { Markdown } from '@/components/markdown/Markdown';
 import { Avatar } from '@/components/ui/Avatar';
+import { Badge } from '@/components/ui/Badge';
+import { Icon } from '@/components/ui/Icon';
 import { formatDateTime } from '@/lib/format';
 import { REVIEW_OUTCOME_LABEL } from '@/lib/labels';
 
@@ -31,12 +33,11 @@ export function ReviewCard({
           Mentor: {label.text}
         </span>
         {review.praisedAt && (
-          <span
-            className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
-            title="Mentor bấm “Khen bài này” cho bài nộp này"
-          >
-            <span aria-hidden>🌟 </span>
-            Mentor khen
+          <span title="Mentor bấm “Khen bài này” cho bài nộp này">
+            <Badge tone="warning">
+              <Icon name="praise" size="sm" />
+              Mentor khen
+            </Badge>
           </span>
         )}
         {review.rubricTotal !== null && (

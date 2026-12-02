@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { buttonClass } from '@/components/ui/button-styles';
+import { Icon } from '@/components/ui/Icon';
 import { imageFileName, imageHref, SHARE_SIZES, type BoardQuery, type ShareSize } from './board';
 
 /**
@@ -52,9 +54,10 @@ export function ShareButtons({
           <a
             href={imageHref(query, size)}
             download={imageFileName(rangeId, query.track ?? null, size)}
-            className="press inline-block rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
+            className={buttonClass({ variant: 'primary', size: 'sm' })}
           >
-            ⬇ Tải ảnh PNG
+            <Icon name="download" size="sm" />
+            Tải ảnh PNG
           </a>
           <figcaption className="muted text-xs">
             Ảnh chỉ có thành viên đã tự bật bảng xếp hạng, không có hạng của riêng bạn.

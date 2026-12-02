@@ -7,6 +7,8 @@ import {
   type PeerReviewView,
 } from '@hub/shared';
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
+import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
 import { helpfulLockReason } from './peer-review';
@@ -60,19 +62,22 @@ function AuthorActions({ view }: { view: PeerReviewView }) {
               )
             }
           />
-          <span>
-            <span aria-hidden>👍 </span>Hữu ích
+          <span className="inline-flex items-center gap-1">
+            <Icon name="helpful" size="sm" />
+            Hữu ích
           </span>
         </label>
         {!view.report && !view.helpful && !reporting && (
-          <button
+          <Button
             type="button"
-            className={BUTTON_CLASS}
+            variant="secondary"
+            size="sm"
             disabled={busy}
             onClick={() => setReporting(true)}
           >
-            <span aria-hidden>🚩 </span>Báo cáo
-          </button>
+            <Icon name="report" size="sm" />
+            Báo vi phạm
+          </Button>
         )}
       </div>
       {locked && view.helpful && <p className="muted text-xs">{locked}</p>}
@@ -91,25 +96,21 @@ function AuthorActions({ view }: { view: PeerReviewView }) {
             className="field w-full px-3 py-2"
           />
           <p className="muted text-xs">
-            Mentor sẽ xem và có thể ẩn góp ý. Người góp ý không biết bạn đã báo cáo.
+            Mentor sẽ xem và có thể ẩn góp ý. Người góp ý không biết bạn đã báo vi phạm.
           </p>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="submit"
-              disabled={busy}
-              aria-busy={busy}
-              className="press min-h-11 rounded-lg bg-brand-600 px-3 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-60 sm:min-h-0 sm:py-1.5"
-            >
-              {busy ? 'Đang gửi…' : 'Gửi báo cáo'}
-            </button>
-            <button
+            <Button type="submit" variant="primary" size="sm" disabled={busy} aria-busy={busy}>
+              {busy ? 'Đang gửi…' : 'Gửi báo vi phạm'}
+            </Button>
+            <Button
               type="button"
-              className={BUTTON_CLASS}
+              variant="secondary"
+              size="sm"
               disabled={busy}
               onClick={() => setReporting(false)}
             >
               Thôi
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -133,33 +134,37 @@ function StaffActions({ view }: { view: PeerReviewView }) {
       )}
       <div className="flex flex-wrap gap-2">
         {view.hidden ? (
-          <button
+          <Button
             type="button"
-            className={BUTTON_CLASS}
+            variant="secondary"
+            size="sm"
             disabled={busy}
             onClick={() => moderate('unhide')}
           >
             Hiện lại cho bạn nộp bài
-          </button>
+          </Button>
         ) : (
-          <button
+          <Button
             type="button"
-            className={BUTTON_CLASS}
+            variant="secondary"
+            size="sm"
             disabled={busy}
             onClick={() => moderate('hide')}
           >
-            <span aria-hidden>🙈 </span>Ẩn góp ý
-          </button>
+            <Icon name="hidden" size="sm" />
+            Ẩn góp ý
+          </Button>
         )}
         {view.report?.open && (
-          <button
+          <Button
             type="button"
-            className={BUTTON_CLASS}
+            variant="secondary"
+            size="sm"
             disabled={busy}
             onClick={() => moderate('dismiss')}
           >
-            Giữ lại, đóng báo cáo
-          </button>
+            Giữ lại, đóng báo vi phạm
+          </Button>
         )}
       </div>
       <ProblemAlert problem={problem} />
