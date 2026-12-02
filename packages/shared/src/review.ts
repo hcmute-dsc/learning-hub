@@ -115,13 +115,15 @@ export const TRACK_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const GITHUB_LOGIN_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 
 /**
- * GET /api/v1/reviews/queue?track=&mentee= (mentor). Both filters are optional and can be
- * combined: `track` is a track slug, `mentee` the GitHub login of the member who submitted.
+ * GET /api/v1/reviews/queue?track=&mentee=&myMentees= (mentor). Filters are optional and can be
+ * combined: `track` is a track slug, `mentee` the GitHub login of the member who submitted,
+ * and `myMentees=1` limits the queue to the viewer's assigned mentees (#250).
  */
 export const reviewQueueQuerySchema = z
   .object({
     track: z.string().max(80).regex(TRACK_SLUG_PATTERN).optional(),
     mentee: z.string().regex(GITHUB_LOGIN_PATTERN).optional(),
+    myMentees: z.enum(['1', 'true']).optional(),
   })
   .strict();
 export type ReviewQueueQuery = z.infer<typeof reviewQueueQuerySchema>;
@@ -161,7 +163,7 @@ export interface ReviewQueue {
   /** REVIEW_TARGET_HOURS: a submission waiting longer is highlighted */
   targetHours: number;
   /** the filters applied, echoed back (null = not filtered) */
-  filters: { track: string | null; mentee: string | null };
+  filters: { track: string | null; mentee: string | null; myMentees?: boolean };
   stats: ReviewQueueStats;
   /** choices for the filter form */
   options: {

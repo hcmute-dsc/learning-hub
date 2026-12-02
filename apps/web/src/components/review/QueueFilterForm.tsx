@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import type { ReviewQueue } from '@hub/shared';
-import { Button } from '@/components/ui/Button';
-import { isFiltered, type QueueFilter } from './queue-filter';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { isFiltered, queueQuery, type QueueFilter } from './queue-filter';
 
 const FIELD = 'field bg-[var(--bg)] px-3 py-1.5';
 
 /**
- * Track / mentee filter for the review queue. A plain GET form: the filter lives in the
- * URL (`?track=&mentee=`), survives a reload, can be shared, and works without
- * JavaScript. The mentee choice is shown only to mentors who have mentees (E8).
+ * Track / mentee filter for the review queue (#250). A plain GET form: the filter lives in the
+ * URL (`?track=&mentee=&myMentees=1`), survives a reload, can be shared, and works without
+ * JavaScript. The quick toggle "Mentee của tôi" filters to all mentees assigned to this mentor.
  */
 export function QueueFilterForm({
   filter,
@@ -21,10 +21,27 @@ export function QueueFilterForm({
   const mentee =
     options.mentees.find((m) => m.githubLogin.toLowerCase() === filter.mentee?.toLowerCase())
       ?.githubLogin ?? '';
+  const myMenteesHref = `/review${queueQuery({
+    track: filter.track,
+    mentee: null,
+    myMentees: !filter.myMentees,
+  })}`;
+
   return (
     <form method="get" className="flex flex-wrap items-center gap-2" aria-label="Lọc hàng đợi">
-      <label htmlFor="track" className="text-sm font-medium">
-        Track
+      {filter.myMentees && <input type="hidden" name="myMentees" value="1" />}
+      <ButtonLink
+        href={myMenteesHref}
+        prefetch={false}
+        variant={filter.myMentees ? 'primary' : 'secondary'}
+        size="sm"
+        aria-pressed={filter.myMentees}
+      >
+        Mentee của tôi
+      </ButtonLink>
+
+      <label htmlFor="track" className="ml-1 text-sm font-medium">
+        Lộ trình
       </label>
       <select id="track" name="track" defaultValue={filter.track ?? ''} className={FIELD}>
         <option value="">Tất cả</option>
@@ -37,7 +54,7 @@ export function QueueFilterForm({
 
       {options.mentees.length > 0 && (
         <>
-          <label htmlFor="mentee" className="ml-2 text-sm font-medium">
+          <label htmlFor="mentee" className="ml-1 text-sm font-medium">
             Mentee
           </label>
           <select id="mentee" name="mentee" defaultValue={mentee} className={FIELD}>

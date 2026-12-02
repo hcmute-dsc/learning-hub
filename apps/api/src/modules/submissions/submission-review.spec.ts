@@ -27,6 +27,17 @@ describe('awaitingReviewWhere', () => {
       user: { githubLogin: { equals: 'an' } },
     });
   });
+
+  it('filters by a set of assigned mentee userIds (#250)', () => {
+    expect(awaitingReviewWhere({ userIds: ['u1', 'u2'] })).toEqual({
+      status: 'awaiting_review',
+      userId: { in: ['u1', 'u2'] },
+    });
+    expect(awaitingReviewWhere({ userIds: [] })).toEqual({
+      status: 'awaiting_review',
+      userId: { in: [] },
+    });
+  });
 });
 
 describe('SubmissionReviewService.awaitingReviewCounts', () => {

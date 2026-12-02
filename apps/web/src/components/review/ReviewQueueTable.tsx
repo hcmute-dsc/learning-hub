@@ -1,17 +1,17 @@
 import Link from 'next/link';
 import type { ReviewQueueItem } from '@hub/shared';
 import { Avatar } from '@/components/ui/Avatar';
+import { Badge } from '@/components/ui/Badge';
+import { ButtonLink } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { formatDateTime } from '@/lib/format';
 import { ClaimButton } from './ClaimButton';
 import { formatWaiting } from './review-form';
 
-const ACTION_LINK =
-  'press inline-block rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-medium whitespace-nowrap hover:border-brand-500';
-
 /**
- * The review queue, oldest first (FRONTEND-DESIGN, E7). A row waiting longer than the
- * target gets an orange "Quá hạn" chip (words, not only color). The action depends on
- * who holds the review: claim it, continue your own, or just look.
+ * The review queue, oldest first (FRONTEND-DESIGN, E7, #250). A row waiting longer than the
+ * target gets a warning "Quá hạn" badge (words, not only color). Every row links to the
+ * read-only submission view so a mentor can inspect the work before claiming it.
  */
 export function ReviewQueueTable({ items, meId }: { items: ReviewQueueItem[]; meId: string }) {
   return (
@@ -44,6 +44,7 @@ export function ReviewQueueTable({ items, meId }: { items: ReviewQueueItem[]; me
           {items.map((item) => {
             const claimedByMe = item.openReview?.reviewer.id === meId;
             const isOwn = item.member.id === meId;
+            const href = `/review/${item.submissionId}`;
             return (
               <tr key={item.submissionId} className="border-[var(--border)] align-top md:border-t">
                 <td className="py-1 md:px-3 md:py-2.5">
@@ -57,7 +58,13 @@ export function ReviewQueueTable({ items, meId }: { items: ReviewQueueItem[]; me
                 </td>
                 <td data-label="Bài tập" className="py-1 md:px-3 md:py-2.5">
                   <div className="min-w-0">
-                    <span className="block font-medium">{item.exercise.title}</span>
+                    <Link
+                      href={href}
+                      prefetch={false}
+                      className="block font-medium underline-offset-2 hover:text-brand hover:underline"
+                    >
+                      {item.exercise.title}
+                    </Link>
                     <span className="muted block text-xs">
                       {item.track.title} · lần {item.attempt}
                     </span>
@@ -69,11 +76,7 @@ export function ReviewQueueTable({ items, meId }: { items: ReviewQueueItem[]; me
                 <td data-label="Đã chờ" className="py-1 md:px-3 md:py-2.5 md:whitespace-nowrap">
                   <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 md:flex-nowrap">
                     <span>{formatWaiting(item.hoursWaiting)}</span>
-                    {item.overTarget && (
-                      <span className="rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-900 dark:border-orange-800 dark:bg-orange-950 dark:text-orange-100">
-                        Quá hạn
-                      </span>
-                    )}
+                    {item.overTarget && <Badge tone="warning">Quá hạn</Badge>}
                   </span>
                 </td>
                 <td data-label="Người nhận" className="py-1 md:px-3 md:py-2.5">
@@ -88,23 +91,21 @@ export function ReviewQueueTable({ items, meId }: { items: ReviewQueueItem[]; me
                 </td>
                 <td className="py-1 md:px-3 md:py-2.5 text-right">
                   {claimedByMe ? (
-                    <Link
-                      href={`/review/${item.submissionId}`}
-                      prefetch={false}
-                      className={`${ACTION_LINK} border-brand-500 text-brand-700`}
-                    >
-                      Tiếp tục <span aria-hidden>→</span>
-                    </Link>
+                    <ButtonLink href={href} prefetch={false} variant="secondary" size="sm">
+                      Tiếp tục
+                      <Icon name="next" size="sm" />
+                    </ButtonLink>
                   ) : item.openReview || isOwn ? (
-                    <Link
-                      href={`/review/${item.submissionId}`}
-                      prefetch={false}
-                      className={ACTION_LINK}
-                    >
+                    <ButtonLink href={href} prefetch={false} variant="secondary" size="sm">
                       {isOwn ? 'Bài của bạn' : 'Xem'}
-                    </Link>
+                    </ButtonLink>
                   ) : (
-                    <ClaimButton submissionId={item.submissionId} openAfter compact />
+                    <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                      <ButtonLink href={href} prefetch={false} variant="secondary" size="sm">
+                        Xem
+                      </ButtonLink>
+                      <ClaimButton submissionId={item.submissionId} openAfter compact />
+                    </div>
                   )}
                 </td>
               </tr>
