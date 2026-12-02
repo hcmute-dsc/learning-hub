@@ -16,6 +16,14 @@
 //            the button ("Gỡ dự án"), not the browser's OK/Cancel.
 //   emoji    emoji in apps/web/src/components, except components/achievements (badges
 //            are the one place for emoji). Use <Icon name="…" /> from components/ui.
+//   palette  raw Tailwind colours with a shade (`bg-red-50`, `text-gray-600`…) in
+//            .ts/.tsx. Pick a semantic token by meaning: text-danger, bg-neutral-soft…
+//            (learning-hub#289). `orange-*` has its own rule above.
+//   hex      a hand-written colour in a class (`bg-[#123456]`). Same fix: a token.
+//   dark     a `dark:` class outside components/ui/primitives. Tokens already switch
+//            with the theme; a `dark:` override means a raw colour is hiding nearby.
+//   lucide   importing lucide-react outside components/ui. Use <Icon name="…" />, so
+//            icon-meanings.ts stays the one list of icons and their meanings.
 //
 // Run: node scripts/check-ui-rules.mjs            (exit code 1 when a rule is broken)
 //      node scripts/check-ui-rules.mjs --update   (rewrite the baseline after a cleanup)
@@ -28,6 +36,8 @@ const WEB_SRC = 'apps/web/src';
 const COMPONENTS = 'apps/web/src/components';
 const EMOJI_ALLOWED = ['apps/web/src/components/achievements/'];
 const UI_DIR = 'apps/web/src/components/ui/';
+const PRIMITIVES_DIR = 'apps/web/src/components/ui/primitives/';
+const isScript = (file) => /\.tsx?$/.test(file);
 export const BASELINE_FILE = 'scripts/ui-rules-baseline.json';
 
 /**
@@ -37,6 +47,12 @@ export const BASELINE_FILE = 'scripts/ui-rules-baseline.json';
 const EMOJI = /(?![©®™←-⇿])\p{Extended_Pictographic}/gu;
 const ORANGE = /(?<![\w-])[a-z]+(?:-[a-z]+)*-orange-\d{2,3}\b/g;
 const CONFIRM = /\b(?:window|globalThis|self)\.confirm\b/g;
+/** Colour utilities with a Tailwind palette shade, after any variant (`hover:bg-red-50`). */
+const PALETTE =
+  /(?<![\w-])(?:bg|text|border(?:-[trblxy])?|ring|ring-offset|outline|from|via|to|fill|stroke|divide|placeholder|decoration|shadow|accent|caret)-(?:red|green|blue|amber|yellow|emerald|sky|slate|gray|zinc|neutral|stone|lime|teal|cyan|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/g;
+const HEX = /-\[#[0-9a-fA-F]{3,8}\]/g;
+const DARK = /(?<![\w-])dark:/g;
+const LUCIDE = /(?:from|import)\s*['"]lucide-react['"]/g;
 /** `from 'radix-ui'`, `import 'primereact/…'`, `from '@mui/material'`… */
 const UI_LIBRARY =
   /(?:from|import)\s*['"](?:radix-ui|@radix-ui\/[^'"]+|primereact(?:\/[^'"]*)?|antd(?:\/[^'"]*)?|@mui\/[^'"]+)['"]/g;
@@ -56,6 +72,27 @@ export const RULES = {
     pattern: UI_LIBRARY,
     appliesTo: (file) => file.startsWith(`${WEB_SRC}/`) && !file.startsWith(UI_DIR),
     fix: 'import the component from components/ui (wrap a new library component there first)',
+  },
+  palette: {
+    pattern: PALETTE,
+    appliesTo: (file) => file.startsWith(`${WEB_SRC}/`) && isScript(file),
+    fix: 'use a semantic token by meaning (text-danger, bg-success-soft, border-neutral-line…), not a Tailwind palette colour',
+  },
+  hex: {
+    pattern: HEX,
+    appliesTo: (file) => file.startsWith(`${WEB_SRC}/`) && isScript(file),
+    fix: 'use a token class instead of a hand-written hex colour (add a token in globals.css if none fits)',
+  },
+  dark: {
+    pattern: DARK,
+    appliesTo: (file) =>
+      file.startsWith(`${WEB_SRC}/`) && isScript(file) && !file.startsWith(PRIMITIVES_DIR),
+    fix: 'drop the dark: override and use tokens, which already follow the theme',
+  },
+  lucide: {
+    pattern: LUCIDE,
+    appliesTo: (file) => file.startsWith(`${WEB_SRC}/`) && !file.startsWith(UI_DIR),
+    fix: 'use <Icon name="…" /> from components/ui (add the name to icon-meanings.ts and Icon.tsx if missing)',
   },
   emoji: {
     pattern: EMOJI,
@@ -154,6 +191,6 @@ if (isMain) {
   }
   if (added.length || stale.length) process.exit(1);
   console.log(
-    'UI rules OK: no new orange-*, window.confirm, emoji icons or UI library imports outside components/ui.',
+    'UI rules OK: no new orange-*, raw palette or hex colours, dark: overrides, window.confirm, emoji icons, or lucide/UI library imports outside components/ui.',
   );
 }
