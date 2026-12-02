@@ -7,14 +7,14 @@ import { ShareSolutionToggle } from '@/components/community/ShareSolutionToggle'
 import { SUBMISSION_STATUS_LABEL } from '@/lib/labels';
 import { TONE_CLASS, submissionTone, type Tone } from './exercise-status';
 
-/** Color of the timeline dot; the status pill next to it says the same in words. */
+/** Color of the timeline dot; the status pill next to it says the same in words (#252). */
 const DOT_CLASS: Record<Tone, string> = {
   neutral: 'bg-[var(--muted)]',
-  info: 'bg-sky-500',
-  review: 'bg-violet-500',
-  warning: 'bg-orange-500',
-  success: 'bg-emerald-500',
-  danger: 'bg-red-500',
+  info: 'bg-info-solid',
+  review: 'bg-info-solid',
+  warning: 'bg-warning-solid',
+  success: 'bg-success-solid',
+  danger: 'bg-danger-solid',
 };
 
 /**

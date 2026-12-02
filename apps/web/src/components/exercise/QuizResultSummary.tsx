@@ -27,7 +27,7 @@ export function QuizResultSummary({
         <span
           aria-hidden
           className={`motion-pop grid h-10 w-10 shrink-0 place-items-center rounded-full text-lg font-bold text-white ${
-            result.passed ? 'bg-emerald-600' : 'bg-orange-600'
+            result.passed ? 'bg-success-solid' : 'bg-warning-solid'
           }`}
         >
           {result.passed ? <CheckIcon className="h-5 w-5" /> : '↻'}
@@ -45,10 +45,10 @@ export function QuizResultSummary({
       <div
         role="img"
         aria-label={`Điểm ${scorePercent}%, cần ${passPercent}% để đạt`}
-        className="relative mt-4 h-2.5 rounded-full bg-black/10 dark:bg-white/15"
+        className="relative mt-4 h-2.5 rounded-full bg-[var(--border)]"
       >
         <div
-          className={`motion-grow-x h-full rounded-full ${result.passed ? 'bg-emerald-600' : 'bg-orange-600'}`}
+          className={`motion-grow-x h-full rounded-full ${result.passed ? 'bg-success-solid' : 'bg-warning-solid'}`}
           style={{ width: `${scorePercent}%` }}
         />
         <span

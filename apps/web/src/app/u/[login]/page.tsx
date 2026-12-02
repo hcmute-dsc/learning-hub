@@ -23,7 +23,15 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { ButtonLink } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import type { Tone } from '@/components/ui/tone';
 import { api, apiOrNotFound } from '@/lib/api';
+
+const ROLE_TONE: Record<MemberProfile['roles'][number], Tone> = {
+  admin: 'warning',
+  mentor: 'brand',
+  content_maintainer: 'info',
+  member: 'neutral',
+};
 
 type Params = { params: Promise<{ login: string }> };
 
@@ -79,7 +87,7 @@ export default async function ProfilePage({ params }: Params) {
           <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Vai trò">
             {visibleRoles(profile.roles).map((role) => (
               <li key={role}>
-                <Badge tone="brand">{ROLE_LABEL[role]}</Badge>
+                <Badge tone={ROLE_TONE[role]}>{ROLE_LABEL[role]}</Badge>
               </li>
             ))}
           </ul>
