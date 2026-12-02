@@ -101,9 +101,9 @@ export class ReviewsService {
     };
   }
 
-  /** The number on the header's "Review" link: every track, unclaimed only. */
-  async queueCount(): Promise<ReviewQueueCount> {
-    return { unclaimed: await this.submissions.unclaimedCount() };
+  /** The number on the header's "Review" link: every track, unclaimed and claimable by viewer (#217). */
+  async queueCount(viewer: AuthUser): Promise<ReviewQueueCount> {
+    return { unclaimed: await this.submissions.unclaimedCount(viewer.id) };
   }
 
   async page(viewer: AuthUser, submissionId: string): Promise<ReviewPage> {

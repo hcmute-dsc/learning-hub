@@ -34,7 +34,7 @@ export function EmailDigestToggle({ settings }: { settings: NotificationSettings
           checked={on}
           disabled={busy || (!on && !canTurnOn)}
           onChange={(e) => change(e.target.checked)}
-          className="mt-1 h-4 w-4 accent-brand-600"
+          className="mt-1 size-4 shrink-0 accent-brand-600"
           aria-describedby="digest-hint"
         />
         <span>

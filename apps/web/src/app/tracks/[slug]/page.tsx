@@ -16,7 +16,7 @@ import { TrackMentors } from '@/components/track/TrackMentors';
 import { TrackOutcomes } from '@/components/track/TrackOutcomes';
 import { TrackTabs } from '@/components/track/TrackTabs';
 import { trackTabs } from '@/components/track/track-docs';
-import { countByKind, listTrackItems } from '@/components/track/track-items';
+import { countByKind, firstTrackItem, listTrackItems } from '@/components/track/track-items';
 import { getMe } from '@/lib/api';
 import { loadCohortInvite, loadMyCohortChips } from '@/lib/cohort';
 import { courseJsonLd, metaDescription, publicPageMetadata } from '@/lib/seo';
@@ -79,6 +79,8 @@ export default async function TrackPage({
   const byKind = countByKind(items);
   const overall = countDone(track.modules, progress);
   const openIndex = openModuleIndex(track.modules, progress, progress.enrolled);
+  // Guests have GUEST_PROGRESS.next = null; point "Bắt đầu với" at the first item (#197).
+  const nextItem = progress.next ?? (!progress.enrolled ? firstTrackItem(track.modules) : null);
 
   return (
     <article className="space-y-6 sm:space-y-8">
@@ -116,7 +118,7 @@ export default async function TrackPage({
         <StatCards
           lessons={byKind.lessons}
           exercises={byKind.exercises}
-          next={progress.next}
+          next={nextItem}
           enrolled={progress.enrolled}
         />
       )}

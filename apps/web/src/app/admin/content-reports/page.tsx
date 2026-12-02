@@ -20,7 +20,8 @@ import { formatDateTime } from '@/lib/format';
 
 export const metadata: Metadata = { title: 'Báo lỗi nội dung' };
 
-const FIELD = 'rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm';
+const FIELD =
+  'max-w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm';
 const BUTTON =
   'press rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:border-brand-500';
 
@@ -56,7 +57,8 @@ export default async function ContentReportsPage({
       <nav aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-2 text-sm">
         <Link
           href={`/admin/content-reports${reportFiltersSearch({ track: query.track })}`}
-          className={`${BUTTON} ${!query.status ? 'border-brand-500 font-medium' : ''}`}
+          aria-current={!query.status ? 'page' : undefined}
+          className={`${BUTTON} ${!query.status ? 'border-brand-500 bg-brand-600/10 font-medium' : ''}`}
         >
           Tất cả
         </Link>
@@ -64,7 +66,8 @@ export default async function ContentReportsPage({
           <Link
             key={s}
             href={`/admin/content-reports${reportFiltersSearch({ track: query.track, status: s })}`}
-            className={`${BUTTON} ${query.status === s ? 'border-brand-500 font-medium' : ''}`}
+            aria-current={query.status === s ? 'page' : undefined}
+            className={`${BUTTON} ${query.status === s ? 'border-brand-500 bg-brand-600/10 font-medium' : ''}`}
           >
             {CONTENT_REPORT_STATUS_LABEL[s]} ({data.counts[s]})
           </Link>
@@ -72,7 +75,7 @@ export default async function ContentReportsPage({
       </nav>
 
       <form method="get" className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex max-w-full min-w-0 flex-col gap-1 text-sm">
           <span className="font-medium">Lộ trình</span>
           <select name="track" defaultValue={query.track ?? ''} className={FIELD}>
             <option value="">Tất cả</option>

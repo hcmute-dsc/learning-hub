@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   chipLabel,
+  cohortDateError,
   cohortPageHref,
   defaultMilestones,
   formatDay,
@@ -131,5 +132,18 @@ describe('withModule (learning-hub#179)', () => {
   it('keeps a title the admin typed', () => {
     const custom = { moduleId: 'm1', title: 'Tuần 1: làm quen', dueOn: '' };
     expect(withModule(custom, 'm2', modules)).toEqual({ ...custom, moduleId: 'm2' });
+  });
+});
+
+describe('cohortDateError (learning-hub#227)', () => {
+  it('returns an error when the end date precedes the start date', () => {
+    expect(cohortDateError('2026-12-10', '2026-12-01')).toContain('Ngày kết thúc');
+  });
+
+  it('returns null when dates are missing, equal, or in order', () => {
+    expect(cohortDateError('', '2026-12-01')).toBeNull();
+    expect(cohortDateError('2026-12-10', '')).toBeNull();
+    expect(cohortDateError('2026-12-10', '2026-12-10')).toBeNull();
+    expect(cohortDateError('2026-12-01', '2026-12-10')).toBeNull();
   });
 });

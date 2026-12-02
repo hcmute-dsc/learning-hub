@@ -7,7 +7,9 @@ import {
   selfCheckSpec,
   type QuizQuestionSpec,
 } from './exercise-spec';
+import { gradeQuiz } from './grading';
 import { toHintsView, toSolutionView } from './hints';
+import { quizAnswersOf } from './submission-view';
 
 /**
  * Build the member-facing exercise (contract: ExerciseView in @hub/shared).
@@ -27,15 +29,41 @@ export function toQuizQuestionView(question: QuizQuestionSpec): QuizQuestionView
   };
 }
 
+/** The passing quiz submission used to rebuild explanations on reload (learning-hub#207). */
+export interface PassedQuizSubmission {
+  id: string;
+  attempt: number;
+  answers: unknown;
+}
+
 /** Exactly one type-specific block is set, matching `exercise.type`. */
 function typeDetails(
   exercise: ExerciseContext,
+  passedQuiz: PassedQuizSubmission | null,
 ): Pick<ExerciseView, 'quiz' | 'selfCheck' | 'project' | 'code'> {
   switch (exercise.type) {
     case 'quiz': {
       const spec = quizSpec(exercise.spec);
+      const saved = passedQuiz ? quizAnswersOf(passedQuiz.answers) : null;
+      const review =
+        passedQuiz && saved
+          ? {
+              answers: saved,
+              result: {
+                submissionId: passedQuiz.id,
+                attempt: passedQuiz.attempt,
+                ...gradeQuiz(spec, saved),
+                // A passing attempt stays passed even if content questions changed later.
+                passed: true,
+              },
+            }
+          : undefined;
       return {
-        quiz: { passScore: spec.passScore, questions: spec.questions.map(toQuizQuestionView) },
+        quiz: {
+          passScore: spec.passScore,
+          questions: spec.questions.map(toQuizQuestionView),
+          ...(review ? { review } : {}),
+        },
       };
     }
     case 'self_check':
@@ -74,6 +102,8 @@ export function toExerciseView(
     /** neighbours in the track's reading order (learning/progress.ts) */
     previous: NextItem | null;
     next: NextItem | null;
+    /** passing quiz attempt to show answers & explanations after completion (learning-hub#207) */
+    passedQuiz?: PassedQuizSubmission | null;
   },
 ): ExerciseView {
   return {
@@ -100,6 +130,7 @@ export function toExerciseView(
       state: member.state,
     }),
     solution: toSolutionView(exercise.solutionMd, member.solutionUnlocked),
-    ...typeDetails(exercise),
+    // Never reveal quiz answers or explanations unless the member has completed the exercise.
+    ...typeDetails(exercise, member.state === 'completed' ? (member.passedQuiz ?? null) : null),
   };
 }

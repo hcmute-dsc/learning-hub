@@ -79,6 +79,58 @@ describe('toExerciseView', () => {
     expect(view.code ?? view.project ?? view.selfCheck).toBeUndefined();
   });
 
+  it('attaches quiz.review with answers and explanations only when completed (learning-hub#207)', () => {
+    const quizExercise = exercise({
+      spec: {
+        passScore: 0.5,
+        questions: [
+          {
+            id: 'q1',
+            type: 'single',
+            prompt: 'Lệnh nào?',
+            options: ['git add', 'git push'],
+            answer: 0,
+            explanation: 'git add đưa file vào staging.',
+          },
+        ],
+      },
+    });
+    const passedQuiz = { id: 'sub-1', attempt: 1, answers: { answers: { q1: 0 }, score: 1 } };
+
+    // Still hidden when not completed, even if passedQuiz is passed in by mistake
+    const uncompleted = toExerciseView(quizExercise, {
+      ...member,
+      state: 'attempted',
+      passedQuiz,
+    });
+    expect(uncompleted.quiz?.review).toBeUndefined();
+    expect(JSON.stringify(uncompleted)).not.toMatch(/staging|explanation/);
+
+    // Revealed once completed so reloading the page still shows answers & explanations
+    const completed = toExerciseView(quizExercise, {
+      ...member,
+      state: 'completed',
+      passedQuiz,
+    });
+    expect(completed.quiz?.review).toEqual({
+      answers: { q1: 0 },
+      result: {
+        submissionId: 'sub-1',
+        attempt: 1,
+        score: 1,
+        passed: true,
+        questions: [
+          {
+            id: 'q1',
+            correct: true,
+            correctAnswer: 0,
+            explanation: 'git add đưa file vào staging.',
+          },
+        ],
+      },
+    });
+  });
+
   it('code: starter repo from the track, path and submit kind (with default) from the spec', () => {
     const view = toExerciseView(
       exercise({

@@ -56,7 +56,9 @@ export default async function QaStaffPage() {
           Chưa có trả lời ({data.unanswered.length})
         </h2>
         <p className="muted text-sm">{scopeNote(data.scope)}</p>
-        {data.unanswered.length > 0 && (
+        {data.unanswered.length === 0 ? (
+          <p className="muted text-sm italic">Không có câu hỏi nào chờ trả lời.</p>
+        ) : (
           <ul className="surface divide-y divide-[var(--border)] overflow-hidden rounded-xl">
             {data.unanswered.map((q) => (
               <li key={q.id}>

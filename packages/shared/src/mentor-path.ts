@@ -90,8 +90,8 @@ export type MentorPathState = 'not_eligible' | 'can_apply' | 'pending' | 'mentor
 export interface MentorPathTrack {
   slug: string;
   title: string;
-  /** ISO date-time the member completed it */
-  completedAt: string;
+  /** ISO date-time the member completed it, or null when assigned as mentor without completing it */
+  completedAt: string | null;
   state: MentorPathState;
   /** the member's latest application for this track, to show an admin's note */
   lastApplication: {
@@ -109,7 +109,7 @@ export interface MentorPathTrack {
 export interface MentorPathView {
   /** helpful answers and peer reviews count club-wide, the same for every track */
   conditions: MentorPathCondition[];
-  /** completed active tracks, catalog order; empty until the first track is completed */
+  /** completed or currently-mentored active tracks, catalog order */
   tracks: MentorPathTrack[];
 }
 

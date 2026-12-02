@@ -5,6 +5,7 @@ import type { SelfCheckInput } from '@hub/shared';
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
 import { CheckIcon } from './CheckIcon';
+import { InlineText } from './InlineText';
 import { ProblemAlert } from './ProblemAlert';
 
 /**
@@ -157,7 +158,9 @@ function ChecklistCard({
           </span>
         )}
       </span>
-      <span className={checked ? 'text-emerald-950 dark:text-emerald-50' : ''}>{text}</span>
+      <span className={checked ? 'text-emerald-950 dark:text-emerald-50' : ''}>
+        <InlineText text={text} />
+      </span>
     </label>
   );
 }

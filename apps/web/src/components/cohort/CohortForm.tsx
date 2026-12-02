@@ -5,7 +5,7 @@ import type { AdminCohortRow, AdminCohortsView, CohortMilestoneInput } from '@hu
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
-import { defaultMilestones, nextMilestone, withModule } from './cohort-format';
+import { cohortDateError, defaultMilestones, nextMilestone, withModule } from './cohort-format';
 
 const FIELD = 'rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm';
 const BUTTON =
@@ -36,6 +36,7 @@ export function CohortForm({
   );
   const { run, busy, problem } = useMutation();
   const modules = tracks.find((t) => t.slug === trackSlug)?.modules ?? [];
+  const dateError = cohortDateError(startsOn, endsOn);
 
   function change(i: number, patch: Partial<CohortMilestoneInput>) {
     setMilestones((list) => list.map((m, j) => (j === i ? { ...m, ...patch } : m)));
@@ -117,11 +118,17 @@ export function CohortForm({
           <input
             type="date"
             value={endsOn}
+            min={startsOn || undefined}
             onChange={(e) => setEndsOn(e.target.value)}
             required
             className={`${FIELD} w-full`}
           />
         </label>
+        {dateError && (
+          <p role="alert" className="text-sm text-red-700 dark:text-red-300 sm:col-span-2">
+            {dateError}
+          </p>
+        )}
       </div>
 
       <fieldset className="space-y-2">
@@ -174,7 +181,7 @@ export function CohortForm({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            disabled={modules.length === 0 || !startsOn || !endsOn}
+            disabled={modules.length === 0 || !startsOn || !endsOn || Boolean(dateError)}
             onClick={() => setMilestones(defaultMilestones(modules, startsOn, endsOn))}
             className={BUTTON}
           >

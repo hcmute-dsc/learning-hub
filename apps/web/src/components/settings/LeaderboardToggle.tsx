@@ -28,7 +28,7 @@ export function LeaderboardToggle({ optedIn }: { optedIn: boolean }) {
           checked={checked}
           disabled={busy}
           onChange={(e) => toggle(e.target.checked)}
-          className="mt-1 size-4 accent-brand-600"
+          className="mt-1 size-4 shrink-0 accent-brand-600"
         />
         <span>
           <span className="font-medium">Hiện tôi trên bảng xếp hạng</span>

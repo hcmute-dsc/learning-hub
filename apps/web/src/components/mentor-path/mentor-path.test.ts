@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { MentorPathTrack } from '@hub/shared';
-import { conditionLabel, rejectionNote, traineeSummary, trackStatusText } from './mentor-path';
+import {
+  conditionLabel,
+  mentorPathEmptyText,
+  mentorPathIntro,
+  rejectionNote,
+  traineeSummary,
+  trackStatusText,
+} from './mentor-path';
 
 const track = (over: Partial<MentorPathTrack> = {}): MentorPathTrack => ({
   slug: 'git',
@@ -71,5 +78,15 @@ describe('traineeSummary', () => {
         ],
       }),
     ).toBe('Git (hướng dẫn: Bình), SQL');
+  });
+});
+
+describe('mentorPath copy for existing mentors (learning-hub#195)', () => {
+  it('clarifies that conditions apply to additional tracks when already a mentor', () => {
+    expect(mentorPathIntro(true)).toContain('đã là mentor');
+    expect(mentorPathIntro(true)).toContain('thêm lộ trình');
+    expect(mentorPathIntro(false)).not.toContain('đã là mentor');
+    expect(mentorPathEmptyText(true)).toContain('Hoàn thành thêm một lộ trình');
+    expect(mentorPathEmptyText(false)).toContain('Hoàn thành một lộ trình');
   });
 });

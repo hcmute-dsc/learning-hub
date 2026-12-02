@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 /**
  * Ask before an admin action that is hard to undo (grant admin, suspend, publish).
@@ -26,6 +26,7 @@ export function ConfirmDialog({
   onCancel: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -38,11 +39,11 @@ export function ConfirmDialog({
     <dialog
       ref={ref}
       onClose={onCancel}
-      aria-labelledby="confirm-title"
+      aria-labelledby={titleId}
       className="surface m-auto w-[min(32rem,calc(100vw-2rem))] rounded-xl p-0 text-[var(--text)] shadow-xl backdrop:bg-black/40"
     >
       <div className="p-5">
-        <h2 id="confirm-title" className="text-lg font-semibold">
+        <h2 id={titleId} className="text-lg font-semibold">
           {title}
         </h2>
         <div className="mt-2 space-y-2 text-sm">{children}</div>

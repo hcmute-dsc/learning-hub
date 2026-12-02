@@ -53,6 +53,12 @@ export function scoreOf(row: { sourceType: string; answers: unknown }): number |
   return typeof score === 'number' ? score : null;
 }
 
+/** Saved answer map of a quiz submission, or null when missing / malformed (learning-hub#207). */
+export function quizAnswersOf(raw: unknown): QuizAttemptInput['answers'] | null {
+  const answers = (raw as Partial<StoredQuizAnswers> | null)?.answers;
+  return answers && typeof answers === 'object' && !Array.isArray(answers) ? answers : null;
+}
+
 /** `review` is the finished mentor review of this submission, if any (never a draft). */
 export function toSubmissionView(
   row: SubmissionRow,

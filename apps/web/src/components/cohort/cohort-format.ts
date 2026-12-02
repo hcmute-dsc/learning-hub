@@ -49,6 +49,17 @@ function sundayOf(day: string): string {
 }
 
 /**
+ * Validation message for the cohort date pair (learning-hub#227): returns a Vietnamese
+ * error when the end date precedes the start date, null otherwise.
+ */
+export function cohortDateError(startsOn: string, endsOn: string): string | null {
+  if (startsOn && endsOn && endsOn < startsOn) {
+    return 'Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.';
+  }
+  return null;
+}
+
+/**
  * The form's default: one milestone per chapter, spread evenly over the cohort's weeks,
  * each due on the Sunday of its week (the last one on the end day at the latest).
  */

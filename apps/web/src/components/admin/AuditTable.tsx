@@ -7,7 +7,7 @@ import { ProblemAlert } from '@/components/exercise/ProblemAlert';
 import { Avatar } from '@/components/ui/Avatar';
 import { getJson } from '@/lib/client-api';
 import { formatDateTime } from '@/lib/format';
-import { actionLabel, describeAudit } from './audit-format';
+import { actionLabel, auditTarget, describeAudit } from './audit-format';
 
 function Person({ user }: { user: UserRef | null }) {
   if (!user) return <span className="muted">Hệ thống</span>;
@@ -19,28 +19,21 @@ function Person({ user }: { user: UserRef | null }) {
   );
 }
 
-/** What was acted on: an account, a content version, or the raw entity. */
+/** What was acted on: an account, or a Vietnamese label (with a link where helpful). */
 function Target({ row }: { row: AuditLogRow }) {
   if (row.target) return <Person user={row.target} />;
-  if (row.entityType === 'content_version') {
+  const target = auditTarget(row);
+  if (target.href) {
     return (
-      <Link
-        href={`/admin/content/versions/${row.entityId}`}
-        prefetch={false}
-        className="hover:text-brand-600 hover:underline"
-      >
-        Phiên bản nội dung
+      <Link href={target.href} prefetch={false} className="hover:text-brand-600 hover:underline">
+        {target.label}
       </Link>
     );
   }
-  if (row.entityType === 'approved_emails') return <span>Danh sách email</span>;
-  if (row.entityType === 'certificate') return <span>Chứng nhận</span>;
-  if (row.entityType === 'report') return <span>Báo cáo tiến độ</span>;
-  return (
-    <span className="muted font-mono text-xs">
-      {row.entityType}/{row.entityId.slice(0, 8)}
-    </span>
-  );
+  if (target.raw) {
+    return <span className="muted font-mono text-xs">{target.label}</span>;
+  }
+  return <span>{target.label}</span>;
 }
 
 /**

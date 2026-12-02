@@ -46,6 +46,19 @@ export class ExercisesService {
     const { state, lockedBy: lockedIds } = details.get(exercise.id)!;
     // Titles come from the catalog; which ones lock it comes from the one rule.
     const lockedBy = exercise.prerequisites.filter((p) => lockedIds.includes(p.id));
+    const passedQuiz =
+      exercise.type === 'quiz' && state === 'completed'
+        ? await this.prisma.submission.findFirst({
+            where: {
+              userId,
+              exerciseId: exercise.id,
+              sourceType: 'quiz_answers',
+              status: { in: ['passed', 'approved'] },
+            },
+            orderBy: [{ submittedAt: 'desc' }, { attempt: 'desc' }],
+            select: { id: true, attempt: true, answers: true },
+          })
+        : null;
     return toExerciseView(exercise, {
       state,
       lockedBy,
@@ -53,6 +66,7 @@ export class ExercisesService {
       openedHints,
       solutionUnlocked: canSeeSolution(user, state),
       ...neighbours(outline.items, exercise.id),
+      passedQuiz,
     });
   }
 

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { LeaderboardPostStatus } from '@hub/shared';
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
 import { sendJson } from '@/lib/client-api';
+import { formatWeekId } from '@/lib/format';
 import { useMutation } from '@/lib/use-mutation';
 import { ConfirmDialog } from './ConfirmDialog';
 import { postActions } from './leaderboard-post';
@@ -74,7 +75,7 @@ export function LeaderboardPostActions({ status }: { status: LeaderboardPostStat
       <ProblemAlert problem={problem} />
       <ConfirmDialog
         open={confirming}
-        title={`Đăng bảng xếp hạng tuần ${status.weekId}?`}
+        title={`Đăng bảng xếp hạng ${formatWeekId(status.weekId).toLowerCase()}?`}
         confirmLabel="Đăng"
         busy={busy}
         onConfirm={post}

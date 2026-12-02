@@ -110,23 +110,28 @@ export interface OwnApplication {
 export function buildMentorPathView(f: {
   helpfulAnswers: number;
   helpfulPeerReviews: number;
-  /** completed tracks that are still active, catalog order */
-  tracks: { id: string; slug: string; title: string; completedAt: Date }[];
+  /** completed or currently-mentored tracks that are still active, catalog order */
+  tracks: { id: string; slug: string; title: string; completedAt: Date | null }[];
   mentoringTrackIds: Set<string>;
   /** newest first */
   applications: OwnApplication[];
 }): MentorPathView {
   const facts = { helpfulAnswers: f.helpfulAnswers, helpfulPeerReviews: f.helpfulPeerReviews };
   return {
-    conditions: mentorPathConditions({ ...facts, trackCompleted: f.tracks.length > 0 }),
+    conditions: mentorPathConditions({
+      ...facts,
+      trackCompleted: f.tracks.some((t) => t.completedAt !== null),
+    }),
     tracks: f.tracks.map((track) => {
       const mine = f.applications.filter((a) => a.trackId === track.id);
       const last = mine[0] ?? null;
-      const eligible = isEligible(mentorPathConditions({ ...facts, trackCompleted: true }));
+      const eligible = isEligible(
+        mentorPathConditions({ ...facts, trackCompleted: track.completedAt !== null }),
+      );
       return {
         slug: track.slug,
         title: track.title,
-        completedAt: track.completedAt.toISOString(),
+        completedAt: track.completedAt?.toISOString() ?? null,
         state: mentorPathState({
           eligible,
           isTrackMentor: f.mentoringTrackIds.has(track.id),

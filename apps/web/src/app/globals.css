@@ -48,7 +48,9 @@
 /* Orange text on a dark background needs a lighter tone to stay readable.
    Buttons keep brand-600 (white text on it already has enough contrast). */
 .text-brand-600,
-.text-brand-700 {
+.text-brand-700,
+.hover\:text-brand-600:hover,
+.hover\:text-brand-700:hover {
   @variant dark {
     color: #f39a77;
   }
@@ -232,6 +234,10 @@ main:has(> .page-wide) {
     text-align: left;
     overflow-wrap: anywhere;
   }
+  .stack-table td[data-label] > * {
+    max-width: 100%;
+    min-width: 0;
+  }
   .stack-table td[data-label]::before {
     content: attr(data-label);
     color: var(--muted);
@@ -270,6 +276,10 @@ main:has(> .page-wide) {
     }
     .stack-table td[data-label]::before {
       content: none;
+    }
+    .stack-table td[data-label] > * {
+      max-width: none;
+      min-width: auto;
     }
   }
 }

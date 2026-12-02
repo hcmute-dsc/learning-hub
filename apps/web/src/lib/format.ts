@@ -25,3 +25,11 @@ export function formatLongDate(iso: string): string {
 export function formatPercent(ratio: number): string {
   return `${Math.round(ratio * 100)}%`;
 }
+
+/** ISO week id "2026-W48" → "Tuần 48/2026"; returns raw input if malformed. */
+export function formatWeekId(weekId: string): string {
+  const match = /^(\d{4})-W(\d{1,2})$/.exec(weekId.trim());
+  if (!match) return weekId;
+  const [, year, week] = match;
+  return `Tuần ${Number(week)}/${year}`;
+}

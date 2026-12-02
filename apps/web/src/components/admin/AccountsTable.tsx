@@ -131,7 +131,7 @@ export function AccountsTable({ rows, meId }: { rows: AdminUserRow[]; meId: stri
                   </td>
                   <td data-label="Email" className="py-1 md:py-2 md:pr-4">
                     {row.email ? (
-                      <>
+                      <div className="min-w-0">
                         <span className="font-mono text-xs">{row.email}</span>
                         <div
                           className={`text-xs ${row.onEmailList ? 'text-emerald-700 dark:text-emerald-300' : 'muted'}`}
@@ -140,7 +140,7 @@ export function AccountsTable({ rows, meId }: { rows: AdminUserRow[]; meId: stri
                             ? '✓ Có trong danh sách CLB'
                             : 'Không có trong danh sách CLB'}
                         </div>
-                      </>
+                      </div>
                     ) : (
                       <span className="muted text-xs">GitHub không chia sẻ email</span>
                     )}

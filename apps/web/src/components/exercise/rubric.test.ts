@@ -14,4 +14,14 @@ describe('rubricShares', () => {
   it('ignores negative weights', () => {
     expect(rubricShares([{ weight: -1 }, { weight: 3 }])).toEqual([0, 100]);
   });
+
+  it('always sums to 100% using largest-remainder rounding (learning-hub#206)', () => {
+    const docker = rubricShares([{ weight: 3 }, { weight: 2 }, { weight: 1 }, { weight: 2 }]);
+    expect(docker).toEqual([38, 25, 12, 25]);
+    expect(docker.reduce((a, b) => a + b, 0)).toBe(100);
+
+    const thirds = rubricShares([{ weight: 1 }, { weight: 1 }, { weight: 1 }]);
+    expect(thirds).toEqual([34, 33, 33]);
+    expect(thirds.reduce((a, b) => a + b, 0)).toBe(100);
+  });
 });

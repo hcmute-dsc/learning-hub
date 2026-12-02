@@ -125,7 +125,7 @@ export default async function TrackStatsPage({ params, searchParams }: Props) {
       <article className="space-y-6">
         {header}
         <p role="alert" className="surface rounded-xl p-5 text-sm">
-          Chỉ admin và mentor xem được thống kê track.
+          Chỉ admin và mentor xem được thống kê lộ trình.
         </p>
       </article>
     );
@@ -260,7 +260,7 @@ export default async function TrackStatsPage({ params, searchParams }: Props) {
         <Panel
           id="stats-progress"
           title="Phân bố tiến độ"
-          description="Số người theo phần bài học và bài tập đã xong của track, lúc xem trang. Cột 100% gồm người đã xong mọi bài hoặc đã được ghi nhận hoàn thành track."
+          description="Số người theo phần bài học và bài tập đã xong của lộ trình, lúc xem trang. Cột 100% gồm người đã xong mọi bài hoặc đã được ghi nhận hoàn thành lộ trình."
         >
           <ColumnChart
             label="Số người học theo tiến độ"
@@ -299,7 +299,7 @@ export default async function TrackStatsPage({ params, searchParams }: Props) {
       <Panel
         id="stats-quiet"
         title={`Lâu không hoạt động (${stats.inactive.total})`}
-        description={`Chưa xong track và không đánh dấu bài học hay nộp bài từ ${TRACK_STATS_INACTIVE_DAYS} ngày trở lên, hoặc chưa từng hoạt động sau ${TRACK_STATS_INACTIVE_DAYS} ngày ghi danh. Hỏi thăm họ xem có bị kẹt không.`}
+        description={`Chưa xong lộ trình và không đánh dấu bài học hay nộp bài từ ${TRACK_STATS_INACTIVE_DAYS} ngày trở lên, hoặc chưa từng hoạt động sau ${TRACK_STATS_INACTIVE_DAYS} ngày ghi danh. Hỏi thăm họ xem có bị kẹt không.`}
       >
         <InactiveTable learners={stats.inactive.learners} total={stats.inactive.total} now={now} />
       </Panel>
