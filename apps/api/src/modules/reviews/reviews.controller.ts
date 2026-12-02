@@ -38,10 +38,10 @@ export class ReviewsController {
     return this.reviews.queue(user, query).then((data) => ({ data }));
   }
 
-  /** Unclaimed submissions, for the badge on the header's "Review" link. */
+  /** Unclaimed submissions the viewer may claim, for the badge on the header's "Review" link. */
   @Get('reviews/queue/count')
-  queueCount() {
-    return this.reviews.queueCount().then((data) => ({ data }));
+  queueCount(@CurrentUser() user: AuthUser) {
+    return this.reviews.queueCount(user).then((data) => ({ data }));
   }
 
   @Get('reviews/submissions/:submissionId')

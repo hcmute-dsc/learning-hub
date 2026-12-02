@@ -147,10 +147,14 @@ export class SubmissionReviewService {
     return { waiting, claimed, overTarget };
   }
 
-  /** Waiting submissions nobody has claimed: the header badge (learning-hub#97). */
-  unclaimedCount(): Promise<number> {
+  /** Waiting submissions nobody has claimed, excluding the viewer's own (#97, #217). */
+  unclaimedCount(exceptUserId: string): Promise<number> {
     return this.prisma.submission.count({
-      where: { ...awaitingReviewWhere({}), reviews: { none: { status: 'in_progress' } } },
+      where: {
+        ...awaitingReviewWhere({}),
+        userId: { not: exceptUserId },
+        reviews: { none: { status: 'in_progress' } },
+      },
     });
   }
 

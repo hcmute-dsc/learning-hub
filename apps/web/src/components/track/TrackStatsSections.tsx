@@ -190,7 +190,7 @@ export function KpiRow({
         hint={`đánh dấu bài học hoặc nộp bài trong ${days} ngày`}
       />
       <Kpi
-        label="Hoàn thành track"
+        label="Hoàn thành lộ trình"
         value={`${totals.completionRate}%`}
         detail={`${totals.completed} người`}
         delta={{
@@ -263,7 +263,7 @@ export function ChapterFunnel({
 }) {
   const chapters = numbered(modules);
   if (chapters.length === 0) {
-    return <p className="muted text-sm italic">Track chưa có chương nào.</p>;
+    return <p className="muted text-sm italic">Lộ trình chưa có chương nào.</p>;
   }
   const drop = biggestDrop(chapters.map((m) => m.started));
   return (
@@ -358,7 +358,7 @@ export function LessonDetail({
 }) {
   const chapters = itemSteps(numbered(modules));
   if (chapters.length === 0) {
-    return <p className="muted text-sm italic">Track chưa có bài học nào.</p>;
+    return <p className="muted text-sm italic">Lộ trình chưa có bài học nào.</p>;
   }
   return (
     <div className="divide-y divide-[var(--border)]">
@@ -446,7 +446,7 @@ export function EmptyStats({ trackSlug, trackTitle }: { trackSlug: string; track
         </svg>
       </div>
       <h2 id="stats-empty" className="text-lg font-semibold">
-        Chưa có người học ghi danh track này
+        Chưa có người học ghi danh lộ trình này
       </h2>
       <p className="muted text-sm">
         Khi thành viên HCMUTE DSC ghi danh <strong>{trackTitle}</strong>, trang này sẽ cho biết bao
@@ -454,7 +454,7 @@ export function EmptyStats({ trackSlug, trackTitle }: { trackSlug: string; track
         tính là người học.
       </p>
       <p className="muted text-sm">
-        Để mời người học: gửi link trang track cho thành viên, họ đăng nhập bằng GitHub rồi bấm
+        Để mời người học: gửi link trang lộ trình cho thành viên, họ đăng nhập bằng GitHub rồi bấm
         &quot;Bắt đầu học&quot; trên trang đó.
       </p>
       <p>
@@ -462,7 +462,7 @@ export function EmptyStats({ trackSlug, trackTitle }: { trackSlug: string; track
           href={`/tracks/${trackSlug}`}
           className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
         >
-          Mở trang track →
+          Mở trang lộ trình →
         </Link>
       </p>
     </section>

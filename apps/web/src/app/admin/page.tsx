@@ -61,7 +61,11 @@ export default async function AdminIndexPage() {
           <Stat value={o.reviews.waiting} label="bài chờ review" />
           <p className="text-sm">
             {o.reviews.oldest ? (
-              <span className={o.reviews.oldest.overTarget ? 'font-medium text-red-600' : ''}>
+              <span
+                className={
+                  o.reviews.oldest.overTarget ? 'font-medium text-red-700 dark:text-red-300' : ''
+                }
+              >
                 Chờ lâu nhất: {waitLabel(o.reviews.oldest.hoursWaiting)}
                 {o.reviews.oldest.overTarget ? ` (quá ${o.reviews.targetHours} giờ)` : null}
               </span>
@@ -96,7 +100,9 @@ function Card({ href, title, children }: { href: string; title: string; children
 function Stat({ value, label, warn = false }: { value: number; label: string; warn?: boolean }) {
   return (
     <p className="text-sm">
-      <span className={`text-2xl font-bold ${warn ? 'text-amber-600' : ''}`}>{value}</span>{' '}
+      <span className={`text-2xl font-bold ${warn ? 'text-amber-700 dark:text-amber-300' : ''}`}>
+        {value}
+      </span>{' '}
       <span className="muted">{label}</span>
     </p>
   );

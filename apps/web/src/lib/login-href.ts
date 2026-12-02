@@ -5,8 +5,8 @@
  * useless values out of the address bar.
  */
 
-/** Paths that make no sense to come back to after signing in. */
-const NO_RETURN = /^\/(login|logout|pending)(\/|\?|#|$)/;
+/** Paths that make no sense to come back to after signing in or retrying after 429. */
+const NO_RETURN = /^\/(login|logout|pending|rate-limited)(\/|\?|#|$)/;
 
 export function returnPathOrNull(path: string | null | undefined): string | null {
   if (!path || !path.startsWith('/') || path.startsWith('//') || path.includes('\\')) return null;
@@ -18,6 +18,12 @@ export function returnPathOrNull(path: string | null | undefined): string | null
 export function loginHref(next?: string | null): string {
   const path = returnPathOrNull(next);
   return path ? `/login?next=${encodeURIComponent(path)}` : '/login';
+}
+
+/** `/rate-limited`, with `?next=` so "Thử lại" returns to the page that hit 429 (#193). */
+export function rateLimitedHref(next?: string | null): string {
+  const path = returnPathOrNull(next);
+  return path ? `/rate-limited?next=${encodeURIComponent(path)}` : '/rate-limited';
 }
 
 /** The API route that starts GitHub sign-in, passing `next` on. */

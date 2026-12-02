@@ -1,6 +1,6 @@
 import { Controller, Get, HttpCode, Inject, Post, Query, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { AllowPending, AuthUser, CurrentUser, Public } from '../../common/auth.decorators';
@@ -112,6 +112,9 @@ export class AuthController {
     res.clearCookie(this.sessions.cookieName, { path: '/' });
   }
 
+  // Called by RootLayout on every page render: exempt so rate limits never make the header
+  // look signed out (learning-hub#193).
+  @SkipThrottle()
   @AllowPending()
   @Get('me')
   me(@CurrentUser() user: AuthUser) {

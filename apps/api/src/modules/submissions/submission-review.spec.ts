@@ -73,16 +73,20 @@ describe('SubmissionReviewService.awaitingReviewCounts', () => {
 });
 
 describe('SubmissionReviewService.unclaimedCount', () => {
-  it('counts waiting submissions with no review in progress, across every track', async () => {
+  it('counts waiting submissions with no review in progress, excluding the viewer (#217)', async () => {
     const count = jest.fn().mockResolvedValue(4);
     const service = new SubmissionReviewService(
       { submission: { count } } as never,
       {} as never,
       {} as never,
     );
-    await expect(service.unclaimedCount()).resolves.toBe(4);
+    await expect(service.unclaimedCount('mentor-1')).resolves.toBe(4);
     expect(count).toHaveBeenCalledWith({
-      where: { ...awaitingReviewWhere({}), reviews: { none: { status: 'in_progress' } } },
+      where: {
+        ...awaitingReviewWhere({}),
+        userId: { not: 'mentor-1' },
+        reviews: { none: { status: 'in_progress' } },
+      },
     });
   });
 });
