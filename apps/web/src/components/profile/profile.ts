@@ -1,6 +1,53 @@
-import type { ActivityDay, Role } from '@hub/shared';
+import type { ActivityDay, MemberProfile, Role } from '@hub/shared';
+import type { IconName } from '@/components/ui/icon-meanings';
 
 /** Pure helpers for the member profile page (tested in profile.test.ts). */
+
+export interface ProfileStatTile {
+  icon: IconName;
+  value: number;
+  label: string;
+  hint?: string;
+}
+
+/**
+ * Four profile stat tiles (#271). Active days belong with the streak (or as their own tile
+ * when achievements are hidden), never under "Lộ trình hoàn thành".
+ */
+export function profileStatTiles(
+  stats: MemberProfile['stats'],
+  achievements: MemberProfile['achievements'],
+): ProfileStatTile[] {
+  const first: ProfileStatTile = achievements
+    ? {
+        icon: 'streak',
+        value: achievements.streak.current,
+        label: 'Chuỗi ngày học',
+        hint: `Dài nhất ${achievements.streak.longest} ngày · ${stats.activeDays} ngày có học`,
+      }
+    : { icon: 'calendar', value: stats.activeDays, label: 'Ngày có học' };
+
+  return [
+    first,
+    { icon: 'lesson', value: stats.lessonsCompleted, label: 'Bài học đã xong' },
+    { icon: 'exercise', value: stats.exercisesCompleted, label: 'Bài tập hoàn thành' },
+    { icon: 'track', value: stats.tracksCompleted, label: 'Lộ trình hoàn thành' },
+  ];
+}
+
+export interface ActiveDayEntry {
+  date: string;
+  label: string;
+  count: number;
+}
+
+/** Days with activity, newest first, for the screen-reader & keyboard "Xem theo ngày" list (#283). */
+export function activeDayEntries(days: ActivityDay[]): ActiveDayEntry[] {
+  return [...days]
+    .filter((d) => d.count > 0)
+    .reverse()
+    .map((d) => ({ date: d.date, label: formatDay(d.date), count: d.count }));
+}
 
 export const ROLE_LABEL: Record<Role, string> = {
   member: 'Thành viên',

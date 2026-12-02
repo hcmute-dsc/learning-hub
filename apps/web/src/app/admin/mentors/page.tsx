@@ -53,7 +53,7 @@ export default async function MentorsAdminPage({
         <h1 className="text-2xl font-bold">Mentor</h1>
         <p className="muted mt-1 max-w-2xl text-sm">
           Giao track cho mentor phụ trách. Thành viên thấy tên mentor phụ trách trên trang track.
-          Mỗi lần giao hoặc bỏ đều được ghi vào nhật ký; bỏ một track không xoá lịch sử. Mentor tập
+          Mỗi lần giao hoặc bỏ đều được ghi vào nhật ký; bỏ một track không xóa lịch sử. Mentor tập
           sự có nhãn “tập sự” cạnh track; bấm vào đó khi hết kỳ đầu để thành mentor chính thức.
         </p>
       </header>

@@ -13,9 +13,9 @@ describe('trackIconLabel', () => {
 
   it('shows DA for the Discord track, from its tags or its title', () => {
     expect(
-      trackIconLabel({ title: 'Tự động hoá với Discord', tags: ['discord', 'webhook', 'oauth2'] }),
+      trackIconLabel({ title: 'Tự động hóa với Discord', tags: ['discord', 'webhook', 'oauth2'] }),
     ).toBe('DA');
-    expect(trackIconLabel({ title: 'Tự động hoá với Discord' })).toBe('DA');
+    expect(trackIconLabel({ title: 'Tự động hóa với Discord' })).toBe('DA');
   });
 
   it('shows CI for the GitHub Actions and Docker track, from its tags or its title', () => {

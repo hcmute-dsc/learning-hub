@@ -3,14 +3,17 @@
 import { useState } from 'react';
 import type { DiscordLink, DiscordLinkResult } from '@hub/shared';
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
+import { Button } from '@/components/ui/Button';
+import { buttonClass } from '@/components/ui/button-styles';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
 import { discordResultMessage } from './discord-link';
 
 /**
- * "Kết nối Discord" (learning-hub#76). Connecting is a full-page trip to Discord
- * (GET /me/discord/connect, scope `identify`); unlinking is DELETE /me/discord. Both are
- * written to the audit log by the API.
+ * "Kết nối Discord" (learning-hub#76, #275). Connecting is a full-page trip to Discord
+ * (GET /me/discord/connect, scope `identify`); unlinking is DELETE /me/discord behind a
+ * confirmation dialog. Both are written to the audit log by the API.
  */
 export function DiscordLinkPanel({
   link,
@@ -21,11 +24,15 @@ export function DiscordLinkPanel({
 }) {
   const { run, busy, problem } = useMutation();
   const [username, setUsername] = useState(link.username);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const message = result ? discordResultMessage(result) : null;
 
   async function unlink() {
     const res = await run(() => sendJson<DiscordLink>('/me/discord', 'DELETE'));
-    if (res.ok) setUsername(null);
+    if (res.ok) {
+      setUsername(null);
+      setConfirmOpen(false);
+    }
   }
 
   return (
@@ -33,7 +40,7 @@ export function DiscordLinkPanel({
       {message && (
         <p
           role="status"
-          className={`text-sm ${message.tone === 'ok' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}
+          className={`text-sm font-medium ${message.tone === 'ok' ? 'text-success' : 'text-danger'}`}
         >
           {message.text}
         </p>
@@ -43,25 +50,40 @@ export function DiscordLinkPanel({
           <span>
             Đã kết nối với <span className="font-medium">{username}</span>
           </span>
-          <button
+          <Button
             type="button"
-            onClick={unlink}
+            variant="secondary"
+            size="sm"
+            onClick={() => setConfirmOpen(true)}
             disabled={busy}
-            className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm hover:border-brand-500 disabled:opacity-60"
           >
-            Huỷ kết nối
-          </button>
+            Hủy kết nối
+          </Button>
+          <ConfirmDialog
+            open={confirmOpen}
+            title="Hủy kết nối Discord?"
+            confirmLabel="Hủy kết nối"
+            danger
+            busy={busy}
+            onConfirm={unlink}
+            onCancel={() => setConfirmOpen(false)}
+          >
+            <p>
+              Bạn sẽ không còn được tag tên trên Discord CLB khi lọt top 5 tuần. Bạn có thể kết nối
+              lại bất cứ lúc nào.
+            </p>
+          </ConfirmDialog>
         </div>
       ) : link.available ? (
         // A plain link: the API answers with a redirect to Discord.
         <a
           href="/api/v1/me/discord/connect"
-          className="press inline-block rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
+          className={buttonClass({ variant: 'primary', size: 'sm' })}
         >
           Kết nối Discord
         </a>
       ) : (
-        <p className="muted text-sm italic">CLB chưa bật kết nối Discord.</p>
+        <p className="muted text-sm italic">Tính năng kết nối Discord sắp có.</p>
       )}
       <ProblemAlert problem={problem} />
     </div>

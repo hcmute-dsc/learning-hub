@@ -23,7 +23,7 @@ export function MenteeAssignments({
       </h2>
       <p className="muted mt-1 text-sm">
         Mỗi thành viên có tối đa một mentor trong một track. Một mentor kèm tối đa{' '}
-        {view?.maxMentees ?? 'số'} mentee trên mọi track. Đổi mentor không xoá lịch sử. Mentor thấy
+        {view?.maxMentees ?? 'số'} mentee trên mọi track. Đổi mentor không xóa lịch sử. Mentor thấy
         mentee của mình ở bộ lọc &quot;Mentee của tôi&quot; trong hàng đợi review.
       </p>
 

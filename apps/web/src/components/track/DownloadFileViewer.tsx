@@ -60,7 +60,7 @@ export function DownloadFileViewer({
       </div>
       {text === null ? (
         <p className="muted px-4 py-6 text-sm">
-          File này không phải văn bản UTF-8 (ví dụ CSV mã hoá UTF-16), nên không xem trước được. Bấm
+          File này không phải văn bản UTF-8 (ví dụ CSV mã hóa UTF-16), nên không xem trước được. Bấm
           “Tải file” để lấy nguyên file.
         </p>
       ) : (
