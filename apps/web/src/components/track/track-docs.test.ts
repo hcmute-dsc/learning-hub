@@ -41,15 +41,15 @@ describe('trackTabs', () => {
   it('lists the overview, then only the pages the track has, and marks the current one', () => {
     expect(trackTabs('docker', { docs: { setup: true, resources: false } }, 'setup')).toEqual([
       { label: 'Tổng quan', href: '/tracks/docker', current: false },
-      { label: 'Cài đặt', href: '/tracks/docker/setup', current: true },
+      { label: 'Chuẩn bị máy', href: '/tracks/docker/setup', current: true },
     ]);
   });
 
-  it('keeps the order Tổng quan, Cài đặt, Tài liệu thêm', () => {
+  it('keeps the order Tổng quan, Chuẩn bị máy, Tài liệu thêm', () => {
     const tabs = trackTabs('sql', { docs: { resources: true, setup: true } }, 'overview');
     expect(tabs.map((t) => [t.label, t.current])).toEqual([
       ['Tổng quan', true],
-      ['Cài đặt', false],
+      ['Chuẩn bị máy', false],
       ['Tài liệu thêm', false],
     ]);
   });
@@ -58,7 +58,7 @@ describe('trackTabs', () => {
     const tabs = trackTabs('git', { docs: { setup: true }, hasGlossary: true }, 'glossary');
     expect(tabs.map((t) => [t.label, t.href, t.current])).toEqual([
       ['Tổng quan', '/tracks/git', false],
-      ['Cài đặt', '/tracks/git/setup', false],
+      ['Chuẩn bị máy', '/tracks/git/setup', false],
       ['Từ vựng', '/tracks/git/glossary', true],
     ]);
     // a glossary alone is enough for tabs

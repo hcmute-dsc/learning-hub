@@ -31,8 +31,11 @@ export function AchievementsCard({ achievements }: { achievements: Achievements 
             </p>
           </div>
         </div>
-        <Link href="/settings" className="muted text-xs hover:underline">
-          Ẩn trong cài đặt
+        <Link
+          href="/settings"
+          className="inline-flex min-h-11 shrink-0 items-center text-sm text-[var(--muted)] underline decoration-[var(--border)] underline-offset-4 transition-colors hover:text-brand hover:decoration-brand sm:min-h-7 sm:text-xs"
+        >
+          Ẩn trong Cài đặt
         </Link>
       </div>
 

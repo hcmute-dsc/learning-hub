@@ -39,8 +39,11 @@ export function ReviewWidget({ summary }: { summary: SpacedReviewSummary }) {
         ) : (
           <span className="muted text-xs">Hôm nay đã xong hết thẻ ôn tập.</span>
         )}
-        <Link href="/settings#spaced-review" className="muted text-xs hover:underline">
-          Tắt trong cài đặt
+        <Link
+          href="/settings#spaced-review"
+          className="inline-flex min-h-11 shrink-0 items-center text-sm text-[var(--muted)] underline decoration-[var(--border)] underline-offset-4 transition-colors hover:text-brand hover:decoration-brand sm:min-h-7 sm:text-xs"
+        >
+          Ẩn trong Cài đặt
         </Link>
       </div>
     </section>

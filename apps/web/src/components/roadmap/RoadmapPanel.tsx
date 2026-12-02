@@ -3,6 +3,9 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { InlineMarkdown } from '@/components/markdown/InlineMarkdown';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
+import { buttonClass } from '@/components/ui/button-styles';
 import { PANEL_ID, statusLabel, type NodeDetail } from './roadmap';
 
 /**
@@ -63,13 +66,9 @@ export function RoadmapPanel({
               {detail.title}
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="shrink-0 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-semibold hover:bg-[var(--surface)]"
-          >
+          <Button type="button" variant="secondary" size="sm" onClick={onClose}>
             Đóng<span className="sr-only"> bảng chi tiết</span>
-          </button>
+          </Button>
         </div>
 
         {detail.status && (
@@ -91,17 +90,33 @@ export function RoadmapPanel({
         )}
 
         {detail.action ? (
-          <Link
-            href={detail.action.href}
-            className="mt-4 block rounded-lg bg-brand-600 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-brand-700"
-          >
-            {detail.action.label} →
-          </Link>
+          <div className="mt-4">
+            <ButtonLink href={detail.action.href} variant="primary" block>
+              {detail.action.label}
+              <Icon name="next" size="sm" />
+            </ButtonLink>
+          </div>
         ) : (
           detail.kind === 'planned' && (
-            <p className="muted mt-4 rounded-lg border border-dashed border-[var(--border)] p-3 text-sm">
-              CLB đang soạn chủ đề này. Bạn xem các chủ đề liên quan bên dưới trong lúc chờ nhé.
-            </p>
+            <div className="mt-4 space-y-3 rounded-xl border border-dashed border-[var(--border)] p-3 text-sm">
+              <p className="muted">
+                CLB đang soạn chủ đề này.{' '}
+                {detail.externalResource
+                  ? 'Trong lúc chờ, bạn có thể học tạm theo tài liệu gợi ý bên dưới.'
+                  : 'Bạn xem các chủ đề liên quan bên dưới trong lúc chờ nhé.'}
+              </p>
+              {detail.externalResource && (
+                <a
+                  href={detail.externalResource.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonClass({ variant: 'secondary', size: 'sm', block: true })}
+                >
+                  {detail.externalResource.label}
+                  <Icon name="external" size="sm" />
+                </a>
+              )}
+            </div>
           )
         )}
 

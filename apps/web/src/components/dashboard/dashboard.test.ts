@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { TrackProgress } from '@hub/shared';
-import { countItems, encouragement, pickContinueTrack, setupReminders } from './dashboard';
+import {
+  countItems,
+  dashboardQuickLinks,
+  encouragement,
+  pickContinueTrack,
+  setupReminders,
+  startHeading,
+} from './dashboard';
 
 function track(over: Partial<TrackProgress>): TrackProgress {
   return {
@@ -39,34 +46,55 @@ describe('pickContinueTrack', () => {
     expect(pickContinueTrack([fresh, started])?.slug).toBe('a');
   });
 
-  it('breaks ties with the most recent enrollment', () => {
+  it('breaks ties with lastActivityAt when present, else most recent enrollment', () => {
     const older = track({ slug: 'a', percent: 10, enrolledAt: '2026-01-01T00:00:00.000Z' });
     const newer = track({ slug: 'b', percent: 50, enrolledAt: '2026-02-01T00:00:00.000Z' });
     expect(pickContinueTrack([older, newer])?.slug).toBe('b');
+
+    const activeRecently = { ...older, lastActivityAt: '2026-04-01T00:00:00.000Z' };
+    expect(pickContinueTrack([activeRecently, newer])?.slug).toBe('a');
   });
 });
 
-describe('encouragement', () => {
+describe('encouragement & startHeading (#245)', () => {
   it('invites a first enrollment', () => {
     expect(encouragement([])).toMatch(/lộ trình đầu tiên/);
   });
 
   it('celebrates when every track is completed', () => {
     expect(encouragement([track({ status: 'completed', next: null })])).toMatch(
-      /hoàn thành mọi lộ trình/,
+      /hoàn thành toàn bộ 1 lộ trình/,
     );
   });
 
-  it('counts finished items over all tracks', () => {
+  it('counts finished bài (never mục) with factual copy and optional weekly progress', () => {
     const a = track({ lessons: { done: 2, total: 4 } });
     const b = track({ exercises: { done: 1, total: 2 } });
-    expect(encouragement([a, b])).toBe(
-      'Bạn đã hoàn thành 3 mục trên 2 lộ trình. Giữ vững phong độ nhé!',
-    );
+    expect(encouragement([a, b])).toBe('Đã hoàn thành 3 bài trên 2 lộ trình.');
+    expect(encouragement([a, b])).not.toContain('mục');
+    expect(encouragement([a, b])).not.toContain('Giữ vững phong độ');
+    expect(encouragement([a, b], 2)).toBe('Tuần này: 2 bài · Tổng 3 bài trên 2 lộ trình.');
   });
 
   it('nudges a member who has not finished anything yet', () => {
-    expect(encouragement([track({})])).toMatch(/Bắt đầu thôi/);
+    expect(encouragement([track({})])).toMatch(/bài đầu tiên/);
+  });
+
+  it('changes section heading once the member has finished at least one item', () => {
+    expect(startHeading(0)).toBe('Bắt đầu từ đâu');
+    expect(startHeading(3)).toBe('Bước tiếp theo');
+  });
+});
+
+describe('dashboardQuickLinks (#259)', () => {
+  it('marks Mentoring as external with Vietnamese copy and keeps internal links non-external', () => {
+    const links = dashboardQuickLinks(true);
+    const mentoring = links.find((l) => l.iconName === 'mentoring');
+    expect(mentoring?.external).toBe(true);
+    expect(mentoring?.label).toContain('kèm cặp');
+    expect(mentoring?.href).toMatch(/^https:\/\//);
+    expect(links.filter((l) => l !== mentoring).every((l) => !l.external)).toBe(true);
+    expect(dashboardQuickLinks(false).some((l) => l.href === '/tracks')).toBe(false);
   });
 });
 
