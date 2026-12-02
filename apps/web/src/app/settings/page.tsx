@@ -17,6 +17,9 @@ import { ProfileForm } from '@/components/settings/ProfileForm';
 import { StudyRemindersToggle } from '@/components/settings/StudyRemindersToggle';
 import { SpacedReviewToggle } from '@/components/settings/SpacedReviewToggle';
 import { ThemePicker } from '@/components/settings/ThemePicker';
+import { ButtonLink } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { api } from '@/lib/api';
 
 export const metadata: Metadata = { title: 'Cài đặt' };
@@ -43,18 +46,16 @@ export default async function SettingsPage({
   ]);
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Cài đặt</h1>
-          <p className="muted mt-1">Hồ sơ, chứng nhận và cách Learning Hub hiển thị.</p>
-        </div>
-        <Link
-          href={`/u/${me.githubLogin}`}
-          className="text-sm font-medium text-brand-600 hover:underline"
-        >
-          Xem hồ sơ của bạn →
-        </Link>
-      </header>
+      <PageHeader
+        title="Cài đặt"
+        description="Hồ sơ, chứng nhận và cách Learning Hub hiển thị."
+        actions={
+          <ButtonLink href={`/u/${me.githubLogin}`} variant="secondary" size="sm">
+            Xem hồ sơ của bạn
+            <Icon name="next" size="sm" />
+          </ButtonLink>
+        }
+      />
 
       <section aria-labelledby="profile-heading" className="surface rounded-2xl p-5 sm:p-6">
         <h2 id="profile-heading" className="text-lg font-semibold">
@@ -66,6 +67,8 @@ export default async function SettingsPage({
         </p>
         <ProfileForm displayName={me.displayName} bio={me.bio} />
       </section>
+
+      <p className="muted text-sm">Các tùy chọn bên dưới được lưu ngay khi bạn bấm.</p>
 
       <section aria-labelledby="certificates-heading" className="surface rounded-2xl p-5 sm:p-6">
         <h2 id="certificates-heading" className="text-lg font-semibold">
@@ -125,7 +128,7 @@ export default async function SettingsPage({
           Bảng xếp hạng
         </h2>
         <p className="muted mt-1 text-sm">
-          <Link href="/leaderboard" className="text-brand-600 hover:underline">
+          <Link href="/leaderboard" className="text-brand hover:underline">
             Bảng xếp hạng học kỳ
           </Link>{' '}
           chỉ hiện người tự bật, mặc định tắt. Không tính tốc độ, sang kỳ mới bắt đầu lại.
@@ -142,10 +145,8 @@ export default async function SettingsPage({
           Discord
         </h2>
         <p className="muted mt-1 text-sm">
-          Sáng thứ Hai, Learning Hub đăng top 5 bảng xếp hạng tuần trước lên kênh Discord của CLB.
-          Kết nối Discord để được tag tên khi bạn có mặt. Chỉ đọc id và tên Discord, không đọc tin
-          nhắn. Kết nối không làm bạn xuất hiện trên bảng: điều đó chỉ do công tắc bảng xếp hạng ở
-          trên.
+          Kết nối để được tag tên khi bạn lọt top 5 tuần trên Discord CLB. Hub chỉ đọc ID và tên
+          Discord của bạn.
         </p>
         <DiscordLinkPanel link={discord} result={discordResult} />
       </section>
@@ -155,9 +156,9 @@ export default async function SettingsPage({
           Thông báo
         </h2>
         <p className="muted mt-1 text-sm">
-          Chuông 🔔 trên thanh trên cùng báo khi mentor review bài của bạn, khi có bài chờ review
-          (mentor và admin), khi có lộ trình mới và khi bạn ngừng học vài hôm. Email là tuỳ chọn,
-          mặc định tắt.
+          Biểu tượng chuông trên thanh trên cùng báo khi mentor review bài của bạn, khi có bài chờ
+          review (mentor và admin), khi có lộ trình mới và khi bạn ngừng học vài hôm. Email là tùy
+          chọn, mặc định tắt.
         </p>
         <EmailDigestToggle settings={notify} />
         <StudyRemindersToggle on={me.studyReminders} />
