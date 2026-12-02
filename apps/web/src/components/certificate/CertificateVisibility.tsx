@@ -46,7 +46,7 @@ export function CertificateVisibility({ certificate }: { certificate: MyCertific
             disabled={busy}
             aria-busy={busy}
             onChange={(e) => toggle(e.target.checked)}
-            className="h-4 w-4 accent-brand-600"
+            className="size-4 shrink-0 accent-brand-600"
           />
           Hiện trên hồ sơ
         </label>

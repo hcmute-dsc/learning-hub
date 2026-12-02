@@ -291,7 +291,18 @@ export interface ExerciseView {
    */
   solution: { unlocked: boolean; bodyMd: string | null } | null;
   /** Exactly one of these is set, matching `type` */
-  quiz?: { passScore: number; questions: QuizQuestionView[] };
+  quiz?: {
+    passScore: number;
+    questions: QuizQuestionView[];
+    /**
+     * Present only when `state === 'completed'`: the member's passing answers and graded
+     * feedback so explanations remain readable after reloading the page (learning-hub#207).
+     */
+    review?: {
+      answers: QuizAttemptInput['answers'];
+      result: QuizResult;
+    };
+  };
   selfCheck?: { checklist: string[] };
   project?: {
     deliverable: 'github_repo_or_pr' | 'link';

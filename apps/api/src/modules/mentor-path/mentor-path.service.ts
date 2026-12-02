@@ -77,15 +77,19 @@ export class MentorPathService {
         }),
       ]);
     const completedAt = new Map(completed.map((c) => [c.trackId, c.completedAt]));
-    const tracks = await this.prisma.track.findMany({
-      where: { id: { in: [...completedAt.keys()] }, status: 'active' },
-      orderBy: { position: 'asc' },
-      select: { id: true, slug: true, title: true },
-    });
+    const trackIds = [...new Set([...completedAt.keys(), ...mentoring.map((t) => t.id)])];
+    const tracks =
+      trackIds.length === 0
+        ? []
+        : await this.prisma.track.findMany({
+            where: { id: { in: trackIds }, status: 'active' },
+            orderBy: { position: 'asc' },
+            select: { id: true, slug: true, title: true },
+          });
     return buildMentorPathView({
       helpfulAnswers,
       helpfulPeerReviews,
-      tracks: tracks.map((t) => ({ ...t, completedAt: completedAt.get(t.id) as Date })),
+      tracks: tracks.map((t) => ({ ...t, completedAt: completedAt.get(t.id) ?? null })),
       mentoringTrackIds: new Set(mentoring.map((t) => t.id)),
       applications,
     });

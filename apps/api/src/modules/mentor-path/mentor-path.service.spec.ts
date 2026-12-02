@@ -65,8 +65,26 @@ function setup() {
     trackMentors as unknown as TrackMentorsService,
     users as unknown as UsersService,
   );
-  return { service, prisma, completed, qa, trackMentors, users, events };
+  return { service, prisma, completed, qa, mentorTracks, trackMentors, users, events };
 }
+
+describe('MentorPathService.view', () => {
+  it('loads mentored tracks alongside completed ones so existing mentors see their tracks (#195)', async () => {
+    const { service, prisma, completed, mentorTracks } = setup();
+    completed.forUser.mockResolvedValue([]);
+    mentorTracks.activeFor.mockResolvedValue([{ id: 'track-2', slug: 'sql', title: 'SQL' }]);
+    prisma.track.findMany.mockResolvedValue([{ id: 'track-2', slug: 'sql', title: 'SQL' }]);
+
+    const view = await service.view(MEMBER);
+
+    expect(prisma.track.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: { in: ['track-2'] }, status: 'active' } }),
+    );
+    expect(view.tracks).toEqual([
+      { slug: 'sql', title: 'SQL', completedAt: null, state: 'mentor', lastApplication: null },
+    ]);
+  });
+});
 
 describe('MentorPathService.apply', () => {
   it('saves the application of an eligible member', async () => {

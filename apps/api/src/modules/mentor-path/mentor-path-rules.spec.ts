@@ -166,4 +166,24 @@ describe('buildMentorPathView', () => {
     expect(view.tracks.map((t) => t.state)).toEqual(['not_eligible', 'mentor']);
     expect(view.tracks[0].lastApplication).toBeNull();
   });
+
+  it('includes tracks an admin-assigned mentor mentors even before completing them (#195)', () => {
+    const view = buildMentorPathView({
+      helpfulAnswers: 0,
+      helpfulPeerReviews: 0,
+      tracks: [{ id: 't-sql', slug: 'sql', title: 'SQL', completedAt: null }],
+      mentoringTrackIds: new Set(['t-sql']),
+      applications: [],
+    });
+    expect(view.conditions[0]).toMatchObject({ key: 'track_completed', met: false });
+    expect(view.tracks).toEqual([
+      {
+        slug: 'sql',
+        title: 'SQL',
+        completedAt: null,
+        state: 'mentor',
+        lastApplication: null,
+      },
+    ]);
+  });
 });

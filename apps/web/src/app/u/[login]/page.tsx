@@ -216,7 +216,7 @@ export default async function ProfilePage({ params }: Params) {
       {thanks.length > 0 && <ThanksList thanks={thanks} />}
       <HelpfulPeerReviews login={profile.githubLogin} />
       {/* Only the owner: their own progress toward mentoring (learning-hub#143). */}
-      {profile.isMe && <MentorPathCard />}
+      {profile.isMe && <MentorPathCard isMentor={profile.roles.includes('mentor')} />}
 
       <section aria-labelledby="tracks-heading">
         <h2 id="tracks-heading" className="text-lg font-semibold">

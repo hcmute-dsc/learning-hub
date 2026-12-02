@@ -48,8 +48,8 @@ export function BoardFilters({
         </StepLink>
       </div>
 
-      <label className="flex items-center gap-2 text-sm sm:ml-auto">
-        <span className="muted">Lộ trình</span>
+      <label className="flex w-full min-w-0 max-w-full items-center gap-2 text-sm sm:ml-auto sm:w-auto">
+        <span className="muted shrink-0">Lộ trình</span>
         <select
           value={query.track ?? ''}
           onChange={(e) =>
@@ -57,7 +57,7 @@ export function BoardFilters({
               scroll: false,
             })
           }
-          className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5"
+          className="min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5"
         >
           <option value="">Tất cả lộ trình</option>
           {tracks.map((t) => (

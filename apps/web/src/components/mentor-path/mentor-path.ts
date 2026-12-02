@@ -43,3 +43,18 @@ export function traineeSummary(status: MentorTraineeStatus): string {
     .map((t) => (t.guide ? `${t.title} (hướng dẫn: ${t.guide.displayName})` : t.title))
     .join(', ');
 }
+
+/** Intro copy for MentorPathCard: clarifies the conditions apply to extra tracks for existing mentors (#195). */
+export function mentorPathIntro(alreadyMentor: boolean): string {
+  if (alreadyMentor) {
+    return 'Chỉ bạn thấy phần này. Bạn đã là mentor — các điều kiện gợi ý dưới đây áp dụng khi bạn muốn đăng ký phụ trách thêm lộ trình khác; admin của HCMUTE DSC xem đơn và quyết định.';
+  }
+  return 'Chỉ bạn thấy phần này. Đây là điều kiện gợi ý; admin của HCMUTE DSC xem đơn và quyết định.';
+}
+
+/** Empty-tracks prompt for MentorPathCard (#195). */
+export function mentorPathEmptyText(alreadyMentor: boolean): string {
+  return alreadyMentor
+    ? 'Hoàn thành thêm một lộ trình nếu bạn muốn đăng ký làm mentor cho lộ trình đó.'
+    : 'Hoàn thành một lộ trình để đăng ký làm mentor cho lộ trình đó.';
+}

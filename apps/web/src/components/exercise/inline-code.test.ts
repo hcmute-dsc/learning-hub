@@ -42,4 +42,17 @@ describe('splitInlineCode', () => {
   it('returns one empty plain part for an empty string', () => {
     expect(splitInlineCode('')).toEqual([{ code: false, text: '' }]);
   });
+
+  it('splits self-check checklist items with backticked commands and identifiers (#205)', () => {
+    expect(
+      splitInlineCode('Kết nối được `sql_challenge` bằng `psql` và đọc `\\d tên_bảng`'),
+    ).toEqual([
+      { code: false, text: 'Kết nối được ' },
+      { code: true, text: 'sql_challenge' },
+      { code: false, text: ' bằng ' },
+      { code: true, text: 'psql' },
+      { code: false, text: ' và đọc ' },
+      { code: true, text: '\\d tên_bảng' },
+    ]);
+  });
 });

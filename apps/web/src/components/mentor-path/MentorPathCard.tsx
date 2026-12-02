@@ -2,14 +2,20 @@ import Link from 'next/link';
 import type { MentorPathView } from '@hub/shared';
 import { api, ApiError } from '@/lib/api';
 import { MentorApplyForm } from './MentorApplyForm';
-import { conditionLabel, rejectionNote, trackStatusText } from './mentor-path';
+import {
+  conditionLabel,
+  mentorPathEmptyText,
+  mentorPathIntro,
+  rejectionNote,
+  trackStatusText,
+} from './mentor-path';
 
 /**
  * "Lộ trình lên mentor" on the member's own profile (learning-hub#143). Rendered only when
  * the viewer is the owner, and the API returns only the caller's data, so nobody else sees
  * these numbers. A failed load leaves the card out; the rest of the profile still shows.
  */
-export async function MentorPathCard() {
+export async function MentorPathCard({ isMentor = false }: { isMentor?: boolean }) {
   let view: MentorPathView;
   try {
     view = (await api<{ data: MentorPathView }>('/me/mentor-path')).data;
@@ -17,6 +23,7 @@ export async function MentorPathCard() {
     if (!(err instanceof ApiError)) throw err; // redirects to /login keep working
     return null;
   }
+  const alreadyMentor = isMentor || view.tracks.some((t) => t.state === 'mentor');
 
   return (
     <section
@@ -27,9 +34,7 @@ export async function MentorPathCard() {
       <h2 id="mentor-path-heading" className="text-lg font-semibold">
         <span aria-hidden>🎓 </span>Lộ trình lên mentor
       </h2>
-      <p className="muted mt-1">
-        Chỉ bạn thấy phần này. Đây là điều kiện gợi ý; admin của HCMUTE DSC xem đơn và quyết định.
-      </p>
+      <p className="muted mt-1">{mentorPathIntro(alreadyMentor)}</p>
       <ul className="mt-3 space-y-1.5">
         {view.conditions.map((c) => (
           <li key={c.key} className="flex items-start gap-2">
@@ -44,7 +49,7 @@ export async function MentorPathCard() {
 
       {view.tracks.length === 0 ? (
         <p className="muted mt-4">
-          Hoàn thành một lộ trình để đăng ký làm mentor cho lộ trình đó.{' '}
+          {mentorPathEmptyText(alreadyMentor)}{' '}
           <Link href="/tracks" className="font-medium text-brand-600 hover:underline">
             Xem lộ trình
           </Link>

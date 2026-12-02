@@ -16,8 +16,8 @@ type Quiz = NonNullable<ExerciseView['quiz']>;
 /**
  * Quiz: answer, "Nộp bài", then see the score and every correct answer with its
  * explanation (the API reveals answers only after an attempt). "Làm lại" starts over.
- * Once the quiz is completed the API refuses new attempts (409), so the form is
- * replaced by a notice; the result of the passing attempt stays visible until reload.
+ * Once the quiz is completed, the API attaches `quiz.review` so the passing answers and
+ * explanations remain readable on reload; if absent, a notice is shown instead.
  */
 export function QuizForm({
   exerciseId,
@@ -29,8 +29,8 @@ export function QuizForm({
   completed: boolean;
 }) {
   const { run, busy, problem, setProblem } = useMutation();
-  const [draft, setDraft] = useState<QuizDraft>({});
-  const [result, setResult] = useState<QuizResult | null>(null);
+  const [draft, setDraft] = useState<QuizDraft>(() => quiz.review?.answers ?? {});
+  const [result, setResult] = useState<QuizResult | null>(() => quiz.review?.result ?? null);
 
   const total = quiz.questions.length;
   const answered = countAnswered(quiz.questions, draft);
