@@ -1,15 +1,17 @@
 import { TRACK_LEVELS } from '@hub/shared';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { LEVEL_LABEL } from '@/lib/labels';
-import type { CatalogFilters } from './catalog';
+import { tagLabel, type CatalogFilters } from './catalog';
 
 const FIELD = 'field min-h-11 px-3 py-2 sm:min-h-10';
 
 /**
  * Search, level and tag filters as a plain GET form: the filters live in the URL
  * (`?q=&level=&tag=a&tag=b`), so results are shareable and the page works without
- * JavaScript. Tags are checkboxes named `tag`, so each checked one adds a `tag=`.
+ * JavaScript. Topic chips collapse into <details> on initial load (#266) and use ≥ 36px
+ * touch targets on phones (#279).
  */
 export function CatalogToolbar({
   filters,
@@ -67,28 +69,40 @@ export function CatalogToolbar({
   );
 }
 
-/** Tag checkboxes styled as chips; "Lọc" submits them with the search and level. */
+/** Collapsible topic checkboxes styled as touch-friendly chips (#266, #279). */
 function TagChoices({ tags, selected }: { tags: string[]; selected: string[] }) {
   return (
-    <fieldset className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
-      <legend className="sr-only">Chủ đề</legend>
-      <span aria-hidden className="muted mr-1 text-sm">
-        Chủ đề:
-      </span>
-      {tags.map((tag) => (
-        <label key={tag} className="cursor-pointer">
-          <input
-            type="checkbox"
-            name="tag"
-            value={tag}
-            defaultChecked={selected.includes(tag)}
-            className="peer sr-only"
-          />
-          <span className="block rounded-full border border-[var(--border)] px-2.5 py-0.5 text-xs peer-checked:border-brand-solid peer-checked:bg-brand-solid peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500">
-            {tag}
-          </span>
-        </label>
-      ))}
-    </fieldset>
+    <details
+      open={selected.length > 0}
+      className="group/tags mt-3 border-t border-[var(--border)] pt-3"
+    >
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium hover:text-brand sm:min-h-8">
+        <Icon name="filter" size="sm" className="text-[var(--muted)]" />
+        <span>Lọc theo chủ đề</span>
+        {selected.length > 0 && <Badge tone="brand">{selected.length}</Badge>}
+        <Icon
+          name="expand"
+          size="sm"
+          className="text-[var(--muted)] transition-transform group-open/tags:rotate-180"
+        />
+      </summary>
+      <fieldset className="mt-3 flex flex-wrap items-center gap-2">
+        <legend className="sr-only">Chủ đề</legend>
+        {tags.map((tag) => (
+          <label key={tag} className="cursor-pointer">
+            <input
+              type="checkbox"
+              name="tag"
+              value={tag}
+              defaultChecked={selected.includes(tag)}
+              className="peer sr-only"
+            />
+            <span className="inline-flex min-h-9 items-center rounded-full border border-[var(--border)] px-3 py-1 text-sm font-medium transition-colors peer-checked:border-brand-solid peer-checked:bg-brand-solid peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 hover:border-brand-500 sm:min-h-8 sm:text-xs">
+              {tagLabel(tag)}
+            </span>
+          </label>
+        ))}
+      </fieldset>
+    </details>
   );
 }

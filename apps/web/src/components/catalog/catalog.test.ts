@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_TAG_FILTERS, type TrackProgress } from '@hub/shared';
+import { MAX_TAG_FILTERS, type TrackProgress, type TrackSummary } from '@hub/shared';
 import {
   hasFilters,
+  isStarterTrack,
   parseFilters,
   progressBySlug,
+  sortTracksForCatalog,
+  tagLabel,
   toggleTagHref,
   tracksQuery,
   visibleTrackTags,
@@ -82,19 +85,58 @@ describe('progressBySlug', () => {
   });
 });
 
-describe('visibleTrackTags', () => {
-  it('caps tags at 3 and reports hidden count, keeping selected tags visible first', () => {
+describe('visibleTrackTags & tagLabel (#266)', () => {
+  it('caps tags at 2 by default and keeps selected tags visible first', () => {
     expect(visibleTrackTags(['discord', 'webhook', 'http', 'json', 'oauth2'], [])).toEqual({
-      visible: ['discord', 'webhook', 'http'],
-      hiddenCount: 2,
+      visible: ['discord', 'webhook'],
+      hiddenCount: 3,
     });
     expect(visibleTrackTags(['discord', 'webhook', 'http', 'json', 'oauth2'], ['oauth2'])).toEqual({
-      visible: ['oauth2', 'discord', 'webhook'],
-      hiddenCount: 2,
+      visible: ['oauth2', 'discord'],
+      hiddenCount: 3,
     });
     expect(visibleTrackTags(['sql', 'postgresql'], [])).toEqual({
       visible: ['sql', 'postgresql'],
       hiddenCount: 0,
     });
+  });
+
+  it('translates common English tag slugs into clean Vietnamese/standard labels', () => {
+    expect(tagLabel('database')).toBe('Cơ sở dữ liệu');
+    expect(tagLabel('github-actions')).toBe('GitHub Actions');
+    expect(tagLabel('custom-tag')).toBe('custom-tag');
+  });
+});
+
+describe('isStarterTrack & sortTracksForCatalog (#266)', () => {
+  const mk = (slug: string, level: TrackSummary['level'], tags: string[] = []): TrackSummary => ({
+    id: slug,
+    slug,
+    title: slug,
+    summary: null,
+    level,
+    tags,
+    estHours: 10,
+    lessonCount: 5,
+    exerciseCount: 5,
+  });
+
+  it('identifies beginner tracks without prerequisites and sorts them first when unfiltered', () => {
+    const prereqs = new Set(['docker-basics']);
+    const docker = mk('docker-basics', 'beginner', ['docker']);
+    const sql = mk('sql-30-days', 'beginner', ['sql']);
+    const adv = mk('docker-advanced', 'advanced', ['docker']);
+
+    expect(isStarterTrack(sql, prereqs)).toBe(true);
+    expect(isStarterTrack(docker, prereqs)).toBe(false);
+    expect(isStarterTrack(adv, prereqs)).toBe(false);
+
+    expect(
+      sortTracksForCatalog([docker, adv, sql], { tags: [] }, prereqs).map((t) => t.slug),
+    ).toEqual(['sql-30-days', 'docker-basics', 'docker-advanced']);
+    // Keeps backend relevance order when filtered
+    expect(
+      sortTracksForCatalog([docker, sql], { q: 'd', tags: [] }, prereqs).map((t) => t.slug),
+    ).toEqual(['docker-basics', 'sql-30-days']);
   });
 });

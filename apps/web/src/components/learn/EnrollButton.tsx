@@ -1,54 +1,70 @@
 'use client';
 
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { NextItem, TrackProgress } from '@hub/shared';
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
-import { itemHref } from './links';
-import { CTA_CLASS, CtaArrow as Arrow } from './TrackCta';
+import { trackContinueTarget } from './track-cta';
 
 /**
- * "Bắt đầu học" enrolls the member (POST /tracks/:slug/enrollments, idempotent on the
- * API side); once enrolled the same spot becomes "Tiếp tục" (USER-FLOWS §2). Both
- * `next` and `completed` come from GET /tracks/:slug/progress, so the rule lives in the API.
+ * "Bắt đầu học" enrolls the member (POST /tracks/:slug/enrollments) and navigates straight
+ * to the setup page or first lesson (#246); once enrolled the same spot becomes the single
+ * primary CTA matching dashboard.
  */
 export function EnrollButton({
   slug,
   enrolled,
   completed,
   next,
+  hasSetup = false,
+  doneCount = 0,
 }: {
   slug: string;
   enrolled: boolean;
   completed: boolean;
   next: NextItem | null;
+  hasSetup?: boolean;
+  doneCount?: number;
 }) {
+  const router = useRouter();
   const { run, busy, problem } = useMutation();
-  // Filled from the enroll response, so the button changes on the first click even
-  // before the refreshed page arrives (see lib/use-mutation.ts).
   const [justEnrolled, setJustEnrolled] = useState<TrackProgress | null>(null);
   const isEnrolled = enrolled || justEnrolled !== null;
   const nextItem = justEnrolled ? justEnrolled.next : next;
   const isCompleted = justEnrolled ? justEnrolled.status === 'completed' : completed;
+  const effectiveSetup = justEnrolled ? justEnrolled.hasSetup : hasSetup;
+  const effectiveDone = justEnrolled
+    ? justEnrolled.lessons.done + justEnrolled.exercises.done
+    : doneCount;
 
   if (isEnrolled) {
-    if (!nextItem) {
-      // No next item and not completed only happens for a track with no items yet.
-      return isCompleted ? (
-        <p className="inline-flex items-center gap-2 rounded-xl border border-emerald-600/40 bg-emerald-600/10 px-4 py-2.5 font-medium text-emerald-800 dark:text-emerald-200">
-          <span aria-hidden>🎉</span>Bạn đã hoàn thành lộ trình này.
+    const target = trackContinueTarget({
+      slug,
+      hasSetup: effectiveSetup,
+      doneCount: effectiveDone,
+      completed: isCompleted,
+      next: nextItem,
+    });
+    if (target.kind === 'completed') {
+      return (
+        <p className="inline-flex items-center gap-2 rounded-xl border border-success-line bg-success-soft px-4 py-2.5 text-sm font-medium text-success">
+          <Icon name="done" size="sm" />
+          Bạn đã hoàn thành lộ trình này.
         </p>
-      ) : (
-        <p className="muted">Lộ trình này chưa có bài học hay bài tập nào.</p>
       );
     }
+    if (target.kind === 'empty') {
+      return <p className="muted text-sm">Lộ trình này chưa có bài học hay bài tập nào.</p>;
+    }
     return (
-      <Link href={itemHref(nextItem)} className={`${CTA_CLASS} max-w-full`}>
-        <span className="truncate">Tiếp tục: {nextItem.title}</span>
-        <Arrow />
-      </Link>
+      <ButtonLink href={target.href} variant="primary" className="max-w-full">
+        <span className="truncate">{target.label}</span>
+        <Icon name="next" size="sm" />
+      </ButtonLink>
     );
   }
 
@@ -56,21 +72,26 @@ export function EnrollButton({
     const result = await run(() =>
       sendJson<TrackProgress>(`/tracks/${encodeURIComponent(slug)}/enrollments`, 'POST', {}),
     );
-    if (result.ok) setJustEnrolled(result.data);
+    if (!result.ok) return;
+    setJustEnrolled(result.data);
+    const target = trackContinueTarget({
+      slug,
+      hasSetup: result.data.hasSetup,
+      doneCount: result.data.lessons.done + result.data.exercises.done,
+      completed: result.data.status === 'completed',
+      next: result.data.next,
+    });
+    if (target.kind === 'setup' || target.kind === 'next') {
+      router.push(target.href);
+    }
   }
 
   return (
     <div>
-      <button
-        type="button"
-        onClick={enroll}
-        disabled={busy}
-        aria-busy={busy}
-        className={`${CTA_CLASS} disabled:cursor-wait disabled:opacity-60`}
-      >
+      <Button type="button" variant="primary" onClick={enroll} disabled={busy} aria-busy={busy}>
         {busy ? 'Đang ghi danh…' : 'Bắt đầu học'}
-        {!busy && <Arrow />}
-      </button>
+        {!busy && <Icon name="next" size="sm" />}
+      </Button>
       <ProblemAlert problem={problem} />
     </div>
   );

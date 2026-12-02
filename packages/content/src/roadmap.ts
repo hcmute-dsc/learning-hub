@@ -50,6 +50,12 @@ const nodeSchema = z
     module: slug.optional(),
     /** a topic with no track yet: drawn as "Sắp có", without a link */
     planned: z.boolean().default(false),
+    /** optional HTTPS learning resource for a planned topic (learning-hub#243) */
+    externalUrl: z
+      .string()
+      .url()
+      .refine((u) => u.startsWith('https://'), 'externalUrl must use https://')
+      .optional(),
   })
   .strict();
 
@@ -85,6 +91,8 @@ export interface RoadmapNode {
   track: string | null;
   module: string | null;
   planned: boolean;
+  /** optional external resource shown on planned topics while the Hub track is not ready */
+  externalUrl?: string | null;
   /** 0-based row on the map: after every node it comes from, after the node above in its lane */
   row: number;
 }
@@ -172,6 +180,7 @@ export function buildRoadmap(text: string | null, tracks: readonly TrackNode[]):
       track: n.track ?? null,
       module: n.module ?? null,
       planned: n.planned,
+      ...(n.externalUrl ? { externalUrl: n.externalUrl } : {}),
       row: 0,
     });
   }

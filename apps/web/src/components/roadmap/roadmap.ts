@@ -10,7 +10,9 @@ import type {
 } from '@hub/shared';
 import type { ModuleOutlineData } from '@/components/learn/ModuleOutline';
 import { itemHref, moduleHref } from '@/components/learn/links';
+import { continueLabel } from '@/components/learn/track-cta';
 import { listTrackItems } from '@/components/track/track-items';
+import { CLUB_LINKS } from '@/lib/club';
 import { LEVEL_LABEL } from '@/lib/labels';
 
 /**
@@ -169,6 +171,91 @@ export function kickerOf(node: RoadmapNodeView): string {
   return node.estHours ? `${level} · ~${node.estHours} giờ` : level;
 }
 
+/**
+ * Temporary external learning resource for a planned node (#243): uses `node.externalUrl`
+ * from roadmap.yaml when present, and falls back to the club's Git guide for Git/GitHub.
+ */
+export function plannedResourceOf(
+  node: Pick<RoadmapNodeView, 'id' | 'kind' | 'title' | 'externalUrl'>,
+): { label: string; href: string } | null {
+  if (node.kind !== 'planned') return null;
+  if (node.externalUrl) return { label: 'Học tạm ở đây', href: node.externalUrl };
+  if (node.id === 'git' || node.id === 'git-github' || /\bgit\b/i.test(node.title)) {
+    return { label: 'Học tạm ở đây', href: CLUB_LINKS.gitGuide };
+  }
+  return null;
+}
+
+export interface TrackPrerequisiteItem {
+  id: string;
+  title: string;
+  href: string | null;
+  planned: boolean;
+  percent: number | null;
+  done: boolean | null;
+}
+
+export interface TrackPrerequisites {
+  nodeId: string | null;
+  roadmapHref: string;
+  items: TrackPrerequisiteItem[];
+  unmet: boolean;
+}
+
+/**
+ * Incoming "prerequisite" topics of a track from /roadmap, with the member's progress (#248).
+ * Gives the track page both the "Cần học trước" alert and the deep link `/roadmap#node-<id>`.
+ */
+export function trackPrerequisites(
+  map: RoadmapView | null,
+  trackSlug: string,
+  progress: MyRoadmapProgress | null,
+): TrackPrerequisites {
+  if (!map) return { nodeId: null, roadmapHref: '/roadmap', items: [], unmet: false };
+  const self = map.nodes.find((n) => n.kind === 'track' && n.trackSlug === trackSlug) ?? null;
+  if (!self) return { nodeId: null, roadmapHref: '/roadmap', items: [], unmet: false };
+
+  const byId = new Map(map.nodes.map((n) => [n.id, n]));
+  const items: TrackPrerequisiteItem[] = [];
+  for (const edge of map.edges) {
+    if (edge.to !== self.id || edge.kind !== 'prerequisite') continue;
+    const from = byId.get(edge.from);
+    if (!from) continue;
+    const nodeProgress = progress && from.kind !== 'planned' ? progress.nodes[from.id] : undefined;
+    const percent =
+      progress && from.kind !== 'planned' ? Math.round(nodeProgress?.percent ?? 0) : null;
+    const done = progress && from.kind !== 'planned' ? nodeProgress?.status === 'done' : null;
+    items.push({
+      id: from.id,
+      title: from.title,
+      href: from.href ?? plannedResourceOf(from)?.href ?? null,
+      planned: from.kind === 'planned',
+      percent,
+      done,
+    });
+  }
+  const unmet = progress !== null && items.some((i) => i.done === false);
+  return {
+    nodeId: self.id,
+    roadmapHref: `/roadmap#${nodeAnchor(self.id)}`,
+    items,
+    unmet,
+  };
+}
+
+/** Set of track slugs that have at least one incoming prerequisite edge on the roadmap (#266). */
+export function tracksWithPrerequisites(map: RoadmapView | null): Set<string> {
+  const result = new Set<string>();
+  if (!map) return result;
+  const byId = new Map(map.nodes.map((n) => [n.id, n]));
+  for (const edge of map.edges) {
+    if (edge.kind !== 'prerequisite') continue;
+    const target = byId.get(edge.to);
+    if (target?.kind === 'track' && target.trackSlug) result.add(target.trackSlug);
+  }
+  return result;
+}
+
 // ------------------------------------------------------------------ detail panel
 
 /** What the panel needs from GET /tracks/:slug. */
@@ -213,8 +300,10 @@ export interface NodeDetail {
   chapters: DetailChapter[];
   relations: Relation[];
   status: RoadmapNodeProgress | null;
-  /** "Bắt đầu học" / "Tiếp tục: …"; null for a planned topic */
+  /** "Bắt đầu học" / `Tiếp tục “…”`; null for a planned topic */
   action: { label: string; href: string } | null;
+  /** temporary external resource for planned topics (#243) */
+  externalResource: { label: string; href: string } | null;
 }
 
 /**
@@ -270,6 +359,7 @@ export function nodeDetail(
     relations: relationsOf(map, node.id),
     status: statusOf(node, progress),
     action: actionOf(node, chapters, trackProgress),
+    externalResource: plannedResourceOf(node),
   };
 }
 
@@ -283,7 +373,7 @@ function actionOf(
   if (!enrolled) return { label: 'Bắt đầu học', href: node.href };
 
   const cont = (next: Pick<NextItem, 'kind' | 'id' | 'title'>) => ({
-    label: `Tiếp tục: ${next.title}`,
+    label: continueLabel(next.title),
     href: itemHref(next),
   });
   if (node.kind === 'track') {
@@ -294,6 +384,6 @@ function actionOf(
   const first = items.find((i) => !i.done);
   if (!first) return { label: 'Xem lại chương', href: node.href };
   if (!items.some((i) => i.done))
-    return { label: `Bắt đầu chương: ${first.title}`, href: first.href };
+    return { label: continueLabel(first.title, 'Bắt đầu chương'), href: first.href };
   return cont(first);
 }

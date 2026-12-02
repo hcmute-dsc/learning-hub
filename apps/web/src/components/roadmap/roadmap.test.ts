@@ -11,9 +11,12 @@ import {
   kickerOf,
   laneGroups,
   nodeDetail,
+  plannedResourceOf,
   relationsOf,
   statusLabel,
   statusOf,
+  trackPrerequisites,
+  tracksWithPrerequisites,
   type DetailTrack,
 } from './roadmap';
 
@@ -189,7 +192,7 @@ describe('nodeDetail', () => {
 
   it('offers "Tiếp tục" to an enrolled member, "Bắt đầu học" otherwise', () => {
     expect(nodeDetail(MAP, docker, TRACK, signedIn, enrolled()).action).toEqual({
-      label: 'Tiếp tục: Chạy container',
+      label: 'Tiếp tục “Chạy container”',
       href: '/lessons/l2',
     });
     expect(nodeDetail(MAP, docker, TRACK, signedIn, null).action).toEqual({
@@ -206,7 +209,7 @@ describe('nodeDetail', () => {
     const d = nodeDetail(MAP, DOCKER_CH, TRACK, signedIn, enrolled());
     expect(d.outcomes).toEqual([]);
     expect(d.chapters.map((c) => c.slug)).toEqual(['compose']);
-    expect(d.action).toEqual({ label: 'Bắt đầu chương: Compose file', href: '/lessons/l3' });
+    expect(d.action).toEqual({ label: 'Bắt đầu chương “Compose file”', href: '/lessons/l3' });
     const done = enrolled({ lessons: { l3: 'completed' } });
     expect(nodeDetail(MAP, DOCKER_CH, TRACK, signedIn, done).action).toEqual({
       label: 'Xem lại chương',
@@ -219,5 +222,59 @@ describe('nodeDetail', () => {
     expect(guest.chapters[0].items.every((i) => i.statusText === null && !i.done)).toBe(true);
     const planned = nodeDetail(MAP, MAP.nodes[1], null, signedIn, null);
     expect(planned).toMatchObject({ chapters: [], outcomes: [], action: null, status: null });
+  });
+});
+
+describe('plannedResourceOf & trackPrerequisites (#243, #248, #266)', () => {
+  it('resolves externalUrl or Git fallback only for planned nodes', () => {
+    expect(
+      plannedResourceOf({
+        id: 'git-github',
+        kind: 'planned',
+        title: 'Git và GitHub',
+        externalUrl: null,
+      }),
+    ).toMatchObject({ label: 'Học tạm ở đây', href: expect.stringMatching(/^https:\/\//) });
+    expect(
+      plannedResourceOf({
+        id: 'custom',
+        kind: 'planned',
+        title: 'Rust',
+        externalUrl: 'https://doc.rust-lang.org/book/',
+      }),
+    ).toEqual({ label: 'Học tạm ở đây', href: 'https://doc.rust-lang.org/book/' });
+    expect(
+      plannedResourceOf({ id: 'rust', kind: 'planned', title: 'Rust', externalUrl: null }),
+    ).toBeNull();
+    expect(
+      plannedResourceOf({ id: 'git', kind: 'track', title: 'Git', externalUrl: 'https://x.io' }),
+    ).toBeNull();
+  });
+
+  it('computes incoming prerequisites with member percent and #node-<id> anchor', () => {
+    const mapWithPrereq: RoadmapView = {
+      ...MAP,
+      edges: [{ from: 'docker', to: 'sql', kind: 'prerequisite' }],
+    };
+    const guest = trackPrerequisites(mapWithPrereq, 'sql', null);
+    expect(guest.roadmapHref).toBe('/roadmap#node-sql');
+    expect(guest.unmet).toBe(false);
+    expect(guest.items[0]).toMatchObject({ id: 'docker', percent: null, done: null });
+
+    const inProg = trackPrerequisites(mapWithPrereq, 'sql', {
+      nodes: { docker: { status: 'in_progress', percent: 35, items: { done: 3, total: 10 } } },
+      current: null,
+    });
+    expect(inProg.unmet).toBe(true);
+    expect(inProg.items[0]).toMatchObject({ id: 'docker', percent: 35, done: false });
+
+    const met = trackPrerequisites(mapWithPrereq, 'sql', {
+      nodes: { docker: { status: 'done', percent: 100, items: { done: 10, total: 10 } } },
+      current: null,
+    });
+    expect(met.unmet).toBe(false);
+    expect(met.items[0]).toMatchObject({ id: 'docker', percent: 100, done: true });
+
+    expect([...tracksWithPrerequisites(mapWithPrereq)]).toEqual(['sql']);
   });
 });

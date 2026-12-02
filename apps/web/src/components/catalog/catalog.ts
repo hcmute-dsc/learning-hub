@@ -1,4 +1,10 @@
-import { MAX_TAG_FILTERS, TRACK_LEVELS, type TrackLevel, type TrackProgress } from '@hub/shared';
+import {
+  MAX_TAG_FILTERS,
+  TRACK_LEVELS,
+  type TrackLevel,
+  type TrackProgress,
+  type TrackSummary,
+} from '@hub/shared';
 
 /**
  * Pure helpers for the track catalog page (app/tracks/page.tsx), tested in catalog.test.ts.
@@ -58,14 +64,47 @@ export function toggleTagHref(filters: CatalogFilters, tag: string): string {
   return query ? `/tracks?${query}` : '/tracks';
 }
 
+/** Display labels for common track tags (#266). Falls back to the raw tag when unknown. */
+const TAG_LABELS: Record<string, string> = {
+  sql: 'SQL',
+  postgresql: 'PostgreSQL',
+  database: 'Cơ sở dữ liệu',
+  'github-actions': 'GitHub Actions',
+  'ci-cd': 'CI/CD',
+  automation: 'Tự động hóa',
+  docker: 'Docker',
+  'docker-compose': 'Docker Compose',
+  container: 'Container',
+  containers: 'Container',
+  compose: 'Compose',
+  devops: 'DevOps',
+  discord: 'Discord',
+  webhook: 'Webhook',
+  oauth2: 'OAuth2',
+  git: 'Git',
+  github: 'GitHub',
+  'github-pages': 'GitHub Pages',
+  ghcr: 'GHCR',
+  http: 'HTTP',
+  json: 'JSON',
+  deployment: 'Triển khai',
+  portfolio: 'Portfolio',
+  queries: 'Truy vấn',
+  security: 'Bảo mật',
+};
+
+export function tagLabel(tag: string): string {
+  return TAG_LABELS[tag.toLowerCase()] ?? tag;
+}
+
 /**
- * Picks up to `limit` tags for a track card, placing active filter tags first so a
- * member can always see and clear what they filtered by.
+ * Picks up to `limit` tags for a track card (default 2 per #266), placing active filter tags
+ * first so a member can always see what matched their filter.
  */
 export function visibleTrackTags(
   tags: string[],
   selected: string[],
-  limit = 3,
+  limit = 2,
 ): { visible: string[]; hiddenCount: number } {
   const ordered = [
     ...tags.filter((t) => selected.includes(t)),
@@ -73,6 +112,39 @@ export function visibleTrackTags(
   ];
   const visible = ordered.slice(0, limit);
   return { visible, hiddenCount: Math.max(0, ordered.length - visible.length) };
+}
+
+/**
+ * Whether a track needs no prerequisites ("Không cần biết trước", #243, #266).
+ * Uses incoming prerequisite edges from /roadmap when loaded; falls back to beginner tracks
+ * in the SQL/Discord starter families if /roadmap is unavailable.
+ */
+export function isStarterTrack(
+  track: Pick<TrackSummary, 'slug' | 'level' | 'tags'>,
+  tracksWithPrereqs?: ReadonlySet<string>,
+): boolean {
+  if (track.level !== 'beginner') return false;
+  if (tracksWithPrereqs) return !tracksWithPrereqs.has(track.slug);
+  const haystack = `${track.slug} ${track.tags.join(' ')}`.toLowerCase();
+  return /\b(sql|discord|git)\b/.test(haystack);
+}
+
+/**
+ * Sorts starter ("Không cần biết trước") tracks first when no search/filter is active (#266),
+ * preserving relative order within each group.
+ */
+export function sortTracksForCatalog(
+  tracks: TrackSummary[],
+  filters: CatalogFilters,
+  tracksWithPrereqs?: ReadonlySet<string>,
+): TrackSummary[] {
+  if (hasFilters(filters)) return tracks;
+  const starters: TrackSummary[] = [];
+  const rest: TrackSummary[] = [];
+  for (const track of tracks) {
+    (isStarterTrack(track, tracksWithPrereqs) ? starters : rest).push(track);
+  }
+  return [...starters, ...rest];
 }
 
 /**

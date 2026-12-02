@@ -2,9 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { MyRoadmapProgress, RoadmapView, TrackItemsProgress } from '@hub/shared';
 import { itemHref } from '@/components/learn/links';
+import { continueLabel } from '@/components/learn/track-cta';
 import { RoadmapExplorer } from '@/components/roadmap/RoadmapExplorer';
 import { RoadmapLegend } from '@/components/roadmap/RoadmapLegend';
 import { doneCount, nodeAnchor, nodeDetail, type NodeDetail } from '@/components/roadmap/roadmap';
+import { ButtonLink } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { api, getMe } from '@/lib/api';
 import type { TrackDetail } from '@/lib/track';
 import { loginHref } from '@/lib/login-href';
@@ -40,17 +44,19 @@ export default async function RoadmapPage() {
 
   return (
     <section>
-      <header className="max-w-2xl">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Bản đồ học</h1>
-        <p className="muted mt-3">
-          Các chủ đề CLB đang dạy và cách chúng nối với nhau: học gì trước, học gì tiếp. Mỗi ô là
-          một{' '}
-          <Link href="/tracks" className="text-brand-600 hover:underline">
-            lộ trình
-          </Link>{' '}
-          hoặc một chương trong lộ trình; bấm vào một ô để xem chi tiết.
-        </p>
-      </header>
+      <PageHeader
+        title="Bản đồ học"
+        description={
+          <>
+            Các chủ đề CLB đang dạy và cách chúng nối với nhau: học gì trước, học gì tiếp. Mỗi ô là
+            một{' '}
+            <Link href="/tracks" className="text-brand hover:underline">
+              lộ trình
+            </Link>{' '}
+            hoặc một chương trong lộ trình; bấm vào một ô để xem chi tiết.
+          </>
+        }
+      />
 
       {progress && (
         <div className="surface mt-6 rounded-xl p-4 text-sm">
@@ -66,9 +72,9 @@ export default async function RoadmapPage() {
                   ·{' '}
                   <Link
                     href={itemHref(progress.current.next)}
-                    className="font-semibold text-brand-600 hover:underline"
+                    className="font-semibold text-brand hover:underline"
                   >
-                    Tiếp tục: {progress.current.next.title} →
+                    {continueLabel(progress.current.next.title)} →
                   </Link>
                 </>
               )}
@@ -85,9 +91,18 @@ export default async function RoadmapPage() {
       )}
 
       {map.nodes.length === 0 ? (
-        <p className="muted mt-10">
-          Bản đồ học đang được chuẩn bị. Bạn xem các lộ trình ở trang Lộ trình nhé.
-        </p>
+        <div className="mt-8">
+          <EmptyState
+            icon="roadmap"
+            title="Bản đồ học đang được chuẩn bị"
+            description="Trong lúc chờ cập nhật bản đồ, bạn có thể xem thẳng danh sách lộ trình."
+            action={
+              <ButtonLink href="/tracks" variant="secondary">
+                Xem lộ trình
+              </ButtonLink>
+            }
+          />
+        </div>
       ) : (
         <>
           <div className="mt-6">

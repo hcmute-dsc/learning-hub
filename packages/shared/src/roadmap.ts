@@ -36,6 +36,8 @@ export interface RoadmapNodeView {
   modulePosition: number | null;
   /** site path to open: the track page, or its chapter on the track page; null for planned */
   href: string | null;
+  /** optional external study link shown on planned topics (learning-hub#243) */
+  externalUrl?: string | null;
   level: TrackLevel | null;
   /** track nodes only */
   estHours: number | null;

@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import type { Paginated, TrackProgress, TrackSummary } from '@hub/shared';
-import { parseFilters, progressBySlug } from '@/components/catalog/catalog';
+import type { Paginated, RoadmapView, TrackProgress, TrackSummary } from '@hub/shared';
+import { isStarterTrack, parseFilters, progressBySlug } from '@/components/catalog/catalog';
 import { TrackCard } from '@/components/catalog/TrackCard';
 import { CardGrid, type CardItem } from '@/components/home/CardGrid';
 import { HomeHero, type HeroStats } from '@/components/home/HomeHero';
+import { tracksWithPrerequisites } from '@/components/roadmap/roadmap';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { api, getMe } from '@/lib/api';
 import { CLUB_LINKS, CLUB_PROJECTS, CLUB_SHORT_NAME, SITE_NAME } from '@/lib/club';
@@ -90,11 +91,15 @@ async function loadHomeEnrollments(): Promise<TrackProgress[]> {
 
 export default async function HomePage() {
   const me = await getMe();
-  const [{ tracks, stats }, enrollments] = await Promise.all([
+  const [{ tracks, stats }, enrollments, roadmap] = await Promise.all([
     loadHomeCatalog(),
     me?.status === 'active' ? loadHomeEnrollments() : Promise.resolve([]),
+    api<{ data: RoadmapView }>('/roadmap')
+      .then((r) => r.data)
+      .catch(() => null),
   ]);
   const progress = progressBySlug(enrollments);
+  const withPrereqs = roadmap ? tracksWithPrerequisites(roadmap) : undefined;
   const noFilters = parseFilters({});
   return (
     <>
@@ -123,7 +128,12 @@ export default async function HomePage() {
             <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {tracks.map((track) => (
                 <li key={track.id}>
-                  <TrackCard track={track} filters={noFilters} percent={progress.get(track.slug)} />
+                  <TrackCard
+                    track={track}
+                    filters={noFilters}
+                    percent={progress.get(track.slug)}
+                    starter={isStarterTrack(track, withPrereqs)}
+                  />
                 </li>
               ))}
             </ul>

@@ -89,6 +89,7 @@ export function toRoadmapView(
       kind: 'planned',
       title: n.title ?? fallback ?? n.id,
       summary: n.summary,
+      ...(n.externalUrl ? { externalUrl: n.externalUrl } : {}),
     };
   });
 

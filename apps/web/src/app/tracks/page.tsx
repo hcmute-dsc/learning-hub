@@ -1,14 +1,20 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import type { Paginated, TrackProgress, TrackSummary } from '@hub/shared';
+import type { Paginated, RoadmapView, TrackProgress, TrackSummary } from '@hub/shared';
 import { CatalogToolbar } from '@/components/catalog/CatalogToolbar';
 import { TrackCard } from '@/components/catalog/TrackCard';
 import {
   hasFilters,
+  isStarterTrack,
   parseFilters,
   progressBySlug,
+  sortTracksForCatalog,
   tracksQuery,
 } from '@/components/catalog/catalog';
+import { tracksWithPrerequisites } from '@/components/roadmap/roadmap';
+import { ButtonLink } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { Icon } from '@/components/ui/Icon';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { api, getMe } from '@/lib/api';
 import { CLUB_LINKS } from '@/lib/club';
 import { publicPageMetadata } from '@/lib/seo';
@@ -23,7 +29,7 @@ export const metadata: Metadata = publicPageMetadata({
 
 const NO_ENROLLMENTS = { data: [] as TrackProgress[] };
 
-/** Track catalog, laid out like Exercism's /tracks: hero, toolbar, grid of cards. */
+/** Track catalog (#243, #266, #269, #270): PageHeader, collapsible topic chips, starter sort. */
 export default async function TracksPage({
   searchParams,
 }: {
@@ -31,64 +37,85 @@ export default async function TracksPage({
 }) {
   const filters = parseFilters(await searchParams);
   const me = await getMe();
-  const [{ data: tracks, page }, { data: enrollments }, { data: tags }] = await Promise.all([
-    api<Paginated<TrackSummary>>(`/tracks?${tracksQuery(filters)}`),
-    // visitors and accounts waiting for approval have no enrollments to show
-    me?.status === 'active'
-      ? api<{ data: TrackProgress[] }>('/me/enrollments')
-      : Promise.resolve(NO_ENROLLMENTS),
-    api<{ data: string[] }>('/tracks/tags'),
-  ]);
+  const [{ data: tracks, page }, { data: enrollments }, { data: tags }, roadmap] =
+    await Promise.all([
+      api<Paginated<TrackSummary>>(`/tracks?${tracksQuery(filters)}`),
+      // visitors and accounts waiting for approval have no enrollments to show
+      me?.status === 'active'
+        ? api<{ data: TrackProgress[] }>('/me/enrollments')
+        : Promise.resolve(NO_ENROLLMENTS),
+      api<{ data: string[] }>('/tracks/tags'),
+      api<{ data: RoadmapView }>('/roadmap')
+        .then((r) => r.data)
+        .catch(() => null),
+    ]);
   const progress = progressBySlug(enrollments);
   const filtered = hasFilters(filters);
+  const withPrereqs = roadmap ? tracksWithPrerequisites(roadmap) : undefined;
+  const ordered = sortTracksForCatalog(tracks, filters, withPrereqs);
 
   return (
-    <section>
-      <header className="text-center">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          {filtered ? (
-            'Lộ trình học của CLB'
-          ) : (
-            <>
-              <span className="text-brand-600">{page.total} lộ trình</span> để bạn học bằng cách làm
-            </>
-          )}
-        </h1>
-        <p className="muted mx-auto mt-3 max-w-xl">
-          Mỗi lộ trình gồm bài học ngắn và bài tập thực hành, do chính thành viên CLB viết và
-          review.
-        </p>
-        <p className="mt-2 text-sm">
-          Chưa biết học gì trước?{' '}
-          <Link href="/roadmap" className="font-medium text-brand-600 hover:underline">
-            Xem bản đồ học →
-          </Link>
-        </p>
-      </header>
+    <section className="space-y-6">
+      <PageHeader
+        title="Lộ trình học"
+        description="Mỗi lộ trình gồm bài học ngắn và bài tập thực hành, do chính thành viên CLB viết và review."
+        actions={
+          <ButtonLink href="/roadmap" variant="secondary" size="sm">
+            <Icon name="roadmap" size="sm" />
+            Xem bản đồ học
+          </ButtonLink>
+        }
+      />
 
-      <div className="mt-8">
-        <CatalogToolbar filters={filters} tags={tags} total={page.total} />
-      </div>
+      <p className="muted text-sm">
+        Mới bắt đầu? Chọn lộ trình gắn nhãn{' '}
+        <strong className="font-medium text-[var(--text)]">Không cần biết trước</strong>, hoặc học
+        nhanh Git tại{' '}
+        <a
+          href={CLUB_LINKS.gitGuide}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 font-medium text-brand hover:underline"
+        >
+          hướng dẫn Git &amp; GitHub
+          <Icon name="external" size="sm" />
+        </a>
+        .
+      </p>
 
-      {tracks.length === 0 ? (
-        // FRONTEND-DESIGN §8: an empty state always says what to do next.
-        <div className="mt-12 text-center">
-          <span aria-hidden className="text-5xl">
-            🔭
-          </span>
-          <p className="muted mt-3">
-            Không có lộ trình nào khớp. Thử bỏ bộ lọc, hoặc{' '}
-            <a className="font-medium text-brand-600 underline" href={CLUB_LINKS.contribute}>
-              đóng góp một lộ trình mới
-            </a>
-            .
-          </p>
-        </div>
+      <CatalogToolbar filters={filters} tags={tags} total={page.total} />
+
+      {ordered.length === 0 ? (
+        <EmptyState
+          icon="track"
+          title={filtered ? 'Không có lộ trình nào khớp bộ lọc' : 'Chưa có lộ trình nào'}
+          description={
+            filtered
+              ? 'Thử xóa bớt từ khóa hoặc chủ đề để xem lại toàn bộ danh sách.'
+              : 'CLB đang cập nhật lộ trình mới. Bạn cũng có thể đề xuất hoặc đóng góp một lộ trình.'
+          }
+          action={
+            filtered ? (
+              <ButtonLink href="/tracks" variant="secondary">
+                Bỏ lọc
+              </ButtonLink>
+            ) : (
+              <ButtonLink href={CLUB_LINKS.contribute} variant="secondary">
+                Đóng góp lộ trình mới
+              </ButtonLink>
+            )
+          }
+        />
       ) : (
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {tracks.map((track) => (
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {ordered.map((track) => (
             <li key={track.id}>
-              <TrackCard track={track} filters={filters} percent={progress.get(track.slug)} />
+              <TrackCard
+                track={track}
+                filters={filters}
+                percent={progress.get(track.slug)}
+                starter={isStarterTrack(track, withPrereqs)}
+              />
             </li>
           ))}
         </ul>
