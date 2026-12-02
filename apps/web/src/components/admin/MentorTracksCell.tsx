@@ -34,7 +34,7 @@ export function MentorTracksCell({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="w-full min-w-0 space-y-2">
       {row.tracks.length === 0 ? (
         <p className="muted text-sm">Chưa phụ trách track nào.</p>
       ) : (
@@ -96,7 +96,7 @@ export function MentorTracksCell({
             value={picked}
             disabled={busy}
             onChange={(e) => setPicked(e.target.value)}
-            className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm"
+            className="max-w-full min-w-0 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm"
           >
             <option value="">Chọn track…</option>
             {options.map((t) => (

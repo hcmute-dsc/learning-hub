@@ -14,6 +14,7 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // pages only: not the API proxy, Next's own files, or files with an extension
-  matcher: ['/((?!api/|_next/|.*\\..*).*)'],
+  // Pages only: skip the API proxy, Next internals, and static assets — except track download
+  // viewer paths, whose filenames carry extensions like docker-compose.yml (learning-hub#199).
+  matcher: ['/((?!api/|_next/|.*\\..*).*)', '/tracks/:slug/downloads/:path*'],
 };

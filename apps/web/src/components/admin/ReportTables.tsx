@@ -109,7 +109,13 @@ export function GroupTable({ groups }: { groups: ReportGroup[] }) {
   );
 }
 
-export function MemberTable({ members }: { members: ReportMemberRow[] }) {
+export function MemberTable({
+  members,
+  trackTitles = {},
+}: {
+  members: ReportMemberRow[];
+  trackTitles?: Record<string, string>;
+}) {
   return (
     <div className="table-wrap overflow-x-auto" tabIndex={0}>
       <table className="stack-table w-full md:min-w-[56rem] text-left text-sm">
@@ -139,7 +145,7 @@ export function MemberTable({ members }: { members: ReportMemberRow[] }) {
                 )}
               </td>
               <td data-label="Track" className="py-1 md:py-2 md:pr-4">
-                {m.trackSlug}
+                {trackTitles[m.trackSlug] ?? m.trackSlug}
               </td>
               <td
                 data-label="Đợt"

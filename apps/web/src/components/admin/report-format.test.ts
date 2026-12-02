@@ -7,6 +7,7 @@ import {
   reportPresets,
   reportQueryFromParams,
   reportSearch,
+  trackTitlesBySlug,
   vietnamDay,
 } from './report-format';
 
@@ -82,5 +83,17 @@ describe('labels', () => {
     expect(formatHours(null)).toBe('—');
     expect(formatHours(12.5)).toBe('12,5 giờ');
     expect(formatDay('2026-11-23')).toBe('23/11/2026');
+  });
+
+  it('maps track slugs to Vietnamese titles from both options and groups (learning-hub#230)', () => {
+    expect(
+      trackTitlesBySlug(
+        [{ track: { slug: 'archived-track', title: 'Lộ trình cũ' } }],
+        [{ slug: 'sql-30-days', title: '30 ngày học SQL' }],
+      ),
+    ).toEqual({
+      'sql-30-days': '30 ngày học SQL',
+      'archived-track': 'Lộ trình cũ',
+    });
   });
 });

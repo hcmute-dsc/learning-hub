@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LeaderboardPostStatus, LeaderboardRow } from '@hub/shared';
+import { formatWeekId } from '@/lib/format';
 import { postActions } from './leaderboard-post';
 
 const row: LeaderboardRow = {
@@ -41,5 +42,17 @@ describe('postActions (admin weekly leaderboard post)', () => {
   it('does not post or edit an empty board', () => {
     expect(postActions(status({ preview: [] })).canPost).toBe(false);
     expect(postActions(status({ state: 'posted', preview: [] })).canUpdate).toBe(false);
+  });
+});
+
+describe('formatWeekId (learning-hub#229)', () => {
+  it('formats ISO week ids in Vietnamese without leading zero on single-digit weeks', () => {
+    expect(formatWeekId('2026-W48')).toBe('Tuần 48/2026');
+    expect(formatWeekId('2026-W04')).toBe('Tuần 4/2026');
+    expect(formatWeekId('2026-W1')).toBe('Tuần 1/2026');
+  });
+
+  it('falls back to the raw value when malformed', () => {
+    expect(formatWeekId('custom')).toBe('custom');
   });
 });

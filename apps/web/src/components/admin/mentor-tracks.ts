@@ -21,6 +21,11 @@ export function mentorOptionLabel(choice: MentorChoice, maxMentees: number): str
   return `${choice.mentor.displayName} · ${choice.activeMentees}/${maxMentees} mentee`;
 }
 
+/** Mentors a member can be assigned to: never themselves (API enforces assertNotSelf, #220). */
+export function mentorsForMentee(mentors: MentorChoice[], menteeId: string): MentorChoice[] {
+  return mentors.filter((m) => m.mentor.id !== menteeId);
+}
+
 /** A full mentor cannot take a new mentee, but stays selectable for their own mentees. */
 export function isMentorFull(
   choice: MentorChoice,

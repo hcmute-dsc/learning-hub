@@ -2,6 +2,7 @@ import {
   REPORT_DATE_PATTERN,
   REPORT_NO_COHORT,
   TRACK_SLUG_PATTERN,
+  type ReportGroup,
   type ReportQuery,
 } from '@hub/shared';
 
@@ -92,4 +93,18 @@ export function formatHours(hours: number | null): string {
 export function formatDay(day: string): string {
   const [y, m, d] = day.split('-');
   return `${d}/${m}/${y}`;
+}
+
+/**
+ * Slug → Vietnamese track title for the per-member table (learning-hub#230).
+ * Reads both the filter options and the report's groups so archived tracks are covered too.
+ */
+export function trackTitlesBySlug(
+  groups: Pick<ReportGroup, 'track'>[],
+  tracks: { slug: string; title: string }[] = [],
+): Record<string, string> {
+  const titles: Record<string, string> = {};
+  for (const t of tracks) titles[t.slug] = t.title;
+  for (const g of groups) titles[g.track.slug] = g.track.title;
+  return titles;
 }

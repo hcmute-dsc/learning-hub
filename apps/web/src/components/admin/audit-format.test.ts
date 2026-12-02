@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actionLabel, describeAudit } from './audit-format';
+import { actionLabel, auditTarget, describeAudit } from './audit-format';
 
 describe('actionLabel', () => {
   it('names known actions and falls back to the code', () => {
@@ -279,5 +279,67 @@ describe('peer review audit lines (learning-hub#142)', () => {
       describeAudit({ action: 'peer_review.report', metadata: { ...ids, withReason: false } }),
     ).toBe('Không ghi lý do');
     expect(describeAudit({ action: 'peer_review.hide', metadata: ids })).toBe('');
+  });
+});
+
+describe('auditTarget (learning-hub#225)', () => {
+  it('gives Vietnamese labels and distinguishes UUIDv7 rows sharing the same timestamp prefix', () => {
+    const a = auditTarget({
+      entityType: 'track_mentor',
+      entityId: '01a22a86-0000-7000-8000-000000111111',
+      metadata: {},
+    });
+    const b = auditTarget({
+      entityType: 'track_mentor',
+      entityId: '01a22a86-0000-7000-8000-000000222222',
+      metadata: {},
+    });
+    expect(a).toEqual({ label: 'Mentor phụ trách #111111', href: '/admin/mentors' });
+    expect(b).toEqual({ label: 'Mentor phụ trách #222222', href: '/admin/mentors' });
+    expect(a.label).not.toBe(b.label);
+  });
+
+  it('links content reports, cohorts, weekly posts and reviews cleanly', () => {
+    expect(
+      auditTarget({
+        entityType: 'content_report',
+        entityId: '01a21307-0000-7000-8000-abcdef654321',
+        metadata: { trackSlug: 'docker-basics' },
+      }),
+    ).toEqual({
+      label: 'Báo lỗi nội dung #654321',
+      href: '/admin/content-reports?track=docker-basics',
+    });
+    expect(
+      auditTarget({
+        entityType: 'cohort',
+        entityId: '01a21307-0000-7000-8000-000000999999',
+        metadata: { code: 'sql-2026' },
+      }),
+    ).toEqual({ label: 'Đợt học sql-2026', href: '/admin/cohorts' });
+    expect(
+      auditTarget({
+        entityType: 'leaderboard_week',
+        entityId: '2026-W48',
+        metadata: {},
+      }),
+    ).toEqual({ label: 'Bảng xếp hạng tuần 48/2026', href: '/admin/leaderboard' });
+    expect(
+      auditTarget({
+        entityType: 'review',
+        entityId: '01a21307-0000-7000-8000-000000abcdef',
+        metadata: { submissionId: 'sub-1' },
+      }),
+    ).toEqual({ label: 'Review #abcdef', href: '/reviews/sub-1' });
+  });
+
+  it('falls back to raw entityType with trailing id for unknown entities', () => {
+    expect(
+      auditTarget({
+        entityType: 'future_entity',
+        entityId: '01a22a86-0000-7000-8000-000000fedcba',
+        metadata: {},
+      }),
+    ).toEqual({ label: 'future_entity/fedcba', raw: true });
   });
 });

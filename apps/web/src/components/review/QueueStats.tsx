@@ -23,8 +23,13 @@ export function QueueStats({ stats }: { stats: ReviewQueueStats }) {
     });
   }
 
+  const gridCols =
+    stats.inactiveMentees === null
+      ? 'grid-cols-2 lg:grid-cols-4'
+      : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5';
+
   return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <dl className={`grid gap-3 ${gridCols}`}>
       {tiles.map((t) => (
         <div key={t.label} className="surface rounded-xl px-4 py-3">
           <dt className="muted text-xs">{t.label}</dt>
