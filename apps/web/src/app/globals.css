@@ -73,6 +73,96 @@
   }
 }
 
+/* Semantic colour tokens (DESIGN-SYSTEM.md in learning-hub-docs, learning-hub#236).
+   Pick a colour by MEANING, not by hue: brand = the main action, the selected item and
+   "in progress"; success = done; warning = needs attention (amber, never orange-*);
+   danger = error or destructive; info = neutral news; neutral = labels and metadata.
+   Each tone has four roles, as utilities like `text-success` or `bg-danger-soft`:
+     <tone>        text and icons (≥ 4.5:1 on --surface and on <tone>-soft, both themes)
+     <tone>-soft   tinted background (badges, alerts)
+     <tone>-line   border on that background
+     <tone>-solid  filled background under white text (≥ 4.5:1), e.g. buttons
+   The values live here as plain variables, so the dark theme only swaps variables. */
+:root {
+  --brand: #be3d0e;
+  --brand-soft: #fef1ec;
+  --brand-line: #fbd9cc;
+  --brand-solid: #be3d0e;
+  --brand-solid-hover: #9c330b;
+  --success: #15803d;
+  --success-soft: #f0fdf4;
+  --success-line: #bbf7d0;
+  --success-solid: #15803d;
+  --warning: #b45309;
+  --warning-soft: #fffbeb;
+  --warning-line: #fde68a;
+  --warning-solid: #b45309;
+  --danger: #b91c1c;
+  --danger-soft: #fef2f2;
+  --danger-line: #fecaca;
+  --danger-solid: #b91c1c;
+  --danger-solid-hover: #991b1b;
+  --info: #0369a1;
+  --info-soft: #f0f9ff;
+  --info-line: #bae6fd;
+  --info-solid: #0369a1;
+  --neutral: #5b6475;
+  --neutral-soft: #f1f3f7;
+  --neutral-line: #e3e7ef;
+  --neutral-solid: #475569;
+  @variant dark {
+    --brand: #f39a77;
+    --brand-soft: #372624;
+    --brand-line: #6d3726;
+    --success: #4ade80;
+    --success-soft: #18352b;
+    --success-line: #1b5f3a;
+    --warning: #fbbf24;
+    --warning-soft: #372f1f;
+    --warning-line: #6f4f19;
+    --danger: #f87171;
+    --danger-soft: #372127;
+    --danger-line: #6d2b30;
+    --info: #38bdf8;
+    --info-soft: #153040;
+    --info-line: #135272;
+    --neutral: #9aa4b2;
+    --neutral-soft: #2a3038;
+    --neutral-line: #4b525c;
+    /* -solid stays the same: white text on it passes in both themes. */
+  }
+}
+
+/* `inline` so the utilities read the variable at use time and follow the theme. */
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-line: var(--brand-line);
+  --color-brand-solid: var(--brand-solid);
+  --color-brand-solid-hover: var(--brand-solid-hover);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-line: var(--success-line);
+  --color-success-solid: var(--success-solid);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-line: var(--warning-line);
+  --color-warning-solid: var(--warning-solid);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-solid-hover: var(--danger-solid-hover);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-line: var(--info-line);
+  --color-info-solid: var(--info-solid);
+  --color-neutral: var(--neutral);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-neutral-line: var(--neutral-line);
+  --color-neutral-solid: var(--neutral-solid);
+}
+
 /* Native controls (scrollbars, form fields) follow the same scheme. */
 :root {
   color-scheme: light;

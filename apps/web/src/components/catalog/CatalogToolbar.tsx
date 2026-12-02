@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { TRACK_LEVELS } from '@hub/shared';
+import { Button } from '@/components/ui/Button';
 import { LEVEL_LABEL } from '@/lib/labels';
 import type { CatalogFilters } from './catalog';
 
@@ -58,9 +59,10 @@ export function CatalogToolbar({
             </option>
           ))}
         </select>
-        <button className="press rounded-lg bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700">
+        {/* A filter is secondary: the page's main action is opening a track (DESIGN-SYSTEM). */}
+        <Button type="submit" variant="secondary">
           Lọc
-        </button>
+        </Button>
         <p
           aria-live="polite"
           className="self-start rounded-full bg-brand-50 px-3 py-1 text-sm font-medium text-brand-700 sm:self-center"
