@@ -48,7 +48,7 @@ export default async function AuditPageRoute({
             id="action"
             name="action"
             defaultValue={action ?? ''}
-            className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm"
+            className="field bg-[var(--bg)] px-3 py-1.5"
           >
             <option value="">Tất cả</option>
             {actions.map((a) => (

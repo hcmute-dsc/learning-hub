@@ -78,7 +78,7 @@ export function AccountsTable({ rows, meId }: { rows: AdminUserRow[]; meId: stri
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Tìm tên, GitHub hoặc email…"
           aria-label="Tìm tài khoản"
-          className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm sm:max-w-xs"
+          className="field min-w-0 flex-1 bg-[var(--bg)] px-3 py-1.5 sm:max-w-xs"
         />
         <button
           type="button"

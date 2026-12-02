@@ -40,7 +40,7 @@ export default async function RoadmapPage() {
 
   return (
     <section>
-      <header className="motion-fade-up max-w-2xl">
+      <header className="max-w-2xl">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Bản đồ học</h1>
         <p className="muted mt-3">
           Các chủ đề CLB đang dạy và cách chúng nối với nhau: học gì trước, học gì tiếp. Mỗi ô là

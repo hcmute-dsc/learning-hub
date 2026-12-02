@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
 import type { CertificateView, MemberProfile, PublicThanks, ShowcaseList } from '@hub/shared';
 import { CertificateList } from '@/components/certificate/CertificateList';
 import { EnrollmentCard } from '@/components/learn/EnrollmentCard';
@@ -74,7 +73,7 @@ export default async function ProfilePage({ params }: Params) {
 
   return (
     <div className="space-y-8">
-      <header className="surface motion-fade-up flex flex-col gap-5 rounded-2xl p-5 sm:flex-row sm:items-center sm:p-6">
+      <header className="surface flex flex-col gap-5 rounded-2xl p-5 sm:flex-row sm:items-center sm:p-6">
         <Avatar src={profile.avatarUrl} size={96} className="motion-pop" />
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold break-words">{profile.displayName}</h1>
@@ -125,12 +124,8 @@ export default async function ProfilePage({ params }: Params) {
           Thống kê học tập
         </h2>
         <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {tiles.map((tile, index) => (
-            <li
-              key={tile.label}
-              className="surface lift motion-fade-up rounded-2xl p-4"
-              style={{ '--i': index + 1 } as CSSProperties}
-            >
+          {tiles.map((tile) => (
+            <li key={tile.label} className="surface lift rounded-2xl p-4">
               <span aria-hidden className="text-2xl">
                 {tile.icon}
               </span>
@@ -143,10 +138,7 @@ export default async function ProfilePage({ params }: Params) {
       </section>
 
       {achievements && (
-        <section
-          aria-labelledby="badges-heading"
-          className="surface motion-fade-up rounded-2xl p-5 sm:p-6"
-        >
+        <section aria-labelledby="badges-heading" className="surface rounded-2xl p-5 sm:p-6">
           <h2 id="badges-heading" className="mb-4 text-lg font-semibold">
             Huy hiệu ({badges.length})
           </h2>
@@ -162,10 +154,7 @@ export default async function ProfilePage({ params }: Params) {
         </section>
       )}
 
-      <section
-        aria-labelledby="activity-heading"
-        className="surface motion-fade-up rounded-2xl p-5 sm:p-6"
-      >
+      <section aria-labelledby="activity-heading" className="surface rounded-2xl p-5 sm:p-6">
         <h2 id="activity-heading" className="mb-4 text-lg font-semibold">
           Hoạt động học tập
         </h2>

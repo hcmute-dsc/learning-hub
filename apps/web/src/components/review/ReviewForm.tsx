@@ -21,8 +21,7 @@ import {
   type ScoreDraft,
 } from './review-form';
 
-const FIELD_CLASS =
-  'w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm transition-colors hover:border-brand-500/60 focus:border-brand-500';
+const FIELD_CLASS = 'field w-full px-3 py-2 hover:border-brand-500/60';
 
 const OUTCOME_HINT: Record<ReviewOutcome, string> = {
   approved: 'Bài đạt yêu cầu, thành viên hoàn thành bài tập.',
@@ -98,8 +97,8 @@ export function ReviewForm({
                     value={text}
                     onChange={(e) => setDraft({ ...draft, [row.criterion]: e.target.value })}
                     aria-invalid={invalid}
-                    className={`w-20 rounded-md border bg-[var(--surface)] px-2 py-1 text-right font-mono text-sm tabular-nums ${
-                      invalid ? 'border-red-500 dark:border-red-400' : 'border-[var(--border)]'
+                    className={`field w-20 px-2 py-1 text-right font-mono tabular-nums ${
+                      invalid ? 'border-danger' : ''
                     }`}
                   />
                   <span className="muted w-10 shrink-0 font-mono text-xs tabular-nums">

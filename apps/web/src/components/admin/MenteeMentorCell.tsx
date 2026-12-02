@@ -54,7 +54,7 @@ export function MenteeMentorCell({
           value={picked}
           disabled={busy}
           onChange={(e) => setPicked(e.target.value)}
-          className="max-w-full min-w-0 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm"
+          className="field max-w-full min-w-0 px-2 py-1"
         >
           <option value={NONE}>Chưa có mentor</option>
           {inTrack.length > 0 && (

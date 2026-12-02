@@ -20,8 +20,7 @@ import { formatDateTime } from '@/lib/format';
 
 export const metadata: Metadata = { title: 'Báo lỗi nội dung' };
 
-const FIELD =
-  'max-w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm';
+const FIELD = 'field max-w-full bg-[var(--bg)] px-3 py-1.5';
 const BUTTON =
   'press rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:border-brand-500';
 

@@ -51,7 +51,7 @@ function RubricTable({ rubric }: { rubric: Project['rubric'] }) {
                 <span className="font-mono tabular-nums">{shares[index]}%</span>
                 <span aria-hidden className="mt-1 block h-1 rounded-full bg-[var(--border)]">
                   <span
-                    className="motion-grow-x block h-full rounded-full bg-brand-500"
+                    className="block h-full rounded-full bg-brand-500"
                     style={{ width: `${shares[index]}%` }}
                   />
                 </span>

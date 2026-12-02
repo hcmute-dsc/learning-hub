@@ -52,7 +52,7 @@ export function MentorApplyForm({
         maxLength={MENTOR_MOTIVATION_MAX}
         value={motivation}
         onChange={(e) => setMotivation(e.target.value)}
-        className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm hover:border-brand-500/60 focus:border-brand-500"
+        className="field w-full px-3 py-2 hover:border-brand-500/60"
       />
       <p className="muted text-xs">
         {motivation.length}/{MENTOR_MOTIVATION_MAX} ký tự. Admin đọc đơn và trả lời qua chuông thông

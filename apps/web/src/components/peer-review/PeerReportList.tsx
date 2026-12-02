@@ -16,7 +16,7 @@ export async function PeerReportList() {
   return (
     <section
       aria-labelledby="peer-reports-title"
-      className="surface motion-fade-up rounded-2xl border-l-4 border-amber-500 p-5"
+      className="surface rounded-2xl border-l-4 border-amber-500 p-5"
     >
       <h2 id="peer-reports-title" className="font-semibold">
         <span aria-hidden>🚩 </span>Góp ý chéo bị báo cáo ({reports.length})

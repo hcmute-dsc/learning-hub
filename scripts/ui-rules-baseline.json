@@ -26,7 +26,6 @@
     "apps/web/src/components/exercise/LinkSubmitForm.tsx": 1,
     "apps/web/src/components/exercise/LockedNotice.tsx": 1,
     "apps/web/src/components/exercise/OpenHintButton.tsx": 1,
-    "apps/web/src/components/exercise/ProblemAlert.tsx": 1,
     "apps/web/src/components/leaderboard/Podium.tsx": 3,
     "apps/web/src/components/leaderboard/ShareButtons.tsx": 1,
     "apps/web/src/components/leaderboard/ShareCard.tsx": 1,
@@ -35,7 +34,6 @@
     "apps/web/src/components/learn/RelatedExercises.tsx": 1,
     "apps/web/src/components/markdown/Markdown.tsx": 1,
     "apps/web/src/components/mentor-path/MentorPathCard.tsx": 3,
-    "apps/web/src/components/notifications/bell.ts": 11,
     "apps/web/src/components/peer-review/PeerFeedbackActions.tsx": 3,
     "apps/web/src/components/peer-review/PeerFeedbackList.tsx": 1,
     "apps/web/src/components/peer-review/PeerReportList.tsx": 1,
@@ -55,7 +53,6 @@
     "apps/web/src/components/showcase/CapstoneShowcasePanel.tsx": 1,
     "apps/web/src/components/showcase/ShowcaseCard.tsx": 2,
     "apps/web/src/components/showcase/ShowcaseForm.tsx": 1,
-    "apps/web/src/components/site/nav.ts": 9,
     "apps/web/src/components/spaced-review/ReviewSession.tsx": 1
   }
 }

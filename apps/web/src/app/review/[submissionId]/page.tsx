@@ -40,7 +40,7 @@ export default async function ReviewSubmissionPage({ params }: Params) {
 
   return (
     <div className="page-wide space-y-6">
-      <header className="motion-fade-up space-y-4">
+      <header className="space-y-4">
         <Breadcrumbs
           items={[{ label: 'Hàng đợi review', href: '/review' }, { label: exercise.title }]}
         />

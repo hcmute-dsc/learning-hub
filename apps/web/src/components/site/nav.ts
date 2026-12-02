@@ -1,5 +1,6 @@
 import type { Me } from '@hub/shared';
 import { adminHomeFor } from '@/components/admin/admin-tabs';
+import type { IconName } from '@/components/ui/icon-meanings';
 
 /**
  * What the top bar shows for each person (INFORMATION-ARCHITECTURE §1, learning-hub#97).
@@ -15,24 +16,24 @@ import { adminHomeFor } from '@/components/admin/admin-tabs';
 export interface NavItem {
   href: string;
   label: string;
-  /** emoji before the label in the account menu (the top bar shows text only) */
-  icon?: string;
+  /** Semantic icon before the label in the account menu (the top bar shows text only). */
+  icon?: IconName;
 }
 
 /** The track catalog: public, so guests get it too (learning-hub#165). */
-const TRACKS_LINK: NavItem = { href: '/tracks', label: 'Lộ trình', icon: '🧭' };
+const TRACKS_LINK: NavItem = { href: '/tracks', label: 'Lộ trình', icon: 'track' };
 
 /**
  * "Bản đồ học" (learning-hub#187): public too. Guests get it as a main link; members have
  * no room left among their four, so it sits at the top of the account menu.
  */
-export const ROADMAP_LINK: NavItem = { href: '/roadmap', label: 'Bản đồ học', icon: '🗺️' };
+export const ROADMAP_LINK: NavItem = { href: '/roadmap', label: 'Bản đồ học', icon: 'roadmap' };
 
 /** Main links for people who are signed in. */
 const MEMBER_LINKS: NavItem[] = [
-  { href: '/dashboard', label: 'Bảng điều khiển', icon: '🏠' },
+  { href: '/dashboard', label: 'Bảng điều khiển', icon: 'dashboard' },
   TRACKS_LINK,
-  { href: '/leaderboard', label: 'Xếp hạng', icon: '🏆' },
+  { href: '/leaderboard', label: 'Xếp hạng', icon: 'leaderboard' },
 ];
 
 /**
@@ -40,10 +41,10 @@ const MEMBER_LINKS: NavItem[] = [
  * mentors and admins already use that slot for Review, so for them it is in the account
  * menu instead (at most 4 main links).
  */
-export const SHOWCASE_LINK: NavItem = { href: '/showcase', label: 'Trưng bày', icon: '🎨' };
+export const SHOWCASE_LINK: NavItem = { href: '/showcase', label: 'Trưng bày', icon: 'project' };
 
 /** Mentor review queue (E7). */
-export const REVIEW_LINK: NavItem = { href: '/review', label: 'Review', icon: '📝' };
+export const REVIEW_LINK: NavItem = { href: '/review', label: 'Review', icon: 'review' };
 
 /** Mentors and admins review project submissions (the API also lets admin pass). */
 export function canReview(me: Me | null): boolean {
@@ -69,14 +70,33 @@ export function accountLinksFor(me: Me): NavItem[] {
   const adminHref = adminHomeFor(me.roles);
   return [
     ROADMAP_LINK,
-    { href: `/u/${me.githubLogin}`, label: 'Hồ sơ của tôi', icon: '👤' },
+    { href: `/u/${me.githubLogin}`, label: 'Hồ sơ của tôi', icon: 'member' },
     ...(canReview(me) ? [SHOWCASE_LINK] : []),
-    { href: '/settings', label: 'Cài đặt', icon: '⚙️' },
-    ...(adminHref ? [{ href: adminHref, label: 'Quản trị', icon: '🛠️' }] : []),
+    { href: '/settings', label: 'Cài đặt', icon: 'settings' },
+    ...(adminHref ? [{ href: adminHref, label: 'Quản trị', icon: 'admin' as const }] : []),
   ];
 }
 
-/** Same rule as NavLink: the section and every page under it (/tracks/sql → Lộ trình). */
+/** Whether the current path is inside the admin section (/admin or /admin/*). */
+export function isAdminPath(pathname: string): boolean {
+  return pathname === '/admin' || pathname.startsWith('/admin/');
+}
+
+/**
+ * Same rule as NavLink: the section and every page under it (/tracks/sql → Lộ trình).
+ * Lessons and exercises live under "Lộ trình" and every /admin/* tab highlights "Quản trị" (#268).
+ */
 export function isActivePath(href: string, pathname: string): boolean {
+  if (href === '/tracks') {
+    return (
+      pathname === '/tracks' ||
+      pathname.startsWith('/tracks/') ||
+      pathname === '/lessons' ||
+      pathname.startsWith('/lessons/') ||
+      pathname === '/exercises' ||
+      pathname.startsWith('/exercises/')
+    );
+  }
+  if (isAdminPath(href)) return isAdminPath(pathname);
   return pathname === href || pathname.startsWith(`${href}/`);
 }

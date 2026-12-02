@@ -4,8 +4,7 @@ import { Icon } from '@/components/ui/Icon';
 import { LEVEL_LABEL } from '@/lib/labels';
 import type { CatalogFilters } from './catalog';
 
-const FIELD =
-  'min-h-11 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm focus:border-brand-500 sm:min-h-10';
+const FIELD = 'field min-h-11 px-3 py-2 sm:min-h-10';
 
 /**
  * Search, level and tag filters as a plain GET form: the filters live in the URL

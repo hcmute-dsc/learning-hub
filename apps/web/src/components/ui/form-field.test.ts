@@ -23,8 +23,11 @@ describe('fieldA11y', () => {
 });
 
 describe('controlClass', () => {
-  it('has a 44px touch target and a red border only when invalid', () => {
+  it('uses .field with 44px mobile target, high-contrast border, and red border only when invalid', () => {
+    expect(controlClass()).toContain('field');
     expect(controlClass()).toContain('min-h-11');
+    expect(controlClass()).not.toContain('border-[var(--border)]');
+    expect(controlClass()).not.toContain('text-sm');
     expect(controlClass()).not.toContain('border-danger');
     expect(controlClass(true)).toContain('border-danger');
   });

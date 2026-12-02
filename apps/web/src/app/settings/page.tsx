@@ -42,7 +42,7 @@ export default async function SettingsPage({
     api<{ data: SpacedReviewSettings }>('/me/spaced-review/settings'),
   ]);
   return (
-    <div className="motion-fade-up mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-2xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Cài đặt</h1>

@@ -5,8 +5,9 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { Me } from '@hub/shared';
 import { Avatar } from '@/components/ui/Avatar';
+import { Icon } from '@/components/ui/Icon';
 import { nextMenuIndex, openingFocus } from './menu-keys';
-import { REVIEW_LINK, isActivePath, type NavItem } from './nav';
+import { REVIEW_LINK, isActivePath, isAdminPath, type NavItem } from './nav';
 import { ReviewCount } from './ReviewCount';
 
 const ITEM =
@@ -99,6 +100,8 @@ export function UserMenu({
     list[next].focus();
   }
 
+  const inAdmin = isAdminPath(pathname);
+
   return (
     <div ref={rootRef} className="relative">
       <button
@@ -110,11 +113,22 @@ export function UserMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-label={`Tài khoản @${me.githubLogin}`}
-        className="flex min-h-11 items-center gap-2 rounded-full border border-transparent py-0.5 pr-2 pl-0.5 md:min-h-0 hover:border-[var(--border)] aria-expanded:border-[var(--border)]"
+        aria-label={
+          inAdmin ? `Tài khoản @${me.githubLogin}, đang ở Quản trị` : `Tài khoản @${me.githubLogin}`
+        }
+        className={`flex min-h-11 items-center gap-2 rounded-full border py-0.5 pr-2 pl-0.5 md:min-h-0 ${
+          inAdmin
+            ? 'border-brand-line bg-brand-soft text-brand'
+            : 'border-transparent hover:border-[var(--border)] aria-expanded:border-[var(--border)]'
+        }`}
       >
         <Avatar src={me.avatarUrl} size={28} />
         <span className="hidden max-w-[10rem] truncate lg:inline">@{me.githubLogin}</span>
+        {inAdmin && (
+          <span className="hidden rounded-full bg-brand-solid px-1.5 py-0.5 text-xs font-medium text-white sm:inline">
+            Quản trị
+          </span>
+        )}
         <span aria-hidden className="muted text-xs md:hidden">
           ☰
         </span>
@@ -194,8 +208,8 @@ function MenuLink({
       className={ITEM}
     >
       {item.icon && (
-        <span aria-hidden className="w-5 text-center">
-          {item.icon}
+        <span aria-hidden className="inline-grid w-5 place-items-center text-[var(--muted)]">
+          <Icon name={item.icon} size="sm" />
         </span>
       )}
       <span className="flex-1">{item.label}</span>

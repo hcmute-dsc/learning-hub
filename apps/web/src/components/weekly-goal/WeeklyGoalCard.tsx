@@ -16,8 +16,7 @@ import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
 import { goalMessage, goalProgress, vacationOptions, weekRange } from './weekly-goal';
 
-const FIELD =
-  'min-h-11 w-20 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-1.5 font-mono text-sm focus:border-brand-500 sm:min-h-8';
+const FIELD = 'field min-h-11 w-20 bg-[var(--surface-subtle)] px-3 py-1.5 font-mono sm:min-h-8';
 
 /** Ring radius in the 0–80 viewBox; the stroke draws `progress` of the circle. */
 const RADIUS = 34;

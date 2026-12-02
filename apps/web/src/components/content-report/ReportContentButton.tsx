@@ -38,8 +38,7 @@ const Markdown = dynamic(() => import('@/components/markdown/Markdown').then((m)
   loading: () => <p className="muted text-sm">Đang tải bản xem trước…</p>,
 });
 
-const FIELD =
-  'w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]';
+const FIELD = 'field w-full bg-[var(--bg)] px-3 py-2';
 const SMALL_BUTTON =
   'press inline-flex min-h-11 items-center gap-1 rounded-md border border-[var(--border)] px-2.5 text-xs hover:border-brand-500 sm:min-h-8';
 

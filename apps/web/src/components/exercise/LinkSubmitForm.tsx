@@ -9,8 +9,7 @@ import { CheckIcon } from './CheckIcon';
 import { ProblemAlert } from './ProblemAlert';
 
 /** Text field style shared by the URL and note fields. */
-const FIELD_CLASS =
-  'mt-1.5 w-full rounded-lg border bg-[var(--surface)] px-3 py-2 text-sm transition-colors hover:border-brand-500/60 focus:border-brand-500';
+const FIELD_CLASS = 'field mt-1.5 w-full px-3 py-2 hover:border-brand-500/60';
 
 /**
  * Submit a link (code and project exercises): POST /exercises/:id/submissions.
@@ -92,7 +91,7 @@ export function LinkSubmitForm({
           placeholder={urlPlaceholder}
           aria-invalid={urlError !== null}
           aria-describedby={urlError ? errorId : undefined}
-          className={`${FIELD_CLASS} font-mono ${urlError ? 'border-red-500 dark:border-red-400' : 'border-[var(--border)]'}`}
+          className={`${FIELD_CLASS} font-mono ${urlError ? 'border-danger' : ''}`}
         />
         {urlError && (
           <p id={errorId} className="motion-fade-up mt-1 text-sm text-red-700 dark:text-red-300">
@@ -111,7 +110,7 @@ export function LinkSubmitForm({
           maxLength={2000}
           value={note}
           onChange={(e) => edit(setNote, e.target.value)}
-          className={`${FIELD_CLASS} border-[var(--border)]`}
+          className={FIELD_CLASS}
         />
       </div>
 

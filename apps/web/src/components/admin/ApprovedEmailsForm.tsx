@@ -68,7 +68,7 @@ export function ApprovedEmailsForm({ currentTotal }: { currentTotal: number }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={8}
-          className="mt-2 w-full rounded-lg border border-[var(--border)] bg-transparent p-3 font-mono text-sm"
+          className="field mt-2 w-full bg-transparent p-3 font-mono"
           placeholder={'an@student.hcmute.edu.vn\nbinh@gmail.com'}
         />
         <p id="emails-preview" aria-live="polite" className="mt-1 text-sm">
@@ -116,7 +116,7 @@ export function ApprovedEmailsForm({ currentTotal }: { currentTotal: number }) {
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={200}
-          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2"
+          className="field mt-1 w-full bg-transparent px-3 py-2"
         />
       </div>
 

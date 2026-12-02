@@ -24,10 +24,7 @@ export function ProgressBar({
         aria-valuenow={value}
         className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--border)]"
       >
-        <div
-          className={`motion-grow-x h-full rounded-full ${fillClass}`}
-          style={{ width: `${value}%` }}
-        />
+        <div className={`h-full rounded-full ${fillClass}`} style={{ width: `${value}%` }} />
       </div>
       {showValue && <span className="font-mono text-sm tabular-nums">{value}%</span>}
     </div>

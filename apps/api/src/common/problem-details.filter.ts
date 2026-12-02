@@ -51,18 +51,22 @@ export function toProblem(exception: unknown, requestId?: string): ProblemDetail
   }
   if (exception instanceof ZodError) {
     return {
-      ...base(422, 'VALIDATION_FAILED', 'Request validation failed'),
+      ...base(422, 'VALIDATION_FAILED', 'Dữ liệu chưa hợp lệ, hãy kiểm tra lại.'),
       errors: exception.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
     };
   }
   if (exception instanceof ThrottlerException) {
-    return base(429, 'RATE_LIMITED', 'Too many requests');
+    return base(429, 'RATE_LIMITED', 'Bạn thao tác quá nhanh. Đợi một chút rồi thử lại.');
   }
   if (exception instanceof HttpException) {
     const status = exception.getStatus();
     return base(status, STATUS_CODES[status] ?? 'BAD_REQUEST', exception.message);
   }
-  return base(HttpStatus.INTERNAL_SERVER_ERROR, 'INTERNAL_ERROR', 'Unexpected server error');
+  return base(
+    HttpStatus.INTERNAL_SERVER_ERROR,
+    'INTERNAL_ERROR',
+    'Có lỗi phía máy chủ. Thử lại sau ít phút.',
+  );
 }
 
 @Catch()

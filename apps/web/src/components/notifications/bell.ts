@@ -1,4 +1,6 @@
 import type { NotificationItem } from '@hub/shared';
+import type { IconName } from '@/components/ui/icon-meanings';
+import type { Tone } from '@/components/ui/tone';
 
 /** Header badge text: nothing for 0, "9+" above nine so the badge stays round. */
 export function badgeLabel(count: number): string | null {
@@ -30,17 +32,17 @@ export function markEveryRead(items: NotificationItem[]): NotificationItem[] {
   return items.map((item) => (item.read ? item : { ...item, read: true }));
 }
 
-/** Icon per type, decorative only (the title says what happened). */
-export const TYPE_ICON: Record<NotificationItem['type'], string> = {
-  review_completed: '✅',
-  review_requested: '📝',
-  track_published: '🆕',
-  review_message: '💬',
-  review_thanks: '💛',
-  content_report: '🛠️',
-  mentor_assignment: '🤝',
-  study_reminder: '📚',
-  qa_reply: '🙋',
-  peer_review: '👥',
-  mentor_application: '🎓',
+/** Semantic icon + tone per notification type (DESIGN-SYSTEM.md, learning-hub#272). */
+export const TYPE_ICON: Record<NotificationItem['type'], { icon: IconName; tone: Tone }> = {
+  review_completed: { icon: 'done', tone: 'success' },
+  review_requested: { icon: 'review', tone: 'brand' },
+  track_published: { icon: 'track', tone: 'info' },
+  review_message: { icon: 'comment', tone: 'info' },
+  review_thanks: { icon: 'thanks', tone: 'warning' },
+  content_report: { icon: 'report', tone: 'warning' },
+  mentor_assignment: { icon: 'mentoring', tone: 'info' },
+  study_reminder: { icon: 'lesson', tone: 'brand' },
+  qa_reply: { icon: 'qa', tone: 'info' },
+  peer_review: { icon: 'peerReview', tone: 'info' },
+  mentor_application: { icon: 'mentorPath', tone: 'brand' },
 };

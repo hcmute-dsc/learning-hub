@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import type { CSSProperties } from 'react';
 import type { ExerciseView, SubmissionView } from '@hub/shared';
 import { CommunitySolutions } from '@/components/community/CommunitySolutions';
 import { AttemptHistory } from '@/components/exercise/AttemptHistory';
@@ -112,11 +111,11 @@ export default async function ExercisePage({ params }: Params) {
 
         <div className="mx-auto w-full max-w-3xl space-y-6">
           {/* Statement, then hints and the reference solution (PRD F11) under it. */}
-          <div className="motion-fade-up space-y-6" style={{ '--i': 1 } as CSSProperties}>
+          <div className="space-y-6">
             {statement}
             {hints}
           </div>
-          <div className="motion-fade-up space-y-6" style={{ '--i': 2 } as CSSProperties}>
+          <div className="space-y-6">
             {actions}
             {history}
             {isProject && <PeerReviewPanel exerciseId={exercise.id} />}

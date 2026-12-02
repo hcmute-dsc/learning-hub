@@ -28,7 +28,7 @@ export default async function ReviewQueuePage({
 
   return (
     <section className="space-y-6">
-      <header className="motion-fade-up">
+      <header>
         <h1 className="text-2xl font-bold">Hàng đợi review</h1>
         <p className="muted mt-1 max-w-2xl text-sm">
           Bài dự án đang chờ mentor, bài nộp sớm nhất ở trên. Mục tiêu: review trong{' '}
@@ -43,7 +43,7 @@ export default async function ReviewQueuePage({
       <QueueFilterForm filter={filter} options={queue.options} />
 
       {queue.items.length === 0 ? (
-        <div className="surface motion-fade-up rounded-2xl p-10 text-center">
+        <div className="surface rounded-2xl p-10 text-center">
           {isFiltered(filter) ? (
             <>
               <p className="text-lg font-semibold">Không có bài nào khớp bộ lọc</p>
