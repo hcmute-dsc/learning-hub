@@ -1,103 +1,89 @@
-import Link from 'next/link';
-import type { RoadmapNodeProgress, RoadmapNodeView } from '@hub/shared';
-import { ProgressBar } from '@/components/learn/ProgressBar';
-import { InlineMarkdown } from '@/components/markdown/InlineMarkdown';
-import { LEVEL_LABEL } from '@/lib/labels';
-import { statusLabel, type Relation } from './roadmap';
+'use client';
 
-/** Anchor of a node on /roadmap, so the relation words can jump to it. */
-export const nodeAnchor = (id: string) => `node-${id}`;
+import { forwardRef } from 'react';
+import type { RoadmapNodeProgress, RoadmapNodeView } from '@hub/shared';
+import { plainInlineMarkdown } from '@/components/markdown/inline-markdown';
+import { kickerOf, nodeAnchor, PANEL_ID, statusLabel } from './roadmap';
 
 const FRAME: Record<RoadmapNodeProgress['status'] | 'guest' | 'planned', string> = {
   done: 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950',
   in_progress: 'border-brand-500 bg-[var(--surface)]',
   not_started: 'border-[var(--border)] bg-[var(--surface)]',
   guest: 'border-[var(--border)] bg-[var(--surface)]',
-  planned: 'border-dashed border-[var(--border)] bg-transparent',
+  planned: 'border-dashed border-[var(--border)] bg-[var(--bg)]',
 };
 
 /**
- * One topic on "Bản đồ học" (learning-hub#187): a whole track, one chapter of a track, or a
- * topic with no content yet. Only the title is a link (the summary may hold links of its
- * own). The status is written in words next to its icon, and the relations are written out
- * too: on wide screens they are also drawn as lines, which screen readers do not get.
+ * One topic on "Bản đồ học" (learning-hub#187, #231): a whole track, one chapter of a
+ * track, or a topic with no content yet. The whole card is a button that opens the detail
+ * panel; links live in the panel. The status is written in words next to its icon.
  */
-export function RoadmapNodeCard({
-  node,
-  status,
-  relations,
-  current,
-}: {
-  node: RoadmapNodeView;
-  /** null for guests and planned topics */
-  status: RoadmapNodeProgress | null;
-  relations: Relation[];
-  /** "Bạn đang ở đây": the member's most recent active track */
-  current: boolean;
-}) {
+export const RoadmapNodeCard = forwardRef<
+  HTMLButtonElement,
+  {
+    node: RoadmapNodeView;
+    /** null for guests and planned topics */
+    status: RoadmapNodeProgress | null;
+    /** "Bạn đang ở đây": the member's most recent active track */
+    current: boolean;
+    selected: boolean;
+    /** how this node relates to the selected one ("Cần học trước"…), or null */
+    relation: string | null;
+    onOpen: () => void;
+    onPoint: (pointed: boolean) => void;
+  }
+>(function RoadmapNodeCard({ node, status, current, selected, relation, onOpen, onPoint }, ref) {
   const frame = FRAME[node.kind === 'planned' ? 'planned' : (status?.status ?? 'guest')];
   return (
-    <article
+    <button
+      ref={ref}
+      type="button"
       id={nodeAnchor(node.id)}
-      data-roadmap-node={node.id}
+      aria-haspopup="dialog"
+      aria-expanded={selected}
+      aria-controls={selected ? PANEL_ID : undefined}
       aria-current={current ? 'step' : undefined}
-      className={`relative scroll-mt-24 rounded-xl border-2 p-4 shadow-sm ${frame} ${
-        current ? 'ring-2 ring-brand-500 ring-offset-2 ring-offset-[var(--bg)]' : ''
+      onClick={onOpen}
+      onMouseEnter={() => onPoint(true)}
+      onMouseLeave={() => onPoint(false)}
+      onFocus={() => onPoint(true)}
+      onBlur={() => onPoint(false)}
+      className={`group/node relative block w-full scroll-mt-24 rounded-xl border-2 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${frame} ${
+        selected ? 'ring-2 ring-brand-600 ring-offset-2 ring-offset-[var(--bg)]' : ''
       }`}
     >
-      {current && (
-        <span className="absolute -top-3 left-3 rounded-full bg-brand-600 px-2 py-0.5 text-xs font-semibold text-white">
-          Bạn đang ở đây
+      {(current || relation) && (
+        <span className="absolute -top-3 left-3 flex flex-wrap gap-1">
+          {current && (
+            <span className="rounded-full bg-brand-600 px-2 py-0.5 text-xs font-semibold text-white">
+              Bạn đang ở đây
+            </span>
+          )}
+          {relation && (
+            <span className="rounded-full border border-brand-500 bg-[var(--bg)] px-2 py-0.5 text-xs font-semibold text-brand-700 dark:text-brand-100">
+              {relation}
+            </span>
+          )}
         </span>
       )}
-      <p className="muted text-xs font-medium">{kicker(node)}</p>
-      <h3 className="mt-1 font-semibold leading-snug">
-        {node.href ? (
-          <Link href={node.href} className="hover:text-brand-700 hover:underline">
-            {node.title}
-          </Link>
-        ) : (
-          node.title
-        )}
-      </h3>
+      <span className="muted block text-xs font-medium">
+        {node.kind === 'planned' && <span aria-hidden="true">⏳ </span>}
+        {kickerOf(node)}
+      </span>
+      <span className="mt-1 block font-semibold leading-snug group-hover/node:text-brand-700">
+        {node.title}
+      </span>
       {node.summary && (
-        <p className="muted mt-1.5 line-clamp-3 text-sm">
-          <InlineMarkdown text={node.summary} />
-        </p>
+        <span className="muted mt-1.5 line-clamp-2 text-sm">
+          {plainInlineMarkdown(node.summary)}
+        </span>
       )}
-
-      {status && <NodeStatus title={node.title} status={status} />}
-
-      {relations.length > 0 && (
-        // Drawn as lines on wide screens; kept as words for phones and screen readers.
-        <ul className="mt-3 space-y-1 border-t border-[var(--border)] pt-2 text-xs lg:sr-only">
-          {relations.map((rel) => (
-            <li key={rel.label}>
-              <span className="font-medium">{rel.label}: </span>
-              {rel.nodes.map((n, i) => (
-                <span key={n.id}>
-                  {i > 0 && ', '}
-                  <a href={`#${nodeAnchor(n.id)}`} className="text-brand-600 hover:underline">
-                    {n.title}
-                  </a>
-                </span>
-              ))}
-            </li>
-          ))}
-        </ul>
-      )}
-    </article>
+      {status && <NodeStatus status={status} />}
+    </button>
   );
-}
+});
 
-function kicker(node: RoadmapNodeView): string {
-  if (node.kind === 'planned') return '⏳ Sắp có';
-  if (node.kind === 'module') return `Chương ${node.modulePosition} · ${node.trackTitle}`;
-  const level = node.level ? LEVEL_LABEL[node.level] : 'Lộ trình';
-  return node.estHours ? `${level} · ~${node.estHours} giờ` : level;
-}
-
-function NodeStatus({ title, status }: { title: string; status: RoadmapNodeProgress }) {
+function NodeStatus({ status }: { status: RoadmapNodeProgress }) {
   const icon = status.status === 'done' ? '✓' : status.status === 'in_progress' ? '◐' : '○';
   const tone =
     status.status === 'done'
@@ -106,16 +92,23 @@ function NodeStatus({ title, status }: { title: string; status: RoadmapNodeProgr
         ? 'text-brand-600'
         : 'muted';
   return (
-    <div className="mt-3">
-      <p className={`text-xs font-semibold ${tone}`}>
+    <span className="mt-3 block">
+      <span className={`block text-xs font-semibold ${tone}`}>
         <span aria-hidden="true">{icon} </span>
         {statusLabel(status)}
-      </p>
+      </span>
       {status.status === 'in_progress' && (
-        <div className="mt-1.5">
-          <ProgressBar percent={status.percent} label={`Tiến độ ${title}`} showValue={false} />
-        </div>
+        // the percent is already in the words above: the bar is decoration here
+        <span
+          aria-hidden="true"
+          className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-[var(--border)]"
+        >
+          <span
+            className="block h-full rounded-full bg-brand-600"
+            style={{ width: `${Math.round(status.percent)}%` }}
+          />
+        </span>
       )}
-    </div>
+    </span>
   );
 }
