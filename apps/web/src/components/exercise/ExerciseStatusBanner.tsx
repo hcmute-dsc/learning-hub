@@ -3,16 +3,22 @@ import type { CompletedReview, ExerciseState, ItemRef } from '@hub/shared';
 import { exerciseHref } from '@/components/learn/links';
 import { Markdown } from '@/components/markdown/Markdown';
 import { reviewAnchor } from '@/components/review/ReviewCard';
-import { EXERCISE_STATE_LABEL } from '@/lib/labels';
+import { Icon } from '@/components/ui/Icon';
+import type { IconName } from '@/components/ui/icon-meanings';
 import { CheckIcon } from './CheckIcon';
 import { TONE_CLASS, statusBanner } from './exercise-status';
 
+const BANNER_ICON: Partial<Record<ExerciseState, IconName>> = {
+  locked: 'locked',
+  testing: 'pending',
+  in_review: 'inReview',
+  needs_changes: 'edit',
+  completed: 'done',
+};
+
 /**
  * Colored message under the exercise title for states that need words: locked (with
- * links to the prerequisites), testing, in review, needs changes and completed. The
- * completed one "pops" its check mark once, as a small celebration. With a mentor
- * review (bannerReview in exercise-status.ts) it also says who reviewed, the rubric
- * total, the summary when changes are needed, and links to the full review.
+ * links to the prerequisites), testing, in review, and needs changes (#251, #254).
  */
 export function ExerciseStatusBanner({
   state,
@@ -26,6 +32,7 @@ export function ExerciseStatusBanner({
   const banner = statusBanner(state);
   if (!banner) return null;
   const completed = state === 'completed';
+  const icon = BANNER_ICON[state] ?? 'info';
 
   return (
     <div
@@ -34,16 +41,16 @@ export function ExerciseStatusBanner({
       {completed ? (
         <span
           aria-hidden
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-600 text-white shadow"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-success-solid text-white shadow"
         >
           <CheckIcon className="h-5 w-5" />
         </span>
       ) : (
         <span
           aria-hidden
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/70 text-base dark:bg-black/25"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--surface)]"
         >
-          {EXERCISE_STATE_LABEL[state].icon}
+          <Icon name={icon} size="md" />
         </span>
       )}
       <div className="min-w-0 pt-0.5">
@@ -92,7 +99,7 @@ function ReviewNote({
         .
       </p>
       {showSummary && review.summaryMd && (
-        <div className="rounded-lg bg-white/70 p-3 text-[var(--text)] dark:bg-black/25">
+        <div className="rounded-lg bg-[var(--surface)] p-3 text-[var(--text)]">
           <Markdown source={review.summaryMd} />
         </div>
       )}

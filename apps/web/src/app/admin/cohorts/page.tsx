@@ -5,6 +5,7 @@ import type { AdminCohortsView } from '@hub/shared';
 import { CohortForm } from '@/components/cohort/CohortForm';
 import { CohortRowActions } from '@/components/cohort/CohortRowActions';
 import { cohortPageHref, formatDay } from '@/components/cohort/cohort-format';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { api, getMe } from '@/lib/api';
 
 export const metadata: Metadata = { title: 'Đợt học' };
@@ -20,14 +21,10 @@ export default async function CohortsAdminPage() {
 
   return (
     <section className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold">Đợt học</h1>
-        <p className="muted mt-1 max-w-2xl text-sm">
-          Mỗi đợt có ngày bắt đầu, ngày kết thúc và các mốc theo tuần (xong một chương trước một
-          ngày). Gửi link mời để thành viên tham gia; trang đợt chỉ hiện tỉ lệ, không hiện tên ai
-          đang chậm.
-        </p>
-      </header>
+      <PageHeader
+        title="Đợt học"
+        description="Mỗi đợt có ngày bắt đầu, ngày kết thúc và các mốc theo tuần (xong một chương trước một ngày). Gửi link mời để thành viên tham gia; trang đợt chỉ hiện tỉ lệ, không hiện tên ai đang chậm."
+      />
 
       <section aria-labelledby="cohort-list" className="surface rounded-xl p-5">
         <h2 id="cohort-list" className="font-semibold">

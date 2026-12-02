@@ -1,13 +1,16 @@
 'use client';
 
+import { useState } from 'react';
+import { ProblemAlert } from '@/components/exercise/ProblemAlert';
+import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
-import { ProblemAlert } from '@/components/exercise/ProblemAlert';
 
 /**
- * "Gỡ khỏi trang trưng bày" (DELETE /showcase/:id). The owner sees it on their own
+ * "Gỡ khỏi trang trưng bày" (DELETE /showcase/:id, #277). The owner sees it on their own
  * projects, an admin on every project (the API decides; the card only shows it when the
- * entry says `canRemove`). Asks once, since taking it down deletes the entry.
+ * entry says `canRemove`). Asks once via ConfirmDialog, since taking it down deletes the entry.
  */
 export function RemoveEntryButton({
   entryId,
@@ -19,23 +22,42 @@ export function RemoveEntryButton({
   label?: string;
 }) {
   const { run, busy, problem } = useMutation();
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   async function remove() {
-    if (!window.confirm(`Gỡ dự án "${title}" khỏi trang trưng bày?`)) return;
-    await run(() => sendJson<void>(`/showcase/${encodeURIComponent(entryId)}`, 'DELETE'));
+    const res = await run(() =>
+      sendJson<void>(`/showcase/${encodeURIComponent(entryId)}`, 'DELETE'),
+    );
+    if (res.ok) setConfirmOpen(false);
   }
 
   return (
     <div>
-      <button
+      <Button
         type="button"
-        onClick={remove}
+        variant="secondary"
+        size="sm"
+        onClick={() => setConfirmOpen(true)}
         disabled={busy}
         aria-busy={busy}
-        className="press rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-medium text-red-700 hover:border-red-500 disabled:cursor-not-allowed disabled:opacity-60 dark:text-red-300"
+        className="text-danger"
       >
         {busy ? 'Đang gỡ…' : label}
-      </button>
+      </Button>
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Gỡ dự án khỏi trang trưng bày?"
+        confirmLabel="Gỡ dự án"
+        danger
+        busy={busy}
+        onConfirm={() => void remove()}
+        onCancel={() => setConfirmOpen(false)}
+      >
+        <p>
+          Dự án <span className="font-medium">&ldquo;{title}&rdquo;</span> sẽ không còn hiển thị
+          trên trang trưng bày.
+        </p>
+      </ConfirmDialog>
       <ProblemAlert problem={problem} />
     </div>
   );

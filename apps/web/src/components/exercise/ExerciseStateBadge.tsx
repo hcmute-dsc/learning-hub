@@ -1,31 +1,36 @@
 import type { ExerciseState } from '@hub/shared';
+import { Badge } from '@/components/ui/Badge';
+import { Icon } from '@/components/ui/Icon';
+import type { IconName } from '@/components/ui/icon-meanings';
+import type { Tone } from '@/components/ui/tone';
 import { EXERCISE_STATE_LABEL } from '@/lib/labels';
 
-/** Color is extra; the icon + text carry the meaning (FRONTEND-DESIGN §9). */
-const TONE: Record<ExerciseState, string> = {
-  locked: 'border-[var(--border)] text-[var(--muted)]',
-  not_started: 'border-[var(--border)] text-[var(--muted)]',
-  attempted:
-    'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200',
-  testing:
-    'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-200',
-  in_review:
-    'border-violet-300 bg-violet-50 text-violet-800 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-200',
-  needs_changes:
-    'border-orange-300 bg-orange-50 text-orange-800 dark:border-orange-700 dark:bg-orange-950 dark:text-orange-200',
-  completed:
-    'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200',
+const STATE_TONE: Record<ExerciseState, Tone> = {
+  locked: 'neutral',
+  not_started: 'neutral',
+  attempted: 'warning',
+  testing: 'info',
+  in_review: 'info',
+  needs_changes: 'warning',
+  completed: 'success',
 };
 
-/** The one place that shows an ExerciseState (FRONTEND-DESIGN §4). */
+const STATE_ICON: Partial<Record<ExerciseState, IconName>> = {
+  locked: 'locked',
+  testing: 'pending',
+  in_review: 'inReview',
+  needs_changes: 'edit',
+  completed: 'done',
+};
+
+/** The one place that shows an ExerciseState (FRONTEND-DESIGN §4, #251, #252). */
 export function ExerciseStateBadge({ state }: { state: ExerciseState }) {
   const label = EXERCISE_STATE_LABEL[state];
+  const icon = STATE_ICON[state];
   return (
-    <span
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs whitespace-nowrap ${TONE[state]}`}
-    >
-      <span aria-hidden>{label.icon}</span>
+    <Badge tone={STATE_TONE[state]}>
+      {icon ? <Icon name={icon} size="sm" /> : <span aria-hidden>{label.icon}</span>}
       {label.text}
-    </span>
+    </Badge>
   );
 }

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { GlossaryTerm } from '@hub/shared';
 import { glossaryHref } from '@/components/track/glossary';
+import { Icon } from '@/components/ui/Icon';
 
 /**
  * "Từ mới trong bài" at the end of a lesson (learning-hub#106, #114): the words the lesson
@@ -15,8 +16,9 @@ export function NewWords({ trackSlug, terms }: { trackSlug: string; terms: Gloss
   if (terms.length === 0) return null;
   return (
     <details className="surface rounded-xl p-4 sm:p-5">
-      <summary className="cursor-pointer font-semibold">
-        <span aria-hidden>🔤 </span>Từ mới trong bài ({terms.length})
+      <summary className="flex cursor-pointer items-center gap-2 font-semibold">
+        <Icon name="glossary" size="sm" className="text-brand" />
+        Từ mới trong bài ({terms.length})
       </summary>
       <ul className="mt-3 space-y-2 text-sm">
         {terms.map((t) => (

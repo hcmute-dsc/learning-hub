@@ -2,6 +2,7 @@
 
 import type { ReviewPraiseView } from '@hub/shared';
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
+import { Icon } from '@/components/ui/Icon';
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
 
@@ -30,8 +31,9 @@ export function PraiseToggle({ reviewId, praised }: { reviewId: string; praised:
           }
         />
         <span>
-          <span className="font-medium">
-            <span aria-hidden>🌟 </span>Khen bài này
+          <span className="inline-flex items-center gap-1 font-medium">
+            <Icon name="praise" size="sm" className="text-warning" />
+            Khen bài này
           </span>
           <span className="muted block text-xs">
             Thành viên thấy nhãn “Mentor khen”. Bản tin tuần nêu tên bài nếu thành viên bật bảng xếp

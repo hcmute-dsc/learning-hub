@@ -1,5 +1,6 @@
 import type { ExerciseView } from '@hub/shared';
 import { Markdown } from '@/components/markdown/Markdown';
+import { Icon } from '@/components/ui/Icon';
 import { nextHintStatus } from './hints';
 import { OpenHintButton } from './OpenHintButton';
 
@@ -17,7 +18,7 @@ export function HintsPanel({ exercise }: { exercise: ExerciseView }) {
   return (
     <section aria-labelledby="hints-title" className="surface rounded-2xl p-5 sm:p-7">
       <h2 id="hints-title" className="mb-1 flex items-center gap-2 text-lg font-semibold">
-        <span aria-hidden>💡</span>
+        <Icon name="hint" size="md" className="text-warning" />
         {title}
       </h2>
 
@@ -31,7 +32,7 @@ export function HintsPanel({ exercise }: { exercise: ExerciseView }) {
             {hints.opened.map((hint) => (
               <li
                 key={hint.position}
-                className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950"
+                className="rounded-xl border border-warning-line bg-warning-soft p-4"
               >
                 <p className="mb-2 text-sm font-semibold">Gợi ý {hint.position}</p>
                 <Markdown source={hint.bodyMd} />
@@ -46,7 +47,12 @@ export function HintsPanel({ exercise }: { exercise: ExerciseView }) {
                 label={status.label}
               />
             )}
-            {status.kind === 'waiting' && <p className="muted text-sm">🔒 {status.reason}</p>}
+            {status.kind === 'waiting' && (
+              <p className="muted inline-flex items-center gap-1.5 text-sm">
+                <Icon name="locked" size="sm" />
+                {status.reason}
+              </p>
+            )}
           </div>
         </>
       )}
@@ -55,8 +61,8 @@ export function HintsPanel({ exercise }: { exercise: ExerciseView }) {
         <div className={hints.total > 0 ? 'mt-6 border-t border-[var(--border)] pt-5' : 'mt-3'}>
           {solution.bodyMd !== null ? (
             <details>
-              <summary className="cursor-pointer font-semibold">
-                <span aria-hidden>✅ </span>
+              <summary className="flex cursor-pointer items-center gap-1.5 font-semibold">
+                <Icon name="done" size="sm" className="text-success" />
                 Xem lời giải tham khảo
               </summary>
               <div className="mt-3">
@@ -64,8 +70,8 @@ export function HintsPanel({ exercise }: { exercise: ExerciseView }) {
               </div>
             </details>
           ) : (
-            <p className="muted text-sm">
-              <span aria-hidden>🔒 </span>
+            <p className="muted inline-flex items-center gap-1.5 text-sm">
+              <Icon name="locked" size="sm" />
               Lời giải tham khảo mở khi bạn hoàn thành bài (bài đạt).
             </p>
           )}

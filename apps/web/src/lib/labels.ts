@@ -68,6 +68,20 @@ export const REVIEW_OUTCOME_LABEL: Record<ReviewOutcome, { text: string; icon: s
   changes_requested: { text: 'Cần sửa', icon: '✎' },
 };
 
+/**
+ * Canonical Vietnamese UI vocabulary (#265). Keep labels consistent across pages:
+ * always "Lộ trình" (not "Track"), "Báo vi phạm" for abuse reports (not "Báo cáo"),
+ * "Lỗi nội dung" for content errors, and "Báo cáo tiến độ" for progress reports.
+ */
+export const UI_TERMS = {
+  track: 'Lộ trình',
+  contentError: 'Lỗi nội dung',
+  progressReport: 'Báo cáo tiến độ',
+  abuseReport: 'Báo vi phạm',
+  discordPost: 'Đăng Discord',
+  rubric: 'Tiêu chí chấm',
+} as const;
+
 /** problem+json `code` → Vietnamese message (FRONTEND-DESIGN §7). */
 export const ERROR_MESSAGE: Record<ErrorCode, string> = {
   BAD_REQUEST: 'Yêu cầu không hợp lệ.',

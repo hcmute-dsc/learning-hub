@@ -2,16 +2,19 @@ import Link from 'next/link';
 import type { AnswerView, QaAuthor, QaTargetInput, QaThread, QuestionView } from '@hub/shared';
 import { Markdown } from '@/components/markdown/Markdown';
 import { Avatar } from '@/components/ui/Avatar';
+import { Badge } from '@/components/ui/Badge';
+import { Icon } from '@/components/ui/Icon';
+import type { Tone } from '@/components/ui/tone';
 import { api, ApiError } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { AnswerForm, AskForm, QaAction, ReportForm } from './QaForms';
 import { questionTag, reportControl, reportedTag, sectionTitle, SPOILER_NOTE } from './qa-format';
 
-const TAG_CLASS = {
-  open: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
-  done: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
-  hidden: 'bg-zinc-200 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200',
-} as const;
+const TAG_TONE: Record<'open' | 'done' | 'hidden', Tone> = {
+  open: 'warning',
+  done: 'success',
+  hidden: 'neutral',
+};
 
 /**
  * "Hỏi đáp" at the bottom of a lesson or exercise page (learning-hub#139). Post text is
@@ -36,8 +39,8 @@ export async function QaSection({ target }: { target: QaTargetInput }) {
   return (
     <section aria-labelledby="qa-title" className="surface space-y-5 rounded-xl p-5">
       <div>
-        <h2 id="qa-title" className="text-lg font-semibold">
-          <span aria-hidden>🙋 </span>
+        <h2 id="qa-title" className="flex items-center gap-2 text-lg font-semibold">
+          <Icon name="qa" size="md" className="text-brand" />
           {sectionTitle(thread.questions.length)}
         </h2>
         <p className="muted mt-1 text-sm">
@@ -45,8 +48,8 @@ export async function QaSection({ target }: { target: QaTargetInput }) {
         </p>
       </div>
       {thread.spoilerHidden && (
-        <p className="rounded-lg border border-[var(--border)] p-3 text-sm">
-          <span aria-hidden>🙈 </span>
+        <p className="flex items-center gap-2 rounded-lg border border-[var(--border)] p-3 text-sm">
+          <Icon name="hidden" size="sm" className="muted" />
           {SPOILER_NOTE}
         </p>
       )}
@@ -82,9 +85,7 @@ function QuestionCard({
   return (
     <li id={`q-${q.id}`} className="scroll-mt-24 rounded-lg border border-[var(--border)] p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${TAG_CLASS[tag.tone]}`}>
-          {tag.label}
-        </span>
+        <Badge tone={TAG_TONE[tag.tone]}>{tag.label}</Badge>
         {q.title && <h3 className="font-semibold break-words">{q.title}</h3>}
       </div>
       <Byline author={q.author} at={q.createdAt} />
@@ -148,17 +149,14 @@ function AnswerItem({
     <li className={a.hidden ? 'opacity-60' : undefined}>
       <div className="flex flex-wrap items-center gap-2">
         <Byline author={a.author} at={a.createdAt} />
-        {a.helpful && (
-          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${TAG_CLASS.done}`}>
-            ✓ Hữu ích
-          </span>
-        )}
-        {a.hidden && (
-          <span className={`rounded-full px-2 py-0.5 text-xs ${TAG_CLASS.hidden}`}>Đã ẩn</span>
-        )}
+        {a.helpful && <Badge tone="success">✓ Hữu ích</Badge>}
+        {a.hidden && <Badge tone="neutral">Đã ẩn</Badge>}
       </div>
       {a.body === null ? (
-        <p className="muted mt-1 text-sm italic">🙈 Đang che: làm xong bài để xem.</p>
+        <p className="muted mt-1 flex items-center gap-1.5 text-sm italic">
+          <Icon name="hidden" size="sm" />
+          Đang che: làm xong bài để xem.
+        </p>
       ) : (
         <div className="mt-1 text-sm">
           <Markdown source={a.body} from="member" />
@@ -219,9 +217,10 @@ function ReportedTag({ count }: { count: number }) {
   return (
     <Link
       href="/admin/qa"
-      className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-900 hover:underline dark:bg-red-950 dark:text-red-200"
+      className="inline-flex items-center gap-1 rounded-full bg-danger-soft px-2 py-0.5 text-xs font-medium text-danger hover:underline"
     >
-      ⚠ {label}
+      <Icon name="warning" size="sm" />
+      {label}
     </Link>
   );
 }
@@ -233,11 +232,7 @@ function Byline({ author, at }: { author: QaAuthor; at: string }) {
       <Link href={`/u/${encodeURIComponent(author.githubLogin)}`} className="hover:underline">
         {author.displayName}
       </Link>
-      {author.staff && (
-        <span className="rounded bg-brand-50 px-1.5 text-brand-700 dark:bg-brand-950 dark:text-brand-200">
-          Mentor
-        </span>
-      )}
+      {author.staff && <Badge tone="brand">Mentor</Badge>}
       <span>· {formatDateTime(at)}</span>
     </p>
   );

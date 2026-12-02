@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import type { AuditLogRow, AuditPage, Me } from '@hub/shared';
 import { actionLabel } from '@/components/admin/audit-format';
 import { AuditTable } from '@/components/admin/AuditTable';
+import { Button } from '@/components/ui/Button';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { api } from '@/lib/api';
 
 export const metadata: Metadata = { title: 'Nhật ký' };
@@ -30,13 +32,10 @@ export default async function AuditPageRoute({
 
   return (
     <section className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold">Nhật ký</h1>
-        <p className="muted mt-1 max-w-2xl text-sm">
-          Các thao tác quản trị: duyệt, đổi vai trò, tạm khóa tài khoản, cập nhật danh sách email
-          (chỉ ghi số lượng) và đồng bộ, publish nội dung. Mới nhất ở trên.
-        </p>
-      </header>
+      <PageHeader
+        title="Nhật ký"
+        description="Các thao tác quản trị: duyệt, đổi vai trò, tạm khóa tài khoản, cập nhật danh sách email (chỉ ghi số lượng) và đồng bộ, publish nội dung. Mới nhất ở trên."
+      />
 
       <section className="surface rounded-xl p-5">
         {/* A plain GET form: filtering works without JavaScript and the URL can be shared. */}
@@ -57,9 +56,9 @@ export default async function AuditPageRoute({
               </option>
             ))}
           </select>
-          <button className="press rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:border-brand-500">
+          <Button type="submit" variant="secondary" size="sm">
             Lọc
-          </button>
+          </Button>
         </form>
         {/* key: a new filter starts a new list instead of keeping the old "Xem thêm" pages */}
         <AuditTable

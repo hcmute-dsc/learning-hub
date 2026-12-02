@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ShowcaseEntry } from '@hub/shared';
 import { Avatar } from '@/components/ui/Avatar';
+import { Icon } from '@/components/ui/Icon';
 import { formatLongDate } from '@/lib/format';
 import { RemoveEntryButton } from './RemoveEntryButton';
 import { linkLabel } from './showcase';
@@ -35,27 +36,27 @@ export function ShowcaseCard({ entry }: { entry: ShowcaseEntry }) {
       <p className="text-sm break-words whitespace-pre-line">{entry.description}</p>
 
       <ul className="mt-auto space-y-1 text-sm">
-        <li className="flex gap-2">
-          <span aria-hidden>📦</span>
+        <li className="flex items-center gap-2">
+          <Icon name="project" size="sm" className="muted" />
           <span className="sr-only">Mã nguồn: </span>
           <a
             href={entry.repoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="min-w-0 font-mono break-all text-brand-700 hover:underline dark:text-brand-300"
+            className="min-w-0 font-mono break-all text-brand hover:underline"
           >
             {linkLabel(entry.repoUrl)}
           </a>
         </li>
         {entry.demoUrl && (
-          <li className="flex gap-2">
-            <span aria-hidden>🌐</span>
+          <li className="flex items-center gap-2">
+            <Icon name="website" size="sm" className="muted" />
             <span className="sr-only">Bản demo: </span>
             <a
               href={entry.demoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-w-0 font-mono break-all text-brand-700 hover:underline dark:text-brand-300"
+              className="min-w-0 font-mono break-all text-brand hover:underline"
             >
               {linkLabel(entry.demoUrl)}
             </a>

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { MyCapstoneShowcase } from '@hub/shared';
+import { Icon } from '@/components/ui/Icon';
 import { api } from '@/lib/api';
 import { RemoveEntryButton } from './RemoveEntryButton';
 import { ShowcaseForm } from './ShowcaseForm';
@@ -25,7 +26,8 @@ export async function CapstoneShowcasePanel({
   return (
     <section aria-labelledby="showcase-title" className="surface rounded-2xl p-5">
       <h2 id="showcase-title" className="flex items-center gap-2 text-lg font-semibold">
-        <span aria-hidden>🎨</span>Trang trưng bày dự án
+        <Icon name="project" size="md" className="text-brand" />
+        Trang trưng bày dự án
       </h2>
 
       {!repoUrl ? (
@@ -64,7 +66,7 @@ export async function CapstoneShowcasePanel({
               href={repoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-mono break-all text-brand-700 hover:underline dark:text-brand-300"
+              className="font-mono break-all text-brand hover:underline"
             >
               {linkLabel(repoUrl)}
             </a>

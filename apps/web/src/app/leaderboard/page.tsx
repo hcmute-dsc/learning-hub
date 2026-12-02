@@ -6,6 +6,9 @@ import { Podium } from '@/components/leaderboard/Podium';
 import { RankList } from '@/components/leaderboard/RankList';
 import { ShareButtons } from '@/components/leaderboard/ShareButtons';
 import { boardSearch, parseBoardQuery, splitPodium } from '@/components/leaderboard/board';
+import { ButtonLink } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { api, apiOrNotFound } from '@/lib/api';
 
 export const metadata: Metadata = { title: 'Bảng xếp hạng' };
@@ -33,19 +36,14 @@ export default async function LeaderboardPage({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <header className="space-y-1">
-        <p className="text-sm font-semibold tracking-wide text-brand-600 uppercase">
-          🏆 Bảng xếp hạng
-        </p>
-        <h1 className="text-2xl font-bold sm:text-3xl">
-          {board.range.label}
-          {board.track && <span className="muted font-medium"> · {board.track.title}</span>}
-        </h1>
-        <p className="muted text-sm">
-          Bài chấm tự động hoặc được mentor duyệt: {board.weights.graded} điểm. Bài tự đánh giá:{' '}
-          {board.weights.selfCheck} điểm. Không tính tốc độ. Chỉ có thành viên tự bật.
-        </p>
-      </header>
+      <PageHeader
+        title={
+          board.track
+            ? `Bảng xếp hạng · ${board.range.label} · ${board.track.title}`
+            : `Bảng xếp hạng · ${board.range.label}`
+        }
+        description={`Bài chấm tự động hoặc được mentor duyệt: ${board.weights.graded} điểm. Bài tự đánh giá: ${board.weights.selfCheck} điểm. Không tính tốc độ. Chỉ có thành viên tự bật.`}
+      />
 
       <BoardFilters
         query={query}
@@ -71,14 +69,20 @@ export default async function LeaderboardPage({
           Top 10
         </h2>
         {board.top.length === 0 ? (
-          <div className="py-10 text-center">
-            <p className="text-4xl" aria-hidden>
-              🌱
-            </p>
-            <p className="muted mt-2 text-sm">
-              {board.range.period === 'week' ? 'Tuần' : 'Kỳ'} này chưa có ai trên bảng.
-            </p>
-          </div>
+          <EmptyState
+            icon="leaderboard"
+            title={`${board.range.period === 'week' ? 'Tuần' : 'Kỳ'} này chưa có ai trên bảng`}
+            description="Thành viên tự bật bảng xếp hạng và hoàn thành bài học hoặc bài tập sẽ xuất hiện tại đây."
+            action={
+              <ButtonLink
+                href={board.optedIn ? '/tracks' : '/settings'}
+                variant="secondary"
+                size="sm"
+              >
+                {board.optedIn ? 'Học tiếp các lộ trình' : 'Bật hiển thị trong Cài đặt'}
+              </ButtonLink>
+            }
+          />
         ) : (
           <>
             <Podium rows={podium} meId={meId} />

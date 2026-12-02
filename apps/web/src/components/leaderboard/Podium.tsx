@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import type { LeaderboardRow } from '@hub/shared';
+import { Icon } from '@/components/ui/Icon';
 import { MemberAvatar } from './MemberAvatar';
 import { MEDAL_TONE, medalFor, podiumOrder } from './board';
 
@@ -37,7 +38,7 @@ export function Podium({ rows, meId }: { rows: LeaderboardRow[]; meId: string | 
                 />
                 <span aria-hidden className="badge-medal lb-medal" data-size="sm">
                   <span className="badge-medal-icon">
-                    {medal === 'gold' ? '🥇' : medal === 'silver' ? '🥈' : '🥉'}
+                    <Icon name="medal" size="sm" />
                   </span>
                 </span>
               </span>

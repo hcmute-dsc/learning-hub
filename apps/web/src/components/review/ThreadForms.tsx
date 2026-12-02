@@ -8,13 +8,13 @@ import {
   type ReviewThanksView,
 } from '@hub/shared';
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
+import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
 import { messageError, thanksError } from './review-thread';
 
 const FIELD_CLASS = 'field w-full px-3 py-2 hover:border-brand-500/60';
-const BUTTON_CLASS =
-  'press min-h-11 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0 sm:py-2';
 
 const path = (reviewId: string, rest: string) => `/reviews/${encodeURIComponent(reviewId)}/${rest}`;
 
@@ -56,12 +56,12 @@ export function ReplyForm({ reviewId }: { reviewId: string }) {
         <p id={`${id}-hint`} className="muted text-xs">
           Hỗ trợ Markdown. Chỉ thành viên, mentor của review này và admin đọc được.
         </p>
-        <button type="submit" disabled={busy} aria-busy={busy} className={BUTTON_CLASS}>
+        <Button type="submit" variant="primary" size="sm" disabled={busy} aria-busy={busy}>
           {busy ? 'Đang gửi…' : 'Gửi'}
-        </button>
+        </Button>
       </div>
       {error && (
-        <p id={`${id}-error`} className="text-xs text-red-700 dark:text-red-300">
+        <p id={`${id}-error`} role="alert" className="text-xs text-danger">
           {error}
         </p>
       )}
@@ -83,9 +83,10 @@ export function ThanksForm({ reviewId }: { reviewId: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-3 min-h-11 text-sm font-medium text-brand-600 underline-offset-2 hover:underline sm:min-h-0"
+        className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand underline-offset-2 hover:underline sm:min-h-0"
       >
-        <span aria-hidden>💛 </span>Gửi lời cảm ơn mentor
+        <Icon name="thanks" size="sm" />
+        Gửi lời cảm ơn mentor
       </button>
     );
   }
@@ -119,10 +120,14 @@ export function ThanksForm({ reviewId }: { reviewId: string }) {
         Gửi một lần, không sửa được. Mentor có thể chọn hiện lời cảm ơn này, kèm tên bạn, trên hồ sơ
         của họ.
       </p>
-      {error && <p className="text-xs text-red-700 dark:text-red-300">{error}</p>}
-      <button type="submit" disabled={busy} aria-busy={busy} className={BUTTON_CLASS}>
+      {error && (
+        <p role="alert" className="text-xs text-danger">
+          {error}
+        </p>
+      )}
+      <Button type="submit" variant="primary" size="sm" disabled={busy} aria-busy={busy}>
         {busy ? 'Đang gửi…' : 'Gửi lời cảm ơn'}
-      </button>
+      </Button>
       <ProblemAlert problem={problem} />
     </form>
   );

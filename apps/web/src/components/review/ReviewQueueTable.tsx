@@ -97,7 +97,7 @@ export function ReviewQueueTable({ items, meId }: { items: ReviewQueueItem[]; me
                     </ButtonLink>
                   ) : item.openReview || isOwn ? (
                     <ButtonLink href={href} prefetch={false} variant="secondary" size="sm">
-                      {isOwn ? 'Bài của bạn' : 'Xem'}
+                      {isOwn ? 'Xem bài của bạn' : 'Xem'}
                     </ButtonLink>
                   ) : (
                     <div className="inline-flex flex-wrap items-center justify-end gap-2">

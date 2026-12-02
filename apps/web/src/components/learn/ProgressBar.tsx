@@ -1,3 +1,8 @@
+/** Semantic fill tone of the progress bar: `success` once completed, `brand` while in progress (#252). */
+export function progressBarTone(percent: number): 'success' | 'brand' {
+  return Math.round(percent) >= 100 ? 'success' : 'brand';
+}
+
 /**
  * Accessible progress bar: the percentage is also written as text next to it.
  * Turns `success` when 100% completed (DESIGN-SYSTEM.md §6.8).
@@ -13,7 +18,7 @@ export function ProgressBar({
   showValue?: boolean;
 }) {
   const value = Math.max(0, Math.min(100, Math.round(percent)));
-  const fillClass = value >= 100 ? 'bg-success-solid' : 'bg-brand-solid';
+  const fillClass = progressBarTone(value) === 'success' ? 'bg-success-solid' : 'bg-brand-solid';
   return (
     <div className="flex items-center gap-3">
       <div

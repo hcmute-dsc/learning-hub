@@ -1,8 +1,10 @@
 import {
+  GITHUB_LOGIN_PATTERN,
   REPORT_DATE_PATTERN,
   REPORT_NO_COHORT,
   TRACK_SLUG_PATTERN,
   type ReportGroup,
+  type ReportMemberRow,
   type ReportQuery,
 } from '@hub/shared';
 
@@ -107,4 +109,25 @@ export function trackTitlesBySlug(
   for (const t of tracks) titles[t.slug] = t.title;
   for (const g of groups) titles[g.track.slug] = g.track.title;
   return titles;
+}
+
+/** Optional `?member=<githubLogin>` filter for the per-member table (#267). */
+export function memberFilterFromParams(params: SearchParams): string | null {
+  const value = one(params.member);
+  return value && GITHUB_LOGIN_PATTERN.test(value) ? value : null;
+}
+
+/** Case-insensitive filter on `ReportMemberRow[]` by GitHub login (#267). */
+export function filterReportMembers<T extends Pick<ReportMemberRow, 'githubLogin'>>(
+  members: T[],
+  member: string | null,
+): T[] {
+  if (!member) return members;
+  const target = member.toLowerCase();
+  return members.filter((m) => m.githubLogin.toLowerCase() === target);
+}
+
+/** Direct link from `/admin/members` to one member's progress report (#267). */
+export function memberReportHref(githubLogin: string): string {
+  return `/admin/reports?member=${encodeURIComponent(githubLogin)}`;
 }

@@ -8,6 +8,7 @@ import {
   type ContentReportStatus,
   type ProblemDetails,
 } from '@hub/shared';
+import type { IconName } from '@/components/ui/icon-meanings';
 
 /** Pure helpers for "Báo lỗi nội dung" (learning-hub#121), tested in content-report-format.test.ts. */
 
@@ -25,14 +26,14 @@ export function quoteFromSelection(selection: string | null | undefined): string
   return text.slice(0, CONTENT_REPORT_QUOTE_MAX);
 }
 
-/** A small symbol per category on its chip; the text label next to it carries the meaning. */
-export const CATEGORY_ICON: Record<ContentReportCategory, string> = {
-  typo: 'Aa',
-  wrong_knowledge: '💡',
-  broken_code: '</>',
-  wrong_answer: '✗',
-  broken_media: '🖼',
-  other: '…',
+/** A semantic icon per category on its chip; the text label next to it carries the meaning (#251). */
+export const CATEGORY_ICON: Record<ContentReportCategory, IconName> = {
+  typo: 'edit',
+  wrong_knowledge: 'hint',
+  broken_code: 'code',
+  wrong_answer: 'error',
+  broken_media: 'image',
+  other: 'comment',
 };
 
 /** "Bài" for a lesson or an exercise, "Trang" for a page of the track. */

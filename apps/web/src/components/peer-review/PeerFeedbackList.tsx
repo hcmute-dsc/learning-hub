@@ -1,13 +1,16 @@
 import type { PeerReviewView } from '@hub/shared';
+import { Badge } from '@/components/ui/Badge';
+import { Icon } from '@/components/ui/Icon';
+import type { Tone } from '@/components/ui/tone';
 import { ApiError, api } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { PeerFeedbackActions } from './PeerFeedbackActions';
 import { feedbackBadges, peerAnchor, reviewerLabel, type FeedbackTone } from './peer-review';
 
-const TONE: Record<FeedbackTone, string> = {
-  good: 'bg-green-100 text-green-900 dark:bg-green-500/20 dark:text-green-200',
-  warn: 'bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200',
-  muted: 'border border-[var(--border)] text-[var(--muted)]',
+const BADGE_TONE: Record<FeedbackTone, Tone> = {
+  good: 'success',
+  warn: 'warning',
+  muted: 'neutral',
 };
 
 /**
@@ -37,16 +40,17 @@ export async function PeerFeedbackList({ submissionId }: { submissionId: string 
       id={peerAnchor(submissionId)}
       className="mt-2 scroll-mt-24 rounded-lg border border-[var(--border)] p-3"
     >
-      <summary className="cursor-pointer text-sm font-medium">
-        <span aria-hidden>👥 </span>Góp ý chéo ({views.length})
+      <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium">
+        <Icon name="peerReview" size="sm" className="text-brand" />
+        Góp ý chéo ({views.length})
       </summary>
       <p className="muted mt-1 text-xs">
         Từ bạn cùng học đã hoàn thành bài này. Chỉ để tham khảo, không thay kết quả review của
         mentor.
         {/* All views of one list share canReact: the viewer is the author or not. */}
         {views[0]?.canReact
-          ? ' Góp ý nào giúp bạn thì đánh dấu “Hữu ích”; không phù hợp thì bấm “Báo cáo” để mentor xem.'
-          : ' Người nộp bài có thể báo cáo góp ý không phù hợp; bạn ẩn hoặc giữ lại góp ý đó.'}
+          ? ' Góp ý nào giúp bạn thì đánh dấu “Hữu ích”; không phù hợp thì bấm “Báo vi phạm” để mentor xem.'
+          : ' Người nộp bài có thể báo vi phạm góp ý không phù hợp; bạn ẩn hoặc giữ lại góp ý đó.'}
       </p>
       <ol className="mt-3 space-y-3">
         {views.map((v) => (
@@ -57,9 +61,9 @@ export async function PeerFeedbackList({ submissionId }: { submissionId: string 
                 {formatDateTime(v.createdAt)}
               </time>
               {feedbackBadges(v).map((b) => (
-                <span key={b.label} className={`rounded-full px-2 py-0.5 ${TONE[b.tone]}`}>
+                <Badge key={b.label} tone={BADGE_TONE[b.tone]}>
                   {b.label}
-                </span>
+                </Badge>
               ))}
             </div>
             {v.notes.some((n) => n.note) && (

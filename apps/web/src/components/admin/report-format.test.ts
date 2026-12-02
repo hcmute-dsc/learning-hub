@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   cohortLabel,
   cohortOptions,
+  filterReportMembers,
   formatDay,
   formatHours,
+  memberFilterFromParams,
+  memberReportHref,
   reportPresets,
   reportQueryFromParams,
   reportSearch,
@@ -95,5 +98,20 @@ describe('labels', () => {
       'sql-30-days': '30 ngày học SQL',
       'archived-track': 'Lộ trình cũ',
     });
+  });
+});
+
+describe('member filter (#267)', () => {
+  it('parses a valid GitHub login and drops invalid values', () => {
+    expect(memberFilterFromParams({ member: 'Tien-NHM' })).toBe('Tien-NHM');
+    expect(memberFilterFromParams({ member: '../bad' })).toBeNull();
+    expect(memberFilterFromParams({})).toBeNull();
+  });
+
+  it('filters report member rows case-insensitively and builds the report link', () => {
+    const rows = [{ githubLogin: 'TienNHM' }, { githubLogin: 'an-dev' }];
+    expect(filterReportMembers(rows, 'tiennhm')).toEqual([{ githubLogin: 'TienNHM' }]);
+    expect(filterReportMembers(rows, null)).toEqual(rows);
+    expect(memberReportHref('TienNHM')).toBe('/admin/reports?member=TienNHM');
   });
 });

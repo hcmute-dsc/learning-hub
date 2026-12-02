@@ -1,13 +1,83 @@
-import type { CohortChip, CohortMilestoneInput, CohortStanding, CohortWeek } from '@hub/shared';
+import type {
+  CohortChip,
+  CohortMilestoneInput,
+  CohortStanding,
+  CohortWeek,
+  ProblemDetails,
+} from '@hub/shared';
 
 /** Pure helpers for the đợt học (learning-hub#134), tested in cohort-format.test.ts. */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const COHORT_CODE_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const VIETNAM_WEEKDAYS = [
+  'Chủ Nhật',
+  'Thứ Hai',
+  'Thứ Ba',
+  'Thứ Tư',
+  'Thứ Năm',
+  'Thứ Sáu',
+  'Thứ Bảy',
+] as const;
 
 /** "2026-12-06" → "06/12/2026" (a calendar day, no time zone involved). */
 export function formatDay(day: string): string {
   const [y, m, d] = day.split('-');
   return `${d}/${m}/${y}`;
+}
+
+/** "2026-12-07" → "Thứ Hai, 07/12/2026"; null when empty or malformed (#274). */
+export function formatLongVietnamDay(day: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const parsed = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return `${VIETNAM_WEEKDAYS[parsed.getUTCDay()]}, ${formatDay(day)}`;
+}
+
+/** Client-side Vietnamese check for cohort code (#274). */
+export function cohortCodeError(code: string): string | null {
+  const trimmed = code.trim();
+  if (!trimmed) return 'Hãy nhập mã đợt.';
+  if (!COHORT_CODE_PATTERN.test(trimmed)) {
+    return 'Mã đợt chỉ gồm chữ thường, số và dấu gạch ngang (ví dụ: git-study-jam-2026).';
+  }
+  return null;
+}
+
+export interface CohortFieldErrors {
+  code?: string;
+  title?: string;
+  startsOn?: string;
+  endsOn?: string;
+  milestones?: string;
+  milestoneRows: Record<number, { title?: string; dueOn?: string; moduleId?: string }>;
+}
+
+/**
+ * Map API `ProblemError[]` paths (`endsOn`, `milestones.0.dueOn`, …) to field-level errors
+ * with 1-based milestone numbering ("Mốc 1: …") so no technical path leaks to admins (#256).
+ */
+export function mapCohortErrors(errors?: ProblemDetails['errors']): CohortFieldErrors {
+  const mapped: CohortFieldErrors = { milestoneRows: {} };
+  if (!errors?.length) return mapped;
+  for (const err of errors) {
+    const path = err.path ?? '';
+    const mMatch = /^milestones\.(\d+)(?:\.(\w+))?$/.exec(path);
+    if (mMatch) {
+      const idx = Number(mMatch[1]);
+      const field = (mMatch[2] as 'title' | 'dueOn' | 'moduleId' | undefined) ?? 'dueOn';
+      const label = `Mốc ${idx + 1}`;
+      const text = err.message.startsWith(label) ? err.message : `${label}: ${err.message}`;
+      mapped.milestoneRows[idx] = { ...mapped.milestoneRows[idx], [field]: text };
+      continue;
+    }
+    if (path === 'code') mapped.code = err.message;
+    else if (path === 'title') mapped.title = err.message;
+    else if (path === 'startsOn') mapped.startsOn = err.message;
+    else if (path === 'endsOn') mapped.endsOn = err.message;
+    else if (path === 'milestones') mapped.milestones = err.message;
+  }
+  return mapped;
 }
 
 export function weekLabel(week: CohortWeek): string {

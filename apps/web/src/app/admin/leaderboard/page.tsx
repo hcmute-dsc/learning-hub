@@ -4,10 +4,11 @@ import type { ClubDigestStatus, LeaderboardPostStatus, Me } from '@hub/shared';
 import { ClubDigestPanel } from '@/components/admin/ClubDigestPanel';
 import { LeaderboardPostActions } from '@/components/admin/LeaderboardPostActions';
 import { POST_STATE_LABEL } from '@/components/admin/leaderboard-post';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { api } from '@/lib/api';
 import { formatDateTime, formatWeekId } from '@/lib/format';
 
-export const metadata: Metadata = { title: 'Bảng xếp hạng tuần' };
+export const metadata: Metadata = { title: 'Đăng Discord' };
 
 /**
  * Admin "Bảng xếp hạng" (learning-hub#83): last week's post on the club Discord channel.
@@ -25,15 +26,10 @@ export default async function AdminLeaderboardPage() {
 
   return (
     <section className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold">Bảng xếp hạng tuần trên Discord</h1>
-        <p className="muted mt-1 max-w-2xl text-sm">
-          Sáng thứ Hai lúc 9:00, Learning Hub tự đăng top 5 của tuần trước lên kênh CLB. Ở đây bạn
-          đăng sớm hơn, hoặc tính lại bảng và sửa bài đã đăng (ví dụ mentor duyệt bài muộn). Sửa bài
-          không tag lại ai. Chỉ thành viên đã bật bảng xếp hạng mới có tên. Mọi lần đăng và sửa đều
-          ghi vào Nhật ký.
-        </p>
-      </header>
+      <PageHeader
+        title="Đăng Discord"
+        description="Bảng xếp hạng tuần và bản tin CLB đăng lên kênh Discord. Sáng thứ Hai lúc 9:00, Learning Hub tự đăng top 5 của tuần trước; ở đây bạn có thể đăng sớm hơn hoặc sửa bài đã đăng. Mọi lần đăng và sửa đều ghi vào Nhật ký."
+      />
 
       <section className="surface space-y-4 rounded-xl p-5">
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import type { QaPlace, QaReportedPost, QaStaffInbox, QaUnansweredQuestion } from '@hub/shared';
 import { QaAction } from '@/components/qa/QaForms';
 import { placeLabel, scopeNote } from '@/components/qa/qa-format';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { api, getMe } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 
@@ -22,13 +23,10 @@ export default async function QaStaffPage() {
 
   return (
     <section className="space-y-8">
-      <header>
-        <h1 className="text-2xl font-bold">Hỏi đáp</h1>
-        <p className="muted mt-1 max-w-3xl text-sm">
-          Bài thành viên báo cáo, và câu hỏi chưa ai trả lời. Trả lời hoặc ẩn bài ngay trên trang
-          bài học, bài tập.
-        </p>
-      </header>
+      <PageHeader
+        title="Hỏi đáp"
+        description="Bài thành viên báo vi phạm, và câu hỏi chưa ai trả lời. Trả lời hoặc ẩn bài ngay trên trang bài học, bài tập."
+      />
 
       <section aria-labelledby="reported-title" className="space-y-3">
         <h2 id="reported-title" className="text-lg font-semibold">
