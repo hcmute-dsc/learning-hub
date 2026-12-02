@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import type { Me } from '@hub/shared';
+import { PrimitivesShowcase } from '@/components/admin/PrimitivesShowcase';
 import { ThemePreviewToggle } from '@/components/admin/ThemePreviewToggle';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
@@ -158,6 +159,8 @@ export default async function AdminUiPage() {
           </FormField>
         </div>
       </Block>
+
+      <PrimitivesShowcase />
     </section>
   );
 }

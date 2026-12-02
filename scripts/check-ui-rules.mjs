@@ -8,6 +8,10 @@
 // Rules (comments are ignored, so a comment may name a banned pattern):
 //   orange   Tailwind `orange-*` colours anywhere in apps/web/src. Warnings use the
 //            `warning` token (amber); the brand orange is `brand`.
+//   library  importing a UI library (radix-ui, PrimeReact, antd, MUI) outside
+//            apps/web/src/components/ui. Pages use components/ui, so there is one
+//            Button, one Dialog, one Select… (learning-hub#285). A specialised PrimeReact
+//            component is wrapped in components/ui first, with the reason in the PR.
 //   confirm  `window.confirm` anywhere in apps/web/src. Use ConfirmDialog with a verb on
 //            the button ("Gỡ dự án"), not the browser's OK/Cancel.
 //   emoji    emoji in apps/web/src/components, except components/achievements (badges
@@ -23,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 const WEB_SRC = 'apps/web/src';
 const COMPONENTS = 'apps/web/src/components';
 const EMOJI_ALLOWED = ['apps/web/src/components/achievements/'];
+const UI_DIR = 'apps/web/src/components/ui/';
 export const BASELINE_FILE = 'scripts/ui-rules-baseline.json';
 
 /**
@@ -32,6 +37,9 @@ export const BASELINE_FILE = 'scripts/ui-rules-baseline.json';
 const EMOJI = /(?![©®™←-⇿])\p{Extended_Pictographic}/gu;
 const ORANGE = /(?<![\w-])[a-z]+(?:-[a-z]+)*-orange-\d{2,3}\b/g;
 const CONFIRM = /\b(?:window|globalThis|self)\.confirm\b/g;
+/** `from 'radix-ui'`, `import 'primereact/…'`, `from '@mui/material'`… */
+const UI_LIBRARY =
+  /(?:from|import)\s*['"](?:radix-ui|@radix-ui\/[^'"]+|primereact(?:\/[^'"]*)?|antd(?:\/[^'"]*)?|@mui\/[^'"]+)['"]/g;
 
 export const RULES = {
   orange: {
@@ -43,6 +51,11 @@ export const RULES = {
     pattern: CONFIRM,
     appliesTo: (file) => file.startsWith(`${WEB_SRC}/`),
     fix: 'use ConfirmDialog with a verb on the confirm button, not window.confirm',
+  },
+  library: {
+    pattern: UI_LIBRARY,
+    appliesTo: (file) => file.startsWith(`${WEB_SRC}/`) && !file.startsWith(UI_DIR),
+    fix: 'import the component from components/ui (wrap a new library component there first)',
   },
   emoji: {
     pattern: EMOJI,
@@ -140,5 +153,7 @@ if (isMain) {
     );
   }
   if (added.length || stale.length) process.exit(1);
-  console.log('UI rules OK: no new orange-*, window.confirm or emoji icons.');
+  console.log(
+    'UI rules OK: no new orange-*, window.confirm, emoji icons or UI library imports outside components/ui.',
+  );
 }

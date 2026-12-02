@@ -4,6 +4,8 @@ import { SiteFooter } from '@/components/site/SiteFooter';
 import { BackToTop } from '@/components/site/BackToTop';
 import { NavProgress } from '@/components/site/NavProgress';
 import { SiteHeader } from '@/components/site/SiteHeader';
+import { Toaster } from '@/components/ui/primitives/sonner';
+import { TooltipProvider } from '@/components/ui/primitives/tooltip';
 import { getMe } from '@/lib/api';
 import { CLUB_SHORT_NAME, SITE_NAME } from '@/lib/club';
 import { SITE_URL } from '@/lib/seo';
@@ -47,23 +49,28 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {!pinnedTheme && <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />}
       </head>
       <body className="flex min-h-screen flex-col overflow-x-clip font-sans antialiased">
-        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-2">
-          Bỏ qua tới nội dung
-        </a>
-        {/* useSearchParams needs a Suspense boundary so pages can still render statically. */}
-        <Suspense fallback={null}>
-          <NavProgress />
-        </Suspense>
-        <SiteHeader me={me} />
-        <main
-          id="main"
-          tabIndex={-1}
-          className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none"
-        >
-          {children}
-        </main>
-        <SiteFooter />
-        <BackToTop />
+        {/* Tooltips need one provider above them; it only adds context, the pages stay
+            Server Components. */}
+        <TooltipProvider>
+          <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-2">
+            Bỏ qua tới nội dung
+          </a>
+          {/* useSearchParams needs a Suspense boundary so pages can still render statically. */}
+          <Suspense fallback={null}>
+            <NavProgress />
+          </Suspense>
+          <SiteHeader me={me} />
+          <main
+            id="main"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none"
+          >
+            {children}
+          </main>
+          <SiteFooter />
+          <BackToTop />
+          <Toaster />
+        </TooltipProvider>
       </body>
     </html>
   );
