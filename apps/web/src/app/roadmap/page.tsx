@@ -6,6 +6,7 @@ import { RoadmapLegend, RoadmapMap } from '@/components/roadmap/RoadmapMap';
 import { nodeAnchor } from '@/components/roadmap/RoadmapNodeCard';
 import { doneCount } from '@/components/roadmap/roadmap';
 import { api, getMe } from '@/lib/api';
+import { loginHref } from '@/lib/login-href';
 import { publicPageMetadata } from '@/lib/seo';
 
 /** Public (learning-hub#187), like the catalog: the map is the same for everyone. */
@@ -50,7 +51,7 @@ export default async function RoadmapPage() {
       </header>
 
       {progress && (
-        <div className="surface mt-6 rounded-xl p-4 text-sm" role="status">
+        <div className="surface mt-6 rounded-xl p-4 text-sm">
           {current ? (
             <p>
               Bạn đang ở{' '}
@@ -98,7 +99,10 @@ export default async function RoadmapPage() {
 
       {!me && (
         <p className="muted mt-10 text-sm">
-          <Link href="/login" className="font-semibold text-brand-600 hover:underline">
+          <Link
+            href={loginHref('/roadmap')}
+            className="font-semibold text-brand-600 hover:underline"
+          >
             Đăng nhập
           </Link>{' '}
           để thấy bạn đã học tới đâu trên bản đồ.
