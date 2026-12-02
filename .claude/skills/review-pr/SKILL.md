@@ -54,6 +54,7 @@ Read the linked issue first, then the diff. Then read the code around the change
 - every SQL/command runs on the track's setup;
 - answers match the questions;
 - no `uid` changed;
+- every mention of another page, section, lesson or exercise is a relative link (CONTENT-SPECIFICATION §3.1b); the setup tab is called "Chuẩn bị máy", not "Cài đặt";
 - sources are credited;
 - the Vietnamese is clear and simple;
 - it meets the **teaching standard** in the track's `TEACHING.md` ([template](https://github.com/hcmute-dsc/learning-hub-track-template/blob/main/TEACHING.md), from Study Jam learner feedback). For each criterion that fails, write a `must:`:

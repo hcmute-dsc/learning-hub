@@ -26,6 +26,7 @@ export {
   wantedDownloadFiles,
 } from './downloads';
 export { exerciseIndex } from './checks';
+export { findBrokenLinks, githubSlug, headingAnchors } from './links';
 export { glossaryAnchor, layout, LAYOUT_PATTERNS, TRACK_DOC_PAGES } from './layout';
 export type { TrackDocPage } from './layout';
 export { contentHash } from './hash';
