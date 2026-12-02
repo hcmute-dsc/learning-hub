@@ -117,6 +117,7 @@ describe('isStarterTrack & sortTracksForCatalog (#266)', () => {
     level,
     tags,
     estHours: 10,
+    language: 'vi',
     lessonCount: 5,
     exerciseCount: 5,
   });
