@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import type { MyRoadmapProgress, RoadmapView } from '@hub/shared';
+import type { MyRoadmapProgress, RoadmapView, TrackItemsProgress } from '@hub/shared';
 import { itemHref } from '@/components/learn/links';
-import { RoadmapLegend, RoadmapMap } from '@/components/roadmap/RoadmapMap';
-import { nodeAnchor } from '@/components/roadmap/RoadmapNodeCard';
-import { doneCount } from '@/components/roadmap/roadmap';
+import { RoadmapExplorer } from '@/components/roadmap/RoadmapExplorer';
+import { RoadmapLegend } from '@/components/roadmap/RoadmapLegend';
+import { doneCount, nodeAnchor, nodeDetail, type NodeDetail } from '@/components/roadmap/roadmap';
 import { api, getMe } from '@/lib/api';
+import type { TrackDetail } from '@/lib/track';
 import { loginHref } from '@/lib/login-href';
 import { publicPageMetadata } from '@/lib/seo';
 
@@ -35,6 +36,7 @@ export default async function RoadmapPage() {
     ? map.nodes.find((n) => n.id === progress.current?.nodeId)
     : undefined;
   const count = progress ? doneCount(map, progress) : null;
+  const details = await loadDetails(map, progress);
 
   return (
     <section>
@@ -46,7 +48,7 @@ export default async function RoadmapPage() {
           <Link href="/tracks" className="text-brand-600 hover:underline">
             lộ trình
           </Link>{' '}
-          hoặc một chương trong lộ trình; bấm vào tên để mở.
+          hoặc một chương trong lộ trình; bấm vào một ô để xem chi tiết.
         </p>
       </header>
 
@@ -92,7 +94,7 @@ export default async function RoadmapPage() {
             <RoadmapLegend signedIn={!!progress} />
           </div>
           <div className="mt-10">
-            <RoadmapMap map={map} progress={progress} />
+            <RoadmapExplorer map={map} progress={progress} details={details} />
           </div>
         </>
       )}
@@ -109,5 +111,43 @@ export default async function RoadmapPage() {
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * The data of every detail panel (learning-hub#231), built here so a click opens the panel at
+ * once: the outline of each track on the map (public), and the member's item statuses for
+ * the tracks they are enrolled in (those with a status on the map). A track that fails to
+ * load only leaves its panels without chapters.
+ */
+async function loadDetails(
+  map: RoadmapView,
+  progress: MyRoadmapProgress | null,
+): Promise<Record<string, NodeDetail>> {
+  const slugs = [...new Set(map.nodes.flatMap((n) => (n.trackSlug ? [n.trackSlug] : [])))];
+  const enrolled = new Set(
+    map.nodes.filter((n) => n.trackSlug && progress?.nodes[n.id]).map((n) => n.trackSlug),
+  );
+  const load = <T,>(path: string): Promise<T | null> =>
+    api<{ data: T }>(path).then(
+      (r) => r.data,
+      () => null,
+    );
+  const loaded = await Promise.all(
+    slugs.map(async (slug) => {
+      const path = `/tracks/${encodeURIComponent(slug)}`;
+      const [track, items] = await Promise.all([
+        load<TrackDetail>(path),
+        enrolled.has(slug) ? load<TrackItemsProgress>(`${path}/progress`) : null,
+      ]);
+      return [slug, { track, items }] as const;
+    }),
+  );
+  const bySlug = new Map(loaded);
+  return Object.fromEntries(
+    map.nodes.map((node) => {
+      const data = node.trackSlug ? bySlug.get(node.trackSlug) : undefined;
+      return [node.id, nodeDetail(map, node, data?.track ?? null, progress, data?.items ?? null)];
+    }),
   );
 }
