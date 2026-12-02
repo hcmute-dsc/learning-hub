@@ -188,7 +188,12 @@ export class ContentService {
     return { version: view(version), created: true };
   }
 
-  async publish(actorId: string | null, versionId: string): Promise<VersionView> {
+  /** `announce`: post on Discord even when lessons were only edited (learning-hub#300). */
+  async publish(
+    actorId: string | null,
+    versionId: string,
+    { announce = false }: { announce?: boolean } = {},
+  ): Promise<VersionView> {
     const version = await this.prisma.contentVersion.findUnique({ where: { id: versionId } });
     if (!version) throw DomainError.notFound('Content version');
     // `superseded` = it was live before: publishing it again is a rollback to that commit.
@@ -278,6 +283,7 @@ export class ContentService {
       previousTrackSources,
       changes: publishedChanges(tree, plan),
       reapplied,
+      announce,
     } satisfies ContentPublishedEvent);
     return view(published);
   }

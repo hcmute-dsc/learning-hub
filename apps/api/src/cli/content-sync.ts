@@ -49,7 +49,10 @@ async function main(): Promise<number> {
       if (version.status === 'published') {
         console.log('  already published');
       } else {
-        const published = await content.publish(null, version.id);
+        // --announce: post on Discord even if lessons were only edited (learning-hub#300)
+        const published = await content.publish(null, version.id, {
+          announce: process.argv.includes('--announce'),
+        });
         console.log(`Published ${published.commitSha} at ${published.publishedAt?.toISOString()}`);
       }
     }

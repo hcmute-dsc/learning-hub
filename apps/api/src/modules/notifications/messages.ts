@@ -86,6 +86,17 @@ export interface ContentPublishedInfo {
   tracks: PublishedTrackInfo[];
   /** lessons + exercises taken off the site */
   removed: number;
+  /**
+   * The admin ticked "Thông báo lên Discord" when publishing: post even when lessons were
+   * only edited, and name them. Without it, only new tracks and new lessons are posted
+   * (learning-hub#300: every typo fix used to reach the club channel).
+   */
+  announce?: boolean;
+}
+
+/** True when the publish brought something new: a track, a lesson or an exercise. */
+export function hasNewContent(tracks: PublishedTrackInfo[]): boolean {
+  return tracks.some((t) => t.isNew || t.added.length > 0);
 }
 
 /** At most this many lesson/exercise titles in one message; the rest become "và N bài khác". */
@@ -116,9 +127,16 @@ function trackChangesLink(slug: string, now?: TrackSource, before?: TrackSource)
  *
  * Returns null when no lesson or exercise was added, changed or removed: the club channel
  * gets nothing to read, e.g. when the content moved to a registry (learning-hub#25).
+ *
+ * Unless the admin asked to announce (`announce`), edits alone are not news
+ * (learning-hub#300): the message is sent only when something is new, lists only the
+ * tracks with new content, and counts their edited lessons without naming them.
  */
 export function contentPublishedMessage(origin: string, info: ContentPublishedInfo): string | null {
   if (!info.tracks.length && !info.removed) return null;
+  const detailed = info.announce === true;
+  if (!detailed && !hasNewContent(info.tracks)) return null;
+  const tracks = detailed ? info.tracks : info.tracks.filter((t) => hasNewContent([t]));
   // A sha is hex; anything else is not shown rather than escaped.
   const sha = isSha(info.commitSha) ? info.commitSha.slice(0, 7) : '?';
   const lines = [`📚 **Nội dung mới đã được publish** (commit \`${sha}\`)`];
@@ -132,7 +150,7 @@ export function contentPublishedMessage(origin: string, info: ContentPublishedIn
     return shown.map((t) => `• ${escapeDiscord(t, 80)}`);
   };
 
-  for (const track of info.tracks) {
+  for (const track of tracks) {
     const name = escapeDiscord(track.title, 80);
     lines.push('');
     lines.push(track.isNew ? `🆕 **Lộ trình mới: ${name}**` : `**${name}**`);
@@ -141,8 +159,10 @@ export function contentPublishedMessage(origin: string, info: ContentPublishedIn
     } else if (track.isNew) {
       lines.push(`${track.added.length} bài học và bài tập`);
     }
-    if (track.changed.length) {
+    if (track.changed.length && detailed) {
       lines.push(`✏️ Cập nhật ${track.changed.length} bài:`, ...list(track.changed));
+    } else if (track.changed.length) {
+      lines.push(`✏️ Cập nhật ${track.changed.length} bài`);
     }
     if (!track.isNew && !track.added.length && !track.changed.length) {
       lines.push('✏️ Cập nhật thông tin lộ trình');
