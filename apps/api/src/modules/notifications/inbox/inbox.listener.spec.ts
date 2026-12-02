@@ -206,6 +206,7 @@ describe('InboxListener', () => {
     const { listener, queued } = setup();
     const event = {
       reapplied: true,
+      announce: false,
       changes: {
         removed: 0,
         tracks: [{ slug: 'git', title: 'Git', isNew: true, added: [], changed: [] }],

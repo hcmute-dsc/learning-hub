@@ -69,6 +69,7 @@ export class NotificationsListener {
         previousTrackSources: e.previousTrackSources,
         tracks: e.changes.tracks,
         removed: e.changes.removed,
+        announce: e.announce,
       }),
     );
   }

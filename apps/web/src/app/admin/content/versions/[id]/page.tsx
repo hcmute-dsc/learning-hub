@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ContentVersionView, Me, UserRef } from '@hub/shared';
 import { CommitLink } from '@/components/admin/CommitLink';
-import { diffRows, diffShort, shortSha } from '@/components/admin/content-version';
+import { addsNewContent, diffRows, diffShort, shortSha } from '@/components/admin/content-version';
 import { VersionActions } from '@/components/admin/VersionActions';
 import { VersionStatusBadge } from '@/components/admin/VersionStatusBadge';
 import { api, apiOrNotFound } from '@/lib/api';
@@ -63,6 +63,7 @@ export default async function ContentVersionPage({ params }: { params: Promise<{
         commitSha={v.commitSha}
         status={v.status}
         diffText={diffShort(v.summary)}
+        addsNew={addsNewContent(v.summary)}
         isAdmin={isAdmin}
       />
 

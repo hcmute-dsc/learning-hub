@@ -67,6 +67,16 @@ export function diffShort(summary: ContentVersionSummary): string {
   return `+${added} · ~${changed} · −${removed}`;
 }
 
+/**
+ * True when the version adds a track, a lesson or an exercise: publishing it posts on
+ * Discord by itself. Edits alone post only when the admin ticks "Thông báo lên Discord"
+ * (learning-hub#300). Uses the diff from sync time, like the confirmation text.
+ */
+export function addsNewContent(summary: ContentVersionSummary): boolean {
+  const rows = diffRows(summary);
+  return !!rows?.some((r) => r.kind !== 'module' && r.added > 0);
+}
+
 export type VersionAction = 'publish' | 'restore' | 'reapply' | 'reject';
 
 /**

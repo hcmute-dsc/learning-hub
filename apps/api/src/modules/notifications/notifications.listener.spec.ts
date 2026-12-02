@@ -72,12 +72,36 @@ describe('NotificationsListener', () => {
         removed: 0,
       },
       reapplied: false,
+      announce: true,
     });
     await flush();
     const msg = channel.send.mock.calls[0][0];
     expect(msg).toContain('abcdef0');
     expect(msg).toContain('• Ngày 1');
     expect(msg).toContain('/compare/0123456789...abcdef0123');
+  });
+
+  // learning-hub#300: edits alone flooded the club channel
+  it('posts nothing when lessons were only edited and the admin did not ask to announce', async () => {
+    const { listener, channel } = setup();
+    listener.onContentPublished({
+      actorId: null,
+      versionId: 'v',
+      commitSha: 'abcdef0123',
+      status: 'published',
+      sourceRepo: 'hcmute-dsc/learning-hub-content',
+      previousCommitSha: '0123456789',
+      trackSources: null,
+      previousTrackSources: null,
+      changes: {
+        tracks: [{ slug: 'sql', title: 'SQL', isNew: false, added: [], changed: ['Ngày 1'] }],
+        removed: 0,
+      },
+      reapplied: false,
+      announce: false,
+    });
+    await flush();
+    expect(channel.send).not.toHaveBeenCalled();
   });
 
   it('posts nothing for a publish that changed no lesson or exercise (learning-hub#25)', async () => {
@@ -95,6 +119,7 @@ describe('NotificationsListener', () => {
       previousTrackSources: null,
       changes: { tracks: [], removed: 0 },
       reapplied: false,
+      announce: false,
     });
     await flush();
     expect(channel.send).not.toHaveBeenCalled();
@@ -117,6 +142,7 @@ describe('NotificationsListener', () => {
         removed: 0,
       },
       reapplied: true,
+      announce: false,
     });
     await flush();
     expect(channel.send).not.toHaveBeenCalled();

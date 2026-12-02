@@ -17,6 +17,9 @@ const syncSchema = z
   .strict()
   .default({});
 
+/** `announce`: post on Discord even when lessons were only edited (learning-hub#300). */
+const publishSchema = z.object({ announce: z.boolean().optional() }).strict().default({});
+
 /** Admin content pipeline (BACKEND-DESIGN §2 content). UI: web /admin/content. */
 @ApiTags('admin')
 @Controller('admin/content')
@@ -60,8 +63,12 @@ export class AdminContentController {
   @Post('versions/:id/publish')
   @Roles('admin')
   @HttpCode(200)
-  publish(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
-    return this.content.publish(user.id, id).then((data) => ({ data }));
+  publish(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(publishSchema)) body: z.infer<typeof publishSchema>,
+  ) {
+    return this.content.publish(user.id, id, body).then((data) => ({ data }));
   }
 
   @Post('versions/:id/reject')

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { ContentVersionSummary } from '@hub/shared';
-import { commitUrl, diffRows, diffShort, shortSha, versionActions } from './content-version';
+import {
+  addsNewContent,
+  commitUrl,
+  diffRows,
+  diffShort,
+  shortSha,
+  versionActions,
+} from './content-version';
 
 const SHA = 'a'.repeat(40);
 const zero = { added: 0, changed: 0, removed: 0, unchanged: 0 };
@@ -54,6 +61,23 @@ describe('diffRows / diffShort', () => {
     expect(diffShort({ diff: { track: zero, module: zero, lesson: zero, exercise: zero } })).toBe(
       'Không đổi',
     );
+  });
+});
+
+// learning-hub#300: only new content posts on Discord by itself
+describe('addsNewContent', () => {
+  const diff = (lesson: typeof zero, module = zero) => ({
+    diff: { track: zero, module, lesson, exercise: zero },
+  });
+
+  it('is true when a lesson, an exercise or a track is added', () => {
+    expect(addsNewContent(diff({ ...zero, added: 1 }))).toBe(true);
+  });
+
+  it('is false for edits, removals, a new empty module or no diff', () => {
+    expect(addsNewContent(diff({ ...zero, changed: 3, removed: 1 }))).toBe(false);
+    expect(addsNewContent(diff(zero, { ...zero, added: 1 }))).toBe(false);
+    expect(addsNewContent({ diff: null })).toBe(false);
   });
 });
 

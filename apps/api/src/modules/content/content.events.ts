@@ -30,4 +30,9 @@ export interface ContentPublishedEvent extends ContentVersionEvent {
    * members, so no Discord message or notification. Audit still records it.
    */
   reapplied: boolean;
+  /**
+   * The admin asked to announce this publish on Discord even if lessons were only edited
+   * (learning-hub#300). Without it, only new tracks and lessons are announced.
+   */
+  announce: boolean;
 }
