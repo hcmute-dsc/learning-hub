@@ -44,6 +44,17 @@ describe('globals.css WCAG & motion guarantees (#262, #264, #273, #282)', () => 
     expect(contrastRatio(dark, '#1b222d')).toBeGreaterThanOrEqual(3);
   });
 
+  it('colours inline code with ≥ 4.5:1 on its background in both themes (#305)', () => {
+    const token = (name: string) =>
+      [...GLOBALS_CSS.matchAll(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, 'gi'))].map((m) => m[1]);
+    const [fgLight, fgDark] = token('code-fg');
+    const [bgLight, bgDark] = token('code-bg');
+    expect(token('code-fg')).toHaveLength(2);
+    expect(contrastRatio(fgLight, bgLight)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(fgDark, bgDark)).toBeGreaterThanOrEqual(4.5);
+    expect(GLOBALS_CSS).toMatch(/\.inline-code\s*\{[^}]*color:\s*var\(--code-fg\)/s);
+  });
+
   it('defines .field at 1rem on mobile so iOS Safari does not auto-zoom (#264)', () => {
     expect(GLOBALS_CSS).toMatch(/\.field\s*\{[^}]*border:\s*1px solid var\(--input-border\)/s);
     expect(GLOBALS_CSS).toMatch(/\.field\s*\{[^}]*font-size:\s*1rem/s);

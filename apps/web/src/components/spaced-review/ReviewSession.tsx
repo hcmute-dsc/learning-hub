@@ -96,7 +96,6 @@ export function ReviewSession({ cards }: { cards: SpacedReviewCardView[] }) {
       ) : (
         <QuizQuestion
           question={card.question}
-          number={1}
           value={draft}
           onChange={setDraft}
           feedback={
