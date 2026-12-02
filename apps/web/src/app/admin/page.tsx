@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import type { AdminOverview } from '@hub/shared';
 import { adminHomeFor } from '@/components/admin/admin-tabs';
 import { shortSha, waitLabel } from '@/components/admin/overview-format';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { api, getMe } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 
@@ -27,12 +28,10 @@ export default async function AdminIndexPage() {
 
   return (
     <section className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold">Tổng quan</h1>
-        <p className="muted mt-1 max-w-2xl text-sm">
-          Số liệu lúc tải trang. Bấm vào một ô để mở trang chi tiết.
-        </p>
-      </header>
+      <PageHeader
+        title="Tổng quan"
+        description="Số liệu lúc tải trang. Bấm vào một ô để mở trang chi tiết."
+      />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card href="/admin/members" title="Thành viên">
@@ -61,11 +60,7 @@ export default async function AdminIndexPage() {
           <Stat value={o.reviews.waiting} label="bài chờ review" />
           <p className="text-sm">
             {o.reviews.oldest ? (
-              <span
-                className={
-                  o.reviews.oldest.overTarget ? 'font-medium text-red-700 dark:text-red-300' : ''
-                }
-              >
+              <span className={o.reviews.oldest.overTarget ? 'font-medium text-warning' : ''}>
                 Chờ lâu nhất: {waitLabel(o.reviews.oldest.hoursWaiting)}
                 {o.reviews.oldest.overTarget ? ` (quá ${o.reviews.targetHours} giờ)` : null}
               </span>
@@ -100,9 +95,7 @@ function Card({ href, title, children }: { href: string; title: string; children
 function Stat({ value, label, warn = false }: { value: number; label: string; warn?: boolean }) {
   return (
     <p className="text-sm">
-      <span className={`text-2xl font-bold ${warn ? 'text-amber-700 dark:text-amber-300' : ''}`}>
-        {value}
-      </span>{' '}
+      <span className={`text-2xl font-bold ${warn ? 'text-warning' : ''}`}>{value}</span>{' '}
       <span className="muted">{label}</span>
     </p>
   );

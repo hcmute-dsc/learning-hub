@@ -4,7 +4,9 @@ import { notFound } from 'next/navigation';
 import type { Me, ProgressReport, ReportQuery } from '@hub/shared';
 import {
   cohortOptions,
+  filterReportMembers,
   formatDay,
+  memberFilterFromParams,
   reportPresets,
   reportQueryFromParams,
   reportSearch,
@@ -12,6 +14,8 @@ import {
 } from '@/components/admin/report-format';
 import { GroupTable, MemberTable, ReportTotals } from '@/components/admin/ReportTables';
 import { trackStatsHref } from '@/components/track/track-docs';
+import { Button } from '@/components/ui/Button';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { api, ApiError } from '@/lib/api';
 
 export const metadata: Metadata = { title: 'Báo cáo tiến độ' };
@@ -57,24 +61,23 @@ export default async function AdminReportsPage({
   const { data: me } = await api<{ data: Me }>('/auth/me');
   if (!me.roles.includes('admin')) notFound();
 
-  const query = reportQueryFromParams(await searchParams);
+  const sp = await searchParams;
+  const query = reportQueryFromParams(sp);
+  const member = memberFilterFromParams(sp);
   const report = await loadReport(query);
   const shown = typeof report === 'string' ? null : report;
   const options = shown ? shown.options : await loadFallbackOptions();
   const filters = shown
     ? { from: shown.period.from, to: shown.period.to, ...shown.filters }
     : { ...query, track: query.track ?? null, cohort: query.cohort ?? null };
+  const shownMembers = shown ? filterReportMembers(shown.members, member) : [];
 
   return (
     <section className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold">Báo cáo tiến độ</h1>
-        <p className="muted mt-1 max-w-3xl text-sm">
-          Tiến độ người học theo track và đợt trong một khoảng ngày (giờ Việt Nam), cùng cách tính
-          với số liệu tuần của đợt dùng thử (M1–M8). Người học là tài khoản đã ghi danh track, không
-          tính admin và mentor. Báo cáo không có email; tải CSV được ghi vào Nhật ký.
-        </p>
-      </header>
+      <PageHeader
+        title="Báo cáo tiến độ"
+        description="Tiến độ người học theo lộ trình và đợt trong một khoảng ngày (giờ Việt Nam), cùng cách tính với số liệu tuần của đợt dùng thử (M1–M8). Người học là tài khoản đã ghi danh lộ trình, không tính admin và mentor. Báo cáo không có email; tải CSV được ghi vào Nhật ký."
+      />
 
       <section className="surface space-y-3 rounded-xl p-5">
         <nav aria-label="Khoảng ngày nhanh" className="flex flex-wrap gap-2 text-sm">
@@ -83,9 +86,9 @@ export default async function AdminReportsPage({
             return (
               <Link
                 key={p.label}
-                href={`/admin/reports${reportSearch({ ...filters, track: filters.track ?? undefined, cohort: filters.cohort ?? undefined, from: p.from, to: p.to })}`}
+                href={`/admin/reports${reportSearch({ ...filters, track: filters.track ?? undefined, cohort: filters.cohort ?? undefined, member: member ?? undefined, from: p.from, to: p.to })}`}
                 aria-current={active ? 'page' : undefined}
-                className={`${BUTTON} ${active ? 'border-brand-500 bg-brand-600/10 font-medium' : ''}`}
+                className={`${BUTTON} ${active ? 'border-brand-line bg-brand-soft font-medium text-brand' : ''}`}
               >
                 {p.label}
               </Link>
@@ -93,6 +96,7 @@ export default async function AdminReportsPage({
           })}
         </nav>
         <form method="get" className="flex flex-wrap items-end gap-3">
+          {member && <input type="hidden" name="member" value={member} />}
           <label className="flex max-w-full min-w-0 flex-col gap-1 text-sm">
             <span className="font-medium">Từ ngày</span>
             <input type="date" name="from" defaultValue={filters.from} className={FIELD} />
@@ -102,7 +106,7 @@ export default async function AdminReportsPage({
             <input type="date" name="to" defaultValue={filters.to} className={FIELD} />
           </label>
           <label className="flex max-w-full min-w-0 flex-col gap-1 text-sm">
-            <span className="font-medium">Track</span>
+            <span className="font-medium">Lộ trình</span>
             <select name="track" defaultValue={filters.track ?? ''} className={FIELD}>
               <option value="">Tất cả</option>
               {options.tracks.map((t) => (
@@ -123,12 +127,14 @@ export default async function AdminReportsPage({
               ))}
             </select>
           </label>
-          <button className={BUTTON}>Xem</button>
+          <Button type="submit" variant="secondary" size="sm">
+            Lọc
+          </Button>
         </form>
       </section>
 
       {!shown ? (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+        <p role="alert" className="text-sm text-danger">
           {report as string}
         </p>
       ) : (
@@ -142,16 +148,16 @@ export default async function AdminReportsPage({
               <p className="text-sm">
                 <Link
                   href={trackStatsHref(shown.filters.track)}
-                  className="text-brand-600 hover:underline"
+                  className="text-brand hover:underline"
                 >
-                  Thống kê theo chương, bài và tuần của track này →
+                  Thống kê theo chương, bài và tuần của lộ trình này →
                 </Link>
               </p>
             )}
           </section>
 
           <section className="surface space-y-3 rounded-xl p-5">
-            <h2 className="font-semibold">Theo track và đợt</h2>
+            <h2 className="font-semibold">Theo lộ trình và đợt</h2>
             {shown.groups.length === 0 ? (
               <p className="muted text-sm italic">Chưa có ai ghi danh trong bộ lọc này.</p>
             ) : (
@@ -160,16 +166,33 @@ export default async function AdminReportsPage({
           </section>
 
           <section className="surface space-y-3 rounded-xl p-5">
-            <h2 className="font-semibold">Từng người học ({shown.members.length})</h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-semibold">Từng người học ({shownMembers.length})</h2>
+              {member && (
+                <p className="text-sm">
+                  Đang lọc thành viên <span className="font-medium">@{member}</span> ·{' '}
+                  <Link
+                    href={`/admin/reports${reportSearch({ from: filters.from, to: filters.to, track: filters.track ?? undefined, cohort: filters.cohort ?? undefined })}`}
+                    className="text-brand hover:underline"
+                  >
+                    Xem tất cả
+                  </Link>
+                </p>
+              )}
+            </div>
             <p className="muted text-sm">
               &quot;Kỳ&quot; là số xong trong khoảng ngày đã chọn, &quot;tổng&quot; là tính tới cuối
               khoảng đó. Bài tập tự đánh giá tính là xong khi nộp.
             </p>
-            {shown.members.length === 0 ? (
-              <p className="muted text-sm italic">Chưa có ai ghi danh trong bộ lọc này.</p>
+            {shownMembers.length === 0 ? (
+              <p className="muted text-sm italic">
+                {member
+                  ? `Không thấy dữ liệu ghi danh của @${member} trong bộ lọc này.`
+                  : 'Chưa có ai ghi danh trong bộ lọc này.'}
+              </p>
             ) : (
               <MemberTable
-                members={shown.members}
+                members={shownMembers}
                 trackTitles={trackTitlesBySlug(shown.groups, options.tracks)}
               />
             )}

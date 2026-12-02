@@ -7,6 +7,9 @@ import {
   type ApprovedEmailsUpdateResult,
 } from '@hub/shared';
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
+import { Alert } from '@/components/ui/Alert';
+import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
 import { parseEmailList } from './email-list';
@@ -15,29 +18,22 @@ type Mode = 'append' | 'replace';
 
 /**
  * Paste member emails → PUT /admin/approved-emails (SECURITY §1, decided 16/11/2026).
- * `replace` swaps the whole list, so it asks for confirmation first.
+ * `replace` swaps the whole list, so it asks for confirmation with ConfirmDialog (#277).
  */
 export function ApprovedEmailsForm({ currentTotal }: { currentTotal: number }) {
   const { run, busy, problem } = useMutation();
   const [text, setText] = useState('');
   const [mode, setMode] = useState<Mode>('append');
   const [note, setNote] = useState('');
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [result, setResult] = useState<ApprovedEmailsUpdateResult | null>(null);
 
   const parsed = useMemo(() => parseEmailList(text), [text]);
   const tooMany = parsed.valid.length > MAX_APPROVED_EMAILS_PER_REQUEST;
   const canSubmit = parsed.valid.length > 0 && !tooMany && !busy;
 
-  async function save(event: React.FormEvent) {
-    event.preventDefault();
-    if (
-      mode === 'replace' &&
-      !window.confirm(
-        `Thay toàn bộ danh sách (${currentTotal} email) bằng ${parsed.valid.length} email mới?`,
-      )
-    ) {
-      return;
-    }
+  async function commitSave() {
+    setConfirmOpen(false);
     setResult(null);
     const body: ApprovedEmailsUpdateInput = {
       emails: parsed.valid,
@@ -50,6 +46,15 @@ export function ApprovedEmailsForm({ currentTotal }: { currentTotal: number }) {
     if (!res.ok) return;
     setResult(res.data);
     setText('');
+  }
+
+  function save(event: React.FormEvent) {
+    event.preventDefault();
+    if (mode === 'replace') {
+      setConfirmOpen(true);
+      return;
+    }
+    void commitSave();
   }
 
   return (
@@ -77,7 +82,7 @@ export function ApprovedEmailsForm({ currentTotal }: { currentTotal: number }) {
           {tooMany && ` · tối đa ${MAX_APPROVED_EMAILS_PER_REQUEST} email mỗi lần`}
         </p>
         {parsed.invalid.length > 0 && (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-300">
+          <p className="mt-1 text-sm text-danger">
             Không phải email (sẽ bị bỏ qua): {parsed.invalid.slice(0, 10).join(', ')}
             {parsed.invalid.length > 10 && ` … và ${parsed.invalid.length - 10} mục khác`}
           </p>
@@ -120,23 +125,35 @@ export function ApprovedEmailsForm({ currentTotal }: { currentTotal: number }) {
         />
       </div>
 
-      <button
-        type="submit"
-        disabled={!canSubmit}
-        aria-busy={busy}
-        className="rounded-lg bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700 disabled:opacity-60"
-      >
+      <Button type="submit" variant="primary" disabled={!canSubmit} aria-busy={busy}>
         {busy ? 'Đang lưu…' : `Lưu ${parsed.valid.length} email`}
-      </button>
+      </Button>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Thay toàn bộ danh sách email?"
+        confirmLabel="Thay danh sách"
+        danger
+        busy={busy}
+        onConfirm={() => void commitSave()}
+        onCancel={() => setConfirmOpen(false)}
+      >
+        <p>
+          Danh sách hiện có {currentTotal} email sẽ được thay bằng {parsed.valid.length} email mới.
+          Tài khoản đã được duyệt trước đó vẫn giữ nguyên.
+        </p>
+      </ConfirmDialog>
 
       <div aria-live="polite">
         {result && (
-          <p className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">
-            ✓ Đã lưu. Danh sách hiện có {result.total} email
-            {result.activated > 0
-              ? `, đã duyệt tự động ${result.activated} tài khoản đang chờ.`
-              : '.'}
-          </p>
+          <Alert tone="success" title="Đã lưu danh sách email">
+            <p>
+              Danh sách hiện có {result.total} email
+              {result.activated > 0
+                ? `, đã duyệt tự động ${result.activated} tài khoản đang chờ.`
+                : '.'}
+            </p>
+          </Alert>
         )}
       </div>
       <ProblemAlert problem={problem} />

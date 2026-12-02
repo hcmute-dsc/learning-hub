@@ -12,6 +12,7 @@ import { MenteeAssignments } from '@/components/admin/MenteeAssignments';
 import { MentorTracksCell } from '@/components/admin/MentorTracksCell';
 import { menteeCountLabel } from '@/components/admin/mentor-tracks';
 import { Avatar } from '@/components/ui/Avatar';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { api, getMe } from '@/lib/api';
 
 export const metadata: Metadata = { title: 'Mentor' };
@@ -49,14 +50,10 @@ export default async function MentorsAdminPage({
 
   return (
     <section className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold">Mentor</h1>
-        <p className="muted mt-1 max-w-2xl text-sm">
-          Giao track cho mentor phụ trách. Thành viên thấy tên mentor phụ trách trên trang track.
-          Mỗi lần giao hoặc bỏ đều được ghi vào nhật ký; bỏ một track không xóa lịch sử. Mentor tập
-          sự có nhãn “tập sự” cạnh track; bấm vào đó khi hết kỳ đầu để thành mentor chính thức.
-        </p>
-      </header>
+      <PageHeader
+        title="Mentor"
+        description='Giao lộ trình cho mentor phụ trách. Thành viên thấy tên mentor phụ trách trên trang lộ trình. Mỗi lần giao hoặc bỏ đều được ghi vào nhật ký; bỏ một lộ trình không xóa lịch sử. Mentor tập sự có nhãn "tập sự" cạnh lộ trình; bấm vào đó khi hết kỳ đầu để thành mentor chính thức.'
+      />
 
       <MentorApplications applications={applications} />
 

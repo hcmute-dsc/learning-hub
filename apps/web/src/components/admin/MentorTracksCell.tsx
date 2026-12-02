@@ -4,13 +4,15 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { AdminMentorRow } from '@hub/shared';
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
+import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { sendJson } from '@/lib/client-api';
 import { formatLongDate } from '@/lib/format';
 import { useMutation } from '@/lib/use-mutation';
 import { tracksToAdd } from './mentor-tracks';
 
 /**
- * Tracks one mentor looks after, editable in place by an admin (learning-hub#120):
+ * Tracks one mentor looks after, editable in place by an admin (learning-hub#120, #277):
  * POST /admin/mentors/:id/tracks and DELETE /admin/mentors/:id/tracks/:slug. Removing is
  * not asked twice: the row stays as history and adding it back is one click.
  */
@@ -23,6 +25,7 @@ export function MentorTracksCell({
 }) {
   const options = tracksToAdd(tracks, row.tracks);
   const [picked, setPicked] = useState('');
+  const [endingTrainee, setEndingTrainee] = useState<{ slug: string; title: string } | null>(null);
   const { run, busy, problem } = useMutation();
   const base = `/admin/mentors/${encodeURIComponent(row.mentor.id)}/tracks`;
   const who = `@${row.mentor.githubLogin}`;
@@ -33,12 +36,21 @@ export function MentorTracksCell({
     if (result.ok) setPicked('');
   }
 
+  async function confirmEndTrainee() {
+    if (!endingTrainee) return;
+    const target = endingTrainee;
+    const res = await run(() =>
+      sendJson(`${base}/${encodeURIComponent(target.slug)}/trainee`, 'DELETE'),
+    );
+    if (res.ok) setEndingTrainee(null);
+  }
+
   return (
     <div className="w-full min-w-0 space-y-2">
       {row.tracks.length === 0 ? (
-        <p className="muted text-sm">Chưa phụ trách track nào.</p>
+        <p className="muted text-sm">Chưa phụ trách lộ trình nào.</p>
       ) : (
-        <ul className="flex flex-wrap gap-1.5" aria-label={`Track ${who} phụ trách`}>
+        <ul className="flex flex-wrap gap-1.5" aria-label={`Lộ trình ${who} phụ trách`}>
           {row.tracks.map((t) => (
             <li
               key={t.slug}
@@ -52,20 +64,14 @@ export function MentorTracksCell({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => {
-                    // No undo on the page: ask once (learning-hub#143).
-                    if (!window.confirm(`Kết thúc Mentor tập sự của ${who} ở ${t.title}?`)) return;
-                    void run(() =>
-                      sendJson(`${base}/${encodeURIComponent(t.slug)}/trainee`, 'DELETE'),
-                    );
-                  }}
+                  onClick={() => setEndingTrainee({ slug: t.slug, title: t.title })}
                   title={
                     t.guide
                       ? `Mentor hướng dẫn: ${t.guide.displayName}`
                       : 'Chưa có mentor hướng dẫn'
                   }
-                  aria-label={`Kết thúc Mentor tập sự của ${who} ở track ${t.title}`}
-                  className="press rounded-full bg-sky-50 px-2 text-xs font-medium text-sky-800 hover:bg-sky-100 dark:bg-sky-950 dark:text-sky-200 disabled:opacity-50"
+                  aria-label={`Kết thúc Mentor tập sự của ${who} ở lộ trình ${t.title}`}
+                  className="press rounded-full bg-info-soft px-2 text-xs font-medium text-info hover:opacity-80 disabled:opacity-50"
                 >
                   tập sự · kết thúc
                 </button>
@@ -76,8 +82,8 @@ export function MentorTracksCell({
                 onClick={() =>
                   run(() => sendJson(`${base}/${encodeURIComponent(t.slug)}`, 'DELETE'))
                 }
-                aria-label={`Bỏ ${who} khỏi track ${t.title}`}
-                className="press grid size-6 place-items-center rounded-full hover:bg-brand-50 dark:hover:bg-white/10 disabled:opacity-50"
+                aria-label={`Bỏ ${who} khỏi lộ trình ${t.title}`}
+                className="press grid size-6 place-items-center rounded-full hover:bg-brand-soft disabled:opacity-50"
               >
                 <span aria-hidden>×</span>
               </button>
@@ -89,7 +95,7 @@ export function MentorTracksCell({
       {options.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           <label className="sr-only" htmlFor={`add-track-${row.mentor.id}`}>
-            Thêm track cho {who}
+            Thêm lộ trình cho {who}
           </label>
           <select
             id={`add-track-${row.mentor.id}`}
@@ -98,24 +104,38 @@ export function MentorTracksCell({
             onChange={(e) => setPicked(e.target.value)}
             className="field max-w-full min-w-0 px-2 py-1"
           >
-            <option value="">Chọn track…</option>
+            <option value="">Chọn lộ trình…</option>
             {options.map((t) => (
               <option key={t.slug} value={t.slug}>
                 {t.title}
               </option>
             ))}
           </select>
-          <button
+          <Button
             type="button"
+            variant="primary"
+            size="sm"
             onClick={add}
             disabled={busy || !picked}
             aria-busy={busy}
-            className="press rounded-md bg-brand-600 px-2.5 py-1 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
           >
             Thêm
-          </button>
+          </Button>
         </div>
       )}
+      <ConfirmDialog
+        open={endingTrainee !== null}
+        title="Kết thúc Mentor tập sự?"
+        confirmLabel="Kết thúc tập sự"
+        busy={busy}
+        onConfirm={() => void confirmEndTrainee()}
+        onCancel={() => setEndingTrainee(null)}
+      >
+        <p>
+          Xác nhận kết thúc giai đoạn Mentor tập sự của <span className="font-medium">{who}</span> ở
+          lộ trình <span className="font-medium">{endingTrainee?.title}</span>.
+        </p>
+      </ConfirmDialog>
       <ProblemAlert problem={problem} />
     </div>
   );

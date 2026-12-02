@@ -6,6 +6,7 @@ import { CommitLink } from '@/components/admin/CommitLink';
 import { diffShort } from '@/components/admin/content-version';
 import { SyncContentButton } from '@/components/admin/SyncContentButton';
 import { VersionStatusBadge } from '@/components/admin/VersionStatusBadge';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { api } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 
@@ -24,16 +25,11 @@ export default async function ContentAdminPage() {
 
   return (
     <section className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Nội dung</h1>
-          <p className="muted mt-1 max-w-2xl text-sm">
-            Đồng bộ đọc commit mới nhất của repo nội dung và tạo một bản nháp, chưa thay đổi gì với
-            thành viên. {isAdmin ? 'Bạn' : 'Admin'} mở bản nháp, xem thay đổi rồi publish.
-          </p>
-        </div>
-        <SyncContentButton knownIds={versions.map((v) => v.id)} />
-      </header>
+      <PageHeader
+        title="Nội dung"
+        description={`Đồng bộ đọc commit mới nhất của repo nội dung và tạo một bản nháp, chưa thay đổi gì với thành viên. ${isAdmin ? 'Bạn' : 'Admin'} mở bản nháp, xem thay đổi rồi publish.`}
+        actions={<SyncContentButton knownIds={versions.map((v) => v.id)} />}
+      />
 
       <section aria-labelledby="versions" className="surface rounded-xl p-5">
         <h2 id="versions" className="font-semibold">

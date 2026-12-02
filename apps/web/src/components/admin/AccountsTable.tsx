@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { AdminUserRow } from '@hub/shared';
 import { Avatar } from '@/components/ui/Avatar';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
 import { formatDateTime } from '@/lib/format';
 import {
@@ -14,6 +16,7 @@ import {
   type StatusFilter,
 } from './account-filter';
 import { ApproveButton } from './ApproveButton';
+import { memberReportHref } from './report-format';
 import { RolesCell } from './RolesCell';
 import { SuspendButton } from './SuspendButton';
 import { useApproveAccount } from './use-approve';
@@ -25,10 +28,10 @@ const TABS: { value: StatusFilter; label: string }[] = [
   { value: 'suspended', label: STATUS_LABEL.suspended },
 ];
 
-const STATUS_CLASS: Record<AdminUserRow['status'], string> = {
-  pending: 'bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200',
-  active: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-200',
-  suspended: 'bg-zinc-200 text-zinc-800 dark:bg-zinc-500/30 dark:text-zinc-200',
+const STATUS_TONE: Record<AdminUserRow['status'], 'warning' | 'success' | 'neutral'> = {
+  pending: 'warning',
+  active: 'success',
+  suspended: 'neutral',
 };
 
 /**
@@ -80,14 +83,15 @@ export function AccountsTable({ rows, meId }: { rows: AdminUserRow[]; meId: stri
           aria-label="Tìm tài khoản"
           className="field min-w-0 flex-1 bg-[var(--bg)] px-3 py-1.5 sm:max-w-xs"
         />
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
           onClick={copyEmails}
           disabled={shown.length === 0}
-          className="press rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:border-brand-500 disabled:opacity-50"
         >
           <span aria-live="polite">{copied ? '✓ Đã chép' : `Chép email (${shown.length})`}</span>
-        </button>
+        </Button>
       </div>
 
       <ProblemAlert problem={problem} />
@@ -117,12 +121,20 @@ export function AccountsTable({ rows, meId }: { rows: AdminUserRow[]; meId: stri
                       <div className="min-w-0">
                         <div className="font-medium">{row.displayName}</div>
                         {row.status === 'active' ? (
-                          <Link
-                            href={`/u/${row.githubLogin}`}
-                            className="muted text-xs hover:text-brand-600 hover:underline"
-                          >
-                            @{row.githubLogin}
-                          </Link>
+                          <div className="flex flex-wrap items-center gap-x-2 text-xs">
+                            <Link
+                              href={`/u/${row.githubLogin}`}
+                              className="muted hover:text-brand hover:underline"
+                            >
+                              @{row.githubLogin}
+                            </Link>
+                            <Link
+                              href={memberReportHref(row.githubLogin)}
+                              className="font-medium text-brand hover:underline"
+                            >
+                              Tiến độ →
+                            </Link>
+                          </div>
                         ) : (
                           <span className="muted text-xs">@{row.githubLogin}</span>
                         )}
@@ -133,9 +145,7 @@ export function AccountsTable({ rows, meId }: { rows: AdminUserRow[]; meId: stri
                     {row.email ? (
                       <div className="min-w-0">
                         <span className="font-mono text-xs">{row.email}</span>
-                        <div
-                          className={`text-xs ${row.onEmailList ? 'text-emerald-700 dark:text-emerald-300' : 'muted'}`}
-                        >
+                        <div className={`text-xs ${row.onEmailList ? 'text-success' : 'muted'}`}>
                           {row.onEmailList
                             ? '✓ Có trong danh sách CLB'
                             : 'Không có trong danh sách CLB'}
@@ -148,11 +158,7 @@ export function AccountsTable({ rows, meId }: { rows: AdminUserRow[]; meId: stri
                   <td data-label="Trạng thái" className="py-1 md:py-2 md:pr-4">
                     {row.status === 'pending' && !isApproved(row.id) ? (
                       <div className="flex items-center gap-2">
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${STATUS_CLASS.pending}`}
-                        >
-                          {STATUS_LABEL.pending}
-                        </span>
+                        <Badge tone={STATUS_TONE.pending}>{STATUS_LABEL.pending}</Badge>
                         <ApproveButton
                           onClick={() => approve(row.id)}
                           disabled={busy}
@@ -160,11 +166,9 @@ export function AccountsTable({ rows, meId }: { rows: AdminUserRow[]; meId: stri
                         />
                       </div>
                     ) : (
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${STATUS_CLASS[isApproved(row.id) ? 'active' : row.status]}`}
-                      >
+                      <Badge tone={STATUS_TONE[isApproved(row.id) ? 'active' : row.status]}>
                         {STATUS_LABEL[isApproved(row.id) ? 'active' : row.status]}
-                      </span>
+                      </Badge>
                     )}
                   </td>
                   <td data-label="Vai trò" className="py-1 md:py-2 md:pr-4 text-xs">

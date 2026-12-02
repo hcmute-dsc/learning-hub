@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { ADMIN_CERTIFICATES_LIMIT, type AdminCertificateRow, type Me } from '@hub/shared';
 import { RevokeCertificateButton } from '@/components/admin/RevokeCertificateButton';
 import { certificatePath } from '@/components/certificate/certificate';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { api } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 
@@ -17,14 +18,10 @@ export default async function AdminCertificatesPage() {
 
   return (
     <section className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold">Chứng nhận</h1>
-        <p className="muted mt-1 max-w-2xl text-sm">
-          Hub tự cấp chứng nhận khi thành viên hoàn thành mọi bài học và bài tập của một lộ trình.
-          Thu hồi khi chứng nhận không đúng (ví dụ nộp bài của người khác); lý do được ghi vào Nhật
-          ký. Hiện tối đa {ADMIN_CERTIFICATES_LIMIT} chứng nhận mới nhất.
-        </p>
-      </header>
+      <PageHeader
+        title="Chứng nhận"
+        description={`Hub tự cấp chứng nhận khi thành viên hoàn thành mọi bài học và bài tập của một lộ trình. Thu hồi khi chứng nhận không đúng (ví dụ nộp bài của người khác); lý do được ghi vào Nhật ký. Hiện tối đa ${ADMIN_CERTIFICATES_LIMIT} chứng nhận mới nhất.`}
+      />
 
       <section className="surface overflow-x-auto rounded-xl p-3 md:p-0">
         {rows.length === 0 ? (

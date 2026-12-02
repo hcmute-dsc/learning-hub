@@ -15,10 +15,13 @@ import {
   reportFiltersFromParams,
   reportFiltersSearch,
 } from '@/components/content-report/content-report-format';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { api, getMe } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 
-export const metadata: Metadata = { title: 'Báo lỗi nội dung' };
+export const metadata: Metadata = { title: 'Lỗi nội dung' };
 
 const FIELD = 'field max-w-full bg-[var(--bg)] px-3 py-1.5';
 const BUTTON =
@@ -44,14 +47,10 @@ export default async function ContentReportsPage({
 
   return (
     <section className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold">Báo lỗi nội dung</h1>
-        <p className="muted mt-1 max-w-3xl text-sm">
-          Thành viên báo lỗi từ trang bài học, bài tập và trang của lộ trình. Sửa trong repo của lộ
-          trình (hoặc tạo issue ở đó), rồi đổi sang &quot;Đã sửa&quot; hoặc &quot;Không sửa&quot;:
-          người báo nhận thông báo. Issue trên GitHub không ghi tên người báo.
-        </p>
-      </header>
+      <PageHeader
+        title="Lỗi nội dung"
+        description='Thành viên báo lỗi từ trang bài học, bài tập và trang của lộ trình. Sửa trong repo của lộ trình (hoặc tạo issue ở đó), rồi đổi sang "Đã sửa" hoặc "Không sửa": người báo nhận thông báo. Issue trên GitHub không ghi tên người báo.'
+      />
 
       <nav aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-2 text-sm">
         <Link
@@ -87,7 +86,9 @@ export default async function ContentReportsPage({
           </select>
         </label>
         {query.status && <input type="hidden" name="status" value={query.status} />}
-        <button className={BUTTON}>Xem</button>
+        <Button type="submit" variant="secondary" size="sm">
+          Lọc
+        </Button>
       </form>
 
       {data.reports.length === 0 ? (
@@ -105,12 +106,13 @@ export default async function ContentReportsPage({
   );
 }
 
-const STATUS_CLASS: Record<ContentReportRow['status'], string> = {
-  open: 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200',
-  in_progress: 'bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-200',
-  resolved: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
-  dismissed: 'bg-[var(--border)] text-[var(--muted)]',
-};
+const STATUS_TONE: Record<ContentReportRow['status'], 'warning' | 'info' | 'success' | 'neutral'> =
+  {
+    open: 'warning',
+    in_progress: 'info',
+    resolved: 'success',
+    dismissed: 'neutral',
+  };
 
 function ReportCard({
   report: r,
@@ -122,9 +124,7 @@ function ReportCard({
   return (
     <article className="surface space-y-3 rounded-xl p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${STATUS_CLASS[r.status]}`}>
-          {CONTENT_REPORT_STATUS_LABEL[r.status]}
-        </span>
+        <Badge tone={STATUS_TONE[r.status]}>{CONTENT_REPORT_STATUS_LABEL[r.status]}</Badge>
         <span className="font-medium">{CONTENT_REPORT_CATEGORY_LABEL[r.category]}</span>
         <span className="muted">·</span>
         <Link href={r.target.link} className="min-w-0 font-medium hover:underline">

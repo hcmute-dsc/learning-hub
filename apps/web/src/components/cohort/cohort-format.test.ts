@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   chipLabel,
+  cohortCodeError,
   cohortDateError,
   cohortPageHref,
   defaultMilestones,
   formatDay,
+  formatLongVietnamDay,
   inviteHref,
+  mapCohortErrors,
   nextMilestone,
   standingLabel,
   weekLabel,
@@ -145,5 +148,30 @@ describe('cohortDateError (learning-hub#227)', () => {
     expect(cohortDateError('2026-12-10', '')).toBeNull();
     expect(cohortDateError('2026-12-10', '2026-12-10')).toBeNull();
     expect(cohortDateError('2026-12-01', '2026-12-10')).toBeNull();
+  });
+});
+
+describe('cohortCodeError, formatLongVietnamDay & mapCohortErrors (#256, #274)', () => {
+  it('validates cohort codes in Vietnamese', () => {
+    expect(cohortCodeError('git-study-jam-2026')).toBeNull();
+    expect(cohortCodeError('')).toContain('mã đợt');
+    expect(cohortCodeError('Git_2026')).toContain('chữ thường');
+  });
+
+  it('formats YYYY-MM-DD with Vietnamese weekday', () => {
+    expect(formatLongVietnamDay('2026-12-07')).toBe('Thứ Hai, 07/12/2026');
+    expect(formatLongVietnamDay('2026-12-06')).toBe('Chủ Nhật, 06/12/2026');
+    expect(formatLongVietnamDay('')).toBeNull();
+  });
+
+  it('maps API error paths to field errors using 1-based milestone labels', () => {
+    const mapped = mapCohortErrors([
+      { path: 'endsOn', message: 'Ngày kết thúc phải sau ngày bắt đầu.' },
+      { path: 'milestones.0.dueOn', message: 'Hạn phải nằm trong thời gian của đợt.' },
+      { path: 'milestones.1.title', message: 'Mốc 2: thiếu tên mốc.' },
+    ]);
+    expect(mapped.endsOn).toContain('Ngày kết thúc');
+    expect(mapped.milestoneRows[0]?.dueOn).toBe('Mốc 1: Hạn phải nằm trong thời gian của đợt.');
+    expect(mapped.milestoneRows[1]?.title).toBe('Mốc 2: thiếu tên mốc.');
   });
 });

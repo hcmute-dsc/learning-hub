@@ -4,6 +4,7 @@ import type { AdminUserRow, ApprovedEmailList, Me } from '@hub/shared';
 import { AccountsTable } from '@/components/admin/AccountsTable';
 import { ApprovedEmailsForm } from '@/components/admin/ApprovedEmailsForm';
 import { PendingAccounts } from '@/components/admin/PendingAccounts';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { api } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 
@@ -27,13 +28,10 @@ export default async function MembersAdminPage() {
 
   return (
     <section className="space-y-8">
-      <header>
-        <h1 className="text-2xl font-bold">Thành viên</h1>
-        <p className="muted mt-1 max-w-2xl text-sm">
-          Tài khoản GitHub có email đã xác minh nằm trong danh sách email của CLB sẽ được duyệt tự
-          động khi đăng nhập. Các tài khoản khác chờ ở đây để mentor hoặc admin duyệt.
-        </p>
-      </header>
+      <PageHeader
+        title="Thành viên"
+        description="Tài khoản GitHub có email đã xác minh nằm trong danh sách email của CLB sẽ được duyệt tự động khi đăng nhập. Các tài khoản khác chờ ở đây để mentor hoặc admin duyệt."
+      />
 
       <section aria-labelledby="pending" className="surface rounded-xl p-5">
         <h2 id="pending" className="font-semibold">

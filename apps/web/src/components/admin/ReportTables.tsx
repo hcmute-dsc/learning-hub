@@ -1,4 +1,5 @@
 import type { ReportGroup, ReportMemberRow, ReportStats } from '@hub/shared';
+import { Badge } from '@/components/ui/Badge';
 import { formatDateTime } from '@/lib/format';
 import { cohortLabel, formatHours } from './report-format';
 
@@ -28,7 +29,7 @@ export function ReportTotals({ total }: { total: ReportStats }) {
       />
       <Tile
         value={`${total.completedTrack} (${total.completionRate}%)`}
-        label="Hoàn thành track"
+        label="Hoàn thành lộ trình"
         hint="trên số lượt ghi danh"
       />
       <Tile value={total.awaitingReview} label="Bài chờ review" hint="M6, lúc xem trang" />
@@ -50,7 +51,7 @@ export function GroupTable({ groups }: { groups: ReportGroup[] }) {
       <table className="stack-table w-full md:min-w-[56rem] text-left text-sm">
         <thead className="muted">
           <tr className="border-b border-[var(--border)]">
-            <th className={TH}>Track</th>
+            <th className={TH}>Lộ trình</th>
             <th className={TH}>Đợt</th>
             <th className={TH}>Ghi danh</th>
             <th className={TH}>Hoạt động</th>
@@ -122,7 +123,7 @@ export function MemberTable({
         <thead className="muted">
           <tr className="border-b border-[var(--border)]">
             <th className={TH}>GitHub</th>
-            <th className={TH}>Track</th>
+            <th className={TH}>Lộ trình</th>
             <th className={TH}>Đợt</th>
             <th className={TH}>Bài học (kỳ · tổng)</th>
             <th className={TH}>Bài tập (kỳ · tổng)</th>
@@ -137,14 +138,12 @@ export function MemberTable({
               className="border-[var(--border)] md:border-b md:last:border-0"
             >
               <td className="py-1 md:py-2 md:pr-4">
-                @{m.githubLogin}
-                {m.completedAt && (
-                  <span className="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-xs text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
-                    Hoàn thành
-                  </span>
-                )}
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  <span>@{m.githubLogin}</span>
+                  {m.completedAt && <Badge tone="success">Hoàn thành</Badge>}
+                </span>
               </td>
-              <td data-label="Track" className="py-1 md:py-2 md:pr-4">
+              <td data-label="Lộ trình" className="py-1 md:py-2 md:pr-4">
                 {trackTitles[m.trackSlug] ?? m.trackSlug}
               </td>
               <td

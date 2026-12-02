@@ -81,3 +81,13 @@ describe('centeredScrollLeft', () => {
     expect(centeredScrollLeft(60, 90, 300)).toBe(0);
   });
 });
+
+describe('ADMIN_TABS labels (#265)', () => {
+  it('uses distinct, page-matching labels without ambiguous "Báo cáo" / "Báo lỗi" collisions', () => {
+    const byHref = Object.fromEntries(ADMIN_TABS.map((t) => [t.href, t.label]));
+    expect(byHref['/admin/content-reports']).toBe('Lỗi nội dung');
+    expect(byHref['/admin/leaderboard']).toBe('Đăng Discord');
+    expect(byHref['/admin/reports']).toBe('Báo cáo tiến độ');
+    expect(new Set(ADMIN_TABS.map((t) => t.label)).size).toBe(ADMIN_TABS.length);
+  });
+});
