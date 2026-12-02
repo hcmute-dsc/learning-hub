@@ -13,8 +13,16 @@ import { MentorPathCard } from '@/components/mentor-path/MentorPathCard';
 import { ThanksList } from '@/components/profile/ThanksList';
 import { ShowcaseCard } from '@/components/showcase/ShowcaseCard';
 import { memberShowcaseHref } from '@/components/showcase/showcase';
-import { ROLE_LABEL, formatMonth, visibleRoles } from '@/components/profile/profile';
+import {
+  ROLE_LABEL,
+  formatMonth,
+  profileStatTiles,
+  visibleRoles,
+} from '@/components/profile/profile';
 import { Avatar } from '@/components/ui/Avatar';
+import { Badge } from '@/components/ui/Badge';
+import { ButtonLink } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { api, apiOrNotFound } from '@/lib/api';
 
 type Params = { params: Promise<{ login: string }> };
@@ -49,26 +57,7 @@ export default async function ProfilePage({ params }: Params) {
   const { stats, achievements } = profile;
 
   // The streak tile is left out when the member hid achievements (F12, /settings).
-  const tiles = [
-    ...(achievements
-      ? [
-          {
-            icon: '🔥',
-            value: achievements.streak.current,
-            label: 'Chuỗi ngày học',
-            hint: `Dài nhất ${achievements.streak.longest} ngày`,
-          },
-        ]
-      : [{ icon: '📅', value: stats.activeDays, label: 'Ngày có học' }]),
-    { icon: '📖', value: stats.lessonsCompleted, label: 'Bài học đã xong' },
-    { icon: '🛠️', value: stats.exercisesCompleted, label: 'Bài tập hoàn thành' },
-    {
-      icon: '🏁',
-      value: stats.tracksCompleted,
-      label: 'Lộ trình hoàn thành',
-      hint: achievements ? `${stats.activeDays} ngày có học` : undefined,
-    },
-  ];
+  const tiles = profileStatTiles(stats, achievements);
   const badges = achievements ? badgeCards(achievements.badges, false) : [];
 
   return (
@@ -80,7 +69,7 @@ export default async function ProfilePage({ params }: Params) {
           <p className="muted mt-0.5">
             <a
               href={`https://github.com/${profile.githubLogin}`}
-              className="hover:text-brand-600 hover:underline"
+              className="hover:text-brand hover:underline"
               rel="noopener noreferrer"
             >
               @{profile.githubLogin}
@@ -89,11 +78,8 @@ export default async function ProfilePage({ params }: Params) {
           </p>
           <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Vai trò">
             {visibleRoles(profile.roles).map((role) => (
-              <li
-                key={role}
-                className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-700"
-              >
-                {ROLE_LABEL[role]}
+              <li key={role}>
+                <Badge tone="brand">{ROLE_LABEL[role]}</Badge>
               </li>
             ))}
           </ul>
@@ -110,12 +96,10 @@ export default async function ProfilePage({ params }: Params) {
           )}
         </div>
         {profile.isMe && (
-          <Link
-            href="/settings"
-            className="press self-start rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-medium hover:border-brand-500"
-          >
-            ✏️ Chỉnh sửa hồ sơ
-          </Link>
+          <ButtonLink href="/settings" variant="secondary" size="sm" className="self-start">
+            <Icon name="edit" size="sm" />
+            Chỉnh sửa hồ sơ
+          </ButtonLink>
         )}
       </header>
 
@@ -126,12 +110,10 @@ export default async function ProfilePage({ params }: Params) {
         <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {tiles.map((tile) => (
             <li key={tile.label} className="surface lift rounded-2xl p-4">
-              <span aria-hidden className="text-2xl">
-                {tile.icon}
-              </span>
-              <p className="mt-1 text-3xl font-bold tabular-nums">{tile.value}</p>
+              <Icon name={tile.icon} size="md" className="text-brand" />
+              <p className="mt-2 text-3xl font-bold tabular-nums">{tile.value}</p>
               <p className="text-sm font-medium">{tile.label}</p>
-              {tile.hint && <p className="muted text-xs">{tile.hint}</p>}
+              {tile.hint && <p className="muted mt-0.5 text-xs">{tile.hint}</p>}
             </li>
           ))}
         </ul>

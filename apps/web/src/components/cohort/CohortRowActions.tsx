@@ -47,7 +47,7 @@ export function CohortRowActions({
         </button>
         {cohort.members === 0 && (
           <button type="button" onClick={() => setConfirming(true)} className={BUTTON}>
-            Xoá
+            Xóa
           </button>
         )}
       </div>
@@ -58,14 +58,14 @@ export function CohortRowActions({
       )}
       <ConfirmDialog
         open={confirming}
-        title={`Xoá đợt ${cohort.title}?`}
-        confirmLabel="Xoá đợt"
+        title={`Xóa đợt ${cohort.title}?`}
+        confirmLabel="Xóa đợt"
         danger
         busy={busy}
         onConfirm={remove}
         onCancel={() => setConfirming(false)}
       >
-        <p>Chưa có ai tham gia đợt này. Các mốc của đợt cũng bị xoá.</p>
+        <p>Chưa có ai tham gia đợt này. Các mốc của đợt cũng bị xóa.</p>
       </ConfirmDialog>
       <ProblemAlert problem={problem} />
     </div>
