@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReviewQueue } from '@hub/shared';
+import { Button } from '@/components/ui/Button';
 import { isFiltered, type QueueFilter } from './queue-filter';
 
 const FIELD = 'rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm';
@@ -50,9 +51,9 @@ export function QueueFilterForm({
         </>
       )}
 
-      <button className="press rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:border-brand-500">
+      <Button type="submit" variant="secondary" size="sm">
         Lọc
-      </button>
+      </Button>
       {isFiltered(filter) && (
         <Link href="/review" className="muted text-sm underline-offset-2 hover:underline">
           Bỏ lọc

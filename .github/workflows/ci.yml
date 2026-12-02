@@ -45,6 +45,9 @@ jobs:
       - run: pnpm format:check
       # CONTRIBUTING rule 2: modules/ never imports integrations/ (Nest *.module wiring aside).
       - run: node scripts/check-boundaries.mjs
+      # DESIGN-SYSTEM (learning-hub#236): no new orange-*, window.confirm or emoji icons.
+      # Old offenders are in scripts/ui-rules-baseline.json, a list that may only shrink.
+      - run: node scripts/check-ui-rules.mjs
       - run: pnpm --filter "./packages/*" build
       - run: node packages/content/dist/cli.js content-example
       - run: pnpm typecheck

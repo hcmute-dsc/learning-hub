@@ -5,6 +5,8 @@ import type { ShowcaseList } from '@hub/shared';
 import { ShowcaseCard } from '@/components/showcase/ShowcaseCard';
 import { ShowcaseFilters } from '@/components/showcase/ShowcaseFilters';
 import { parseShowcaseFilter, showcaseHref, showcaseSearch } from '@/components/showcase/showcase';
+import { ButtonLink } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { api } from '@/lib/api';
 
 export const metadata: Metadata = { title: 'Trưng bày dự án' };
@@ -61,16 +63,28 @@ export default async function ShowcasePage({
       )}
 
       {list.entries.length === 0 ? (
-        <section className="surface rounded-2xl py-12 text-center">
-          <p className="text-4xl" aria-hidden>
-            🌱
-          </p>
-          <p className="muted mt-2 text-sm">
-            {filtered || filter.member
-              ? 'Chưa có dự án nào khớp bộ lọc này.'
-              : 'Chưa có dự án nào. Dự án đầu tiên có thể là của bạn!'}
-          </p>
-        </section>
+        filtered || filter.member ? (
+          <EmptyState
+            icon="project"
+            title="Không có dự án nào khớp bộ lọc này"
+            action={
+              <ButtonLink href="/showcase" variant="secondary">
+                Bỏ lọc
+              </ButtonLink>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon="project"
+            title="Chưa có dự án nào"
+            description="Dự án cuối khóa được mentor duyệt sẽ hiện ở đây."
+            action={
+              <ButtonLink href="/tracks" variant="secondary">
+                Xem các lộ trình
+              </ButtonLink>
+            }
+          />
+        )
       ) : (
         <section aria-labelledby="projects-heading">
           <h2 id="projects-heading" className="sr-only">
