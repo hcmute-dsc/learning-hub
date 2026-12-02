@@ -9,6 +9,7 @@ import { GITHUB_LOGIN_PATTERN, TRACK_SLUG_PATTERN } from '@hub/shared';
 export interface QueueFilter {
   track: string | null;
   mentee: string | null;
+  myMentees: boolean;
 }
 
 type SearchValue = string | string[] | undefined;
@@ -21,25 +22,34 @@ function pick(value: SearchValue, pattern: RegExp, max: number): string | null {
   return trimmed.length <= max && pattern.test(trimmed) ? trimmed : null;
 }
 
+function pickFlag(value: SearchValue): boolean {
+  const v = Array.isArray(value) ? value[0] : value;
+  return v === '1' || v === 'true';
+}
+
 export function parseQueueFilter(params: {
   track?: SearchValue;
   mentee?: SearchValue;
+  myMentees?: SearchValue;
 }): QueueFilter {
+  const mentee = pick(params.mentee, GITHUB_LOGIN_PATTERN, 39);
   return {
     track: pick(params.track, TRACK_SLUG_PATTERN, 80),
-    mentee: pick(params.mentee, GITHUB_LOGIN_PATTERN, 39),
+    mentee,
+    myMentees: mentee === null && pickFlag(params.myMentees),
   };
 }
 
-/** `?track=…&mentee=…` for the API call or a link; '' when nothing is filtered. */
+/** `?track=…&mentee=…&myMentees=1` for the API call or a link; '' when nothing is filtered. */
 export function queueQuery(filter: QueueFilter): string {
   const params = new URLSearchParams();
   if (filter.track) params.set('track', filter.track);
   if (filter.mentee) params.set('mentee', filter.mentee);
+  else if (filter.myMentees) params.set('myMentees', '1');
   const query = params.toString();
   return query ? `?${query}` : '';
 }
 
 export function isFiltered(filter: QueueFilter): boolean {
-  return filter.track !== null || filter.mentee !== null;
+  return filter.track !== null || filter.mentee !== null || filter.myMentees;
 }

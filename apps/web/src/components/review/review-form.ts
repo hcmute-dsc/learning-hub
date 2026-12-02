@@ -71,6 +71,26 @@ export function validateReview(input: {
   return errors;
 }
 
+export type ReviewErrorTarget =
+  { kind: 'score'; index: number } | { kind: 'summary' } | { kind: 'outcome' } | null;
+
+/** First invalid field to focus when ReviewForm fails client validation (#261). */
+export function firstReviewErrorTarget(
+  rubric: Rubric,
+  draft: ScoreDraft,
+  errors: ReviewFormErrors & { outcome?: string },
+): ReviewErrorTarget {
+  if (errors.scores) {
+    const idx = rubric.findIndex(
+      (row) => parseScore(draft[row.criterion] ?? '', row.weight) === null,
+    );
+    if (idx >= 0) return { kind: 'score', index: idx };
+  }
+  if (errors.summary) return { kind: 'summary' };
+  if (errors.outcome) return { kind: 'outcome' };
+  return null;
+}
+
 /** The scores to send, in rubric order; call only after validateReview passed. */
 export function scoresToSend(rubric: Rubric, draft: ScoreDraft): RubricScoreInput[] {
   return rubric.map((row) => ({

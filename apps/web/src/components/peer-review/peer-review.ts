@@ -17,27 +17,41 @@ export function reviewerLabel(view: PeerReviewView): string {
   return 'Một bạn cùng học';
 }
 
-/** The form's text → the request body, or the first thing to fix. */
+/** The form's text → the request body, or the first thing to fix (with target field to focus, #261). */
 export function buildPeerReview(
   rubric: { criterion: string }[],
   notes: string[],
   summary: string,
-): { ok: true; input: PeerReviewInput } | { ok: false; error: string } {
+): { ok: true; input: PeerReviewInput } | { ok: false; error: string; field: 'summary' | number } {
   const text = summary.trim();
-  if (!text) return { ok: false, error: 'Hãy viết nhận xét chung.' };
+  if (!text) return { ok: false, error: 'Hãy viết nhận xét chung.', field: 'summary' };
   if (text.length > PEER_SUMMARY_MAX) {
-    return { ok: false, error: `Nhận xét chung tối đa ${PEER_SUMMARY_MAX} ký tự.` };
+    return {
+      ok: false,
+      error: `Nhận xét chung tối đa ${PEER_SUMMARY_MAX} ký tự.`,
+      field: 'summary',
+    };
   }
   const lines = rubric.map((line, i) => ({ criterion: line.criterion, note: notes[i] ?? '' }));
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (line.note.trim().length > PEER_NOTE_MAX) {
-      return { ok: false, error: `Góp ý cho "${line.criterion}" tối đa ${PEER_NOTE_MAX} ký tự.` };
+      return {
+        ok: false,
+        error: `Góp ý cho "${line.criterion}" tối đa ${PEER_NOTE_MAX} ký tự.`,
+        field: i,
+      };
     }
   }
   return {
     ok: true,
     input: { notes: lines.map((l) => ({ ...l, note: l.note.trim() })), summary: text },
   };
+}
+
+/** Confirmation copy shown after a peer review is sent (#261). */
+export function peerReviewSentMessage(doneToday: number, dailyLimit: number): string {
+  return `Đã gửi góp ý (${Math.min(doneToday + 1, dailyLimit)}/${dailyLimit} bài hôm nay).`;
 }
 
 export type FeedbackTone = 'good' | 'warn' | 'muted';

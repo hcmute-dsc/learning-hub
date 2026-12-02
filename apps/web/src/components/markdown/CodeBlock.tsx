@@ -35,7 +35,9 @@ export function CodeBlock(props: ComponentPropsWithoutRef<'pre'>) {
         type="button"
         onClick={copy}
         aria-label="Chép đoạn code"
-        className="press absolute top-2 right-2 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 font-sans text-xs opacity-80 transition-opacity group-hover/code:opacity-100 hover:border-brand-500 focus-visible:opacity-100 sm:opacity-0"
+        className={`press absolute top-2 right-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-sans text-xs transition-opacity group-hover/code:opacity-100 hover:border-brand-500 focus-visible:opacity-100 ${
+          state === 'idle' ? 'opacity-80 [@media(hover:hover)]:opacity-0' : 'opacity-100'
+        }`}
       >
         <span aria-live="polite">{label}</span>
       </button>

@@ -5,6 +5,7 @@ import {
   feedbackBadges,
   helpfulLockReason,
   peerAnchor,
+  peerReviewSentMessage,
   reviewerLabel,
 } from './peer-review';
 
@@ -49,12 +50,21 @@ describe('buildPeerReview', () => {
     });
   });
 
-  it('asks for an overall comment of reasonable length', () => {
+  it('asks for an overall comment of reasonable length and names the field to focus (#261)', () => {
     expect(buildPeerReview(rubric, [], '   ')).toEqual({
       ok: false,
       error: 'Hãy viết nhận xét chung.',
+      field: 'summary',
     });
-    expect(buildPeerReview(rubric, [], 'x'.repeat(PEER_SUMMARY_MAX + 1)).ok).toBe(false);
+    expect(buildPeerReview(rubric, [], 'x'.repeat(PEER_SUMMARY_MAX + 1))).toMatchObject({
+      ok: false,
+      field: 'summary',
+    });
+  });
+
+  it('formats the sent confirmation copy (#261)', () => {
+    expect(peerReviewSentMessage(0, 3)).toBe('Đã gửi góp ý (1/3 bài hôm nay).');
+    expect(peerReviewSentMessage(3, 3)).toBe('Đã gửi góp ý (3/3 bài hôm nay).');
   });
 
   it('names the anchor the bell links to', () => {

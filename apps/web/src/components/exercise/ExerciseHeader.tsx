@@ -1,32 +1,33 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
 import type { CompletedReview, Difficulty, ExerciseType, ExerciseView } from '@hub/shared';
 import { ReportContentButton } from '@/components/content-report/ReportContentButton';
 import { Breadcrumbs } from '@/components/learn/Breadcrumbs';
 import { lessonHref, moduleHref } from '@/components/learn/links';
+import { Badge } from '@/components/ui/Badge';
 import { HexIcon } from '@/components/ui/HexIcon';
+import type { IconName } from '@/components/ui/icon-meanings';
+import type { Tone } from '@/components/ui/tone';
 import { DIFFICULTY_LABEL, EXERCISE_TYPE_LABEL } from '@/lib/labels';
 import { ExerciseStateBadge } from './ExerciseStateBadge';
 import { ExerciseStatusBanner } from './ExerciseStatusBanner';
 
-/** A small symbol per type; the text label next to it carries the meaning. */
-const TYPE_ICON: Record<ExerciseType, string> = {
-  code: '</>',
-  quiz: '?',
-  project: '◆',
-  self_check: '☑',
+const TYPE_ICON: Record<ExerciseType, IconName> = {
+  code: 'code',
+  quiz: 'quiz',
+  project: 'project',
+  self_check: 'check',
 };
 
-/** Easy → green, medium → amber, hard → red, like Exercism's difficulty chips. */
-const DIFFICULTY_CLASS: Record<Difficulty, string> = {
-  easy: 'border-emerald-300 text-emerald-800 dark:border-emerald-700 dark:text-emerald-200',
-  medium: 'border-amber-300 text-amber-800 dark:border-amber-700 dark:text-amber-200',
-  hard: 'border-red-300 text-red-800 dark:border-red-700 dark:text-red-200',
+/** Easy uses info (sky) so it never collides with green "Hoàn thành" (#254). */
+const DIFFICULTY_TONE: Record<Difficulty, Tone> = {
+  easy: 'info',
+  medium: 'warning',
+  hard: 'danger',
 };
 
 /**
  * Breadcrumb, title, info chips and the status banner of an exercise
- * (INFORMATION-ARCHITECTURE §6 header).
+ * (INFORMATION-ARCHITECTURE §6 header, #254).
  */
 export function ExerciseHeader({
   exercise,
@@ -54,40 +55,34 @@ export function ExerciseHeader({
 
       <div className="flex items-start gap-4">
         <span className="hidden sm:block">
-          <HexIcon label={trackIcon} size={60} className="motion-pop" />
+          <HexIcon label={trackIcon} size={60} />
         </span>
         <div className="min-w-0">
-          <h1 className="text-3xl leading-tight font-bold sm:text-4xl">{exercise.title}</h1>
+          <h1 className="text-2xl leading-tight font-bold sm:text-3xl">{exercise.title}</h1>
           <ul aria-label="Thông tin bài tập" className="mt-3 flex flex-wrap items-center gap-2">
             <li>
               <ExerciseStateBadge state={exercise.state} />
             </li>
             <li>
-              <Chip className="border-transparent bg-brand-50 font-medium text-brand-700">
-                <span aria-hidden className="font-mono">
-                  {TYPE_ICON[exercise.type]}
-                </span>
+              <Badge tone="neutral" icon={TYPE_ICON[exercise.type]}>
                 {EXERCISE_TYPE_LABEL[exercise.type]}
-              </Chip>
+              </Badge>
             </li>
             <li>
-              <Chip className={DIFFICULTY_CLASS[exercise.difficulty]}>
+              <Badge tone={DIFFICULTY_TONE[exercise.difficulty]}>
                 Độ khó: {DIFFICULTY_LABEL[exercise.difficulty]}
-              </Chip>
+              </Badge>
             </li>
             {exercise.requiresReview && (
               <li>
-                <Chip className="muted border-[var(--border)]">
-                  <span aria-hidden>👀</span>Có mentor review
-                </Chip>
+                <Badge tone="neutral" icon="inReview">
+                  Có mentor review
+                </Badge>
               </li>
             )}
             {exercise.attempts > 0 && (
               <li>
-                <Chip className="muted border-[var(--border)]">
-                  <span aria-hidden>↻</span>
-                  {exercise.attempts} lần nộp
-                </Chip>
+                <Badge tone="neutral">{exercise.attempts} lần nộp</Badge>
               </li>
             )}
           </ul>
@@ -96,7 +91,7 @@ export function ExerciseHeader({
               Thuộc bài học:{' '}
               <Link
                 href={lessonHref(exercise.lesson.id)}
-                className="font-medium underline underline-offset-2 hover:text-brand-700"
+                className="font-medium underline underline-offset-2 hover:text-brand"
               >
                 {exercise.lesson.title}
               </Link>
@@ -114,15 +109,5 @@ export function ExerciseHeader({
 
       <ExerciseStatusBanner state={exercise.state} lockedBy={exercise.lockedBy} review={review} />
     </header>
-  );
-}
-
-function Chip({ className, children }: { className: string; children: ReactNode }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs whitespace-nowrap ${className}`}
-    >
-      {children}
-    </span>
   );
 }

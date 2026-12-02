@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canPraise,
   emptyScores,
+  firstReviewErrorTarget,
   formatWaiting,
   liveTotal,
   parseScore,
@@ -86,6 +87,19 @@ describe('validateReview', () => {
         summary: '',
       }),
     ).toEqual({});
+  });
+
+  it('identifies the first invalid field to focus (#261)', () => {
+    expect(
+      firstReviewErrorTarget(rubric, { Schema: '50', Query: '' }, { scores: 'Thiếu điểm' }),
+    ).toEqual({ kind: 'score', index: 1 });
+    expect(
+      firstReviewErrorTarget(rubric, { Schema: '50', Query: '40' }, { summary: 'Thiếu nhận xét' }),
+    ).toEqual({ kind: 'summary' });
+    expect(
+      firstReviewErrorTarget(rubric, { Schema: '50', Query: '40' }, { outcome: 'Chọn kết quả' }),
+    ).toEqual({ kind: 'outcome' });
+    expect(firstReviewErrorTarget(rubric, { Schema: '50', Query: '40' }, {})).toBeNull();
   });
 });
 

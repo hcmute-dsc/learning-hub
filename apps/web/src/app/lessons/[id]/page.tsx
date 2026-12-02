@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { LessonView } from '@hub/shared';
 import { ReportContentButton } from '@/components/content-report/ReportContentButton';
 import { Breadcrumbs } from '@/components/learn/Breadcrumbs';
+import { LearnLayout } from '@/components/learn/LearnLayout';
 import { LessonNav } from '@/components/learn/LessonNav';
 import { LessonStatusBadge } from '@/components/learn/LessonStatusBadge';
 import { moduleHref } from '@/components/learn/links';
@@ -13,6 +14,7 @@ import { editOnGitHubUrl, trackContentLinks } from '@/components/markdown/conten
 import { InlineMarkdown } from '@/components/markdown/InlineMarkdown';
 import { Markdown } from '@/components/markdown/Markdown';
 import { QaSection } from '@/components/qa/QaSection';
+import { Icon } from '@/components/ui/Icon';
 import { apiOrNotFound, getMe } from '@/lib/api';
 import { lessonMetadata } from '@/lib/seo';
 import { loadDownloadLinks, loadTrack, loadTrackProgress } from '@/lib/track';
@@ -29,8 +31,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 /**
- * Lesson page (INFORMATION-ARCHITECTURE §5). Wide screens: track outline on the left,
- * the lesson in a readable column. Phones: the outline folds into a box above the text.
+ * Lesson page (INFORMATION-ARCHITECTURE §5, #249, #254). Shares LearnLayout with ExercisePage:
+ * track outline on the left from lg, one centered reading column.
  */
 export default async function LessonPage({ params }: Params) {
   const { id } = await params;
@@ -46,71 +48,72 @@ export default async function LessonPage({ params }: Params) {
   const sidebar = <TrackSidebar track={track} progress={progress} currentId={lesson.id} />;
 
   return (
-    // Wide page, but the reading column stops at 60rem so lines stay readable; the
-    // outline + text pair is centred (see `.page-wide` in globals.css).
-    <div className="page-wide lg:grid lg:grid-cols-[17rem_minmax(0,60rem)] lg:justify-center lg:gap-10">
-      <aside className="hidden lg:block">
-        <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-2 pb-6">
-          {sidebar}
-        </div>
-      </aside>
-
-      <article className="min-w-0 space-y-8">
-        <header>
-          <Breadcrumbs
-            items={[
-              { label: 'Lộ trình', href: '/tracks' },
-              { label: lesson.track.title, href: `/tracks/${lesson.track.slug}` },
-              {
-                label: lesson.module.title,
-                href: moduleHref(lesson.track.slug, lesson.module.slug),
-              },
-            ]}
-          />
-          <h1 className="mt-3 text-3xl font-bold leading-tight sm:text-4xl">{lesson.title}</h1>
-          {lesson.summary && (
-            <p className="muted mt-3 text-lg leading-relaxed">
-              <InlineMarkdown text={lesson.summary} />
-            </p>
-          )}
-          <div className="muted mt-3 flex flex-wrap items-center gap-3 text-sm">
-            <LessonStatusBadge status={lesson.progress} />
-            {lesson.estMinutes && <span>⏱ {lesson.estMinutes} phút đọc</span>}
-            {editUrl && (
-              <a href={editUrl} rel="noopener noreferrer" className="hover:underline">
-                ✎ Sửa trên GitHub
-              </a>
-            )}
-            <ReportContentButton
-              target={{ kind: 'lesson', id: lesson.id }}
-              title={lesson.title}
-              trackTitle={lesson.track.title}
-            />
-          </div>
-          <details className="surface mt-5 rounded-xl p-4 lg:hidden">
-            <summary className="cursor-pointer font-medium">Mục lục lộ trình</summary>
-            <div className="mt-3">{sidebar}</div>
-          </details>
-        </header>
-
-        <Markdown
-          source={lesson.bodyMd}
-          origin={lesson.source}
-          glossary={{ trackSlug: lesson.track.slug, terms: lesson.terms ?? [] }}
-          downloads={downloads}
-          trackLinks={trackContentLinks(track)}
-          pageTitle={lesson.title}
+    <LearnLayout sidebar={sidebar} className="space-y-8">
+      <header>
+        <Breadcrumbs
+          items={[
+            { label: 'Lộ trình', href: '/tracks' },
+            { label: lesson.track.title, href: `/tracks/${lesson.track.slug}` },
+            {
+              label: lesson.module.title,
+              href: moduleHref(lesson.track.slug, lesson.module.slug),
+            },
+          ]}
         />
+        <h1 className="mt-3 text-2xl leading-tight font-bold sm:text-3xl">{lesson.title}</h1>
+        {lesson.summary && (
+          <p className="muted mt-3 text-base leading-relaxed sm:text-lg">
+            <InlineMarkdown text={lesson.summary} />
+          </p>
+        )}
+        <div className="muted mt-3 flex flex-wrap items-center gap-3 text-sm">
+          <LessonStatusBadge status={lesson.progress} />
+          {lesson.estMinutes && (
+            <span className="inline-flex items-center gap-1">
+              <Icon name="duration" size="sm" />
+              {lesson.estMinutes} phút đọc
+            </span>
+          )}
+          {editUrl && (
+            <a
+              href={editUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 hover:underline"
+            >
+              <Icon name="edit" size="sm" />
+              Sửa trên GitHub
+            </a>
+          )}
+          <ReportContentButton
+            target={{ kind: 'lesson', id: lesson.id }}
+            title={lesson.title}
+            trackTitle={lesson.track.title}
+          />
+        </div>
+        <details className="surface mt-5 rounded-xl p-4 lg:hidden">
+          <summary className="cursor-pointer font-medium">Mục lục lộ trình</summary>
+          <div className="mt-3">{sidebar}</div>
+        </details>
+      </header>
 
-        <NewWords trackSlug={lesson.track.slug} terms={lesson.terms ?? []} />
+      <Markdown
+        source={lesson.bodyMd}
+        origin={lesson.source}
+        glossary={{ trackSlug: lesson.track.slug, terms: lesson.terms ?? [] }}
+        downloads={downloads}
+        trackLinks={trackContentLinks(track)}
+        pageTitle={lesson.title}
+      />
 
-        <section className="surface space-y-5 rounded-xl p-5">
-          <MarkLessonDone lessonId={lesson.id} status={lesson.progress} />
-          <RelatedExercises exercises={lesson.exercises} />
-        </section>
-        <LessonNav previous={lesson.previous} next={lesson.next} />
-        <QaSection target={{ kind: 'lesson', id: lesson.id }} />
-      </article>
-    </div>
+      <NewWords trackSlug={lesson.track.slug} terms={lesson.terms ?? []} />
+
+      <section className="surface space-y-5 rounded-xl p-5">
+        <MarkLessonDone lessonId={lesson.id} status={lesson.progress} next={lesson.next} />
+        <RelatedExercises exercises={lesson.exercises} />
+      </section>
+      <LessonNav previous={lesson.previous} next={lesson.next} />
+      <QaSection target={{ kind: 'lesson', id: lesson.id }} />
+    </LearnLayout>
   );
 }
