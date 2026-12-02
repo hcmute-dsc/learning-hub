@@ -2,17 +2,18 @@
 
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { linkSubmissionSchema, type LinkSubmissionInput, type SubmissionView } from '@hub/shared';
+import { Alert } from '@/components/ui/Alert';
+import { Button } from '@/components/ui/Button';
+import { FormField } from '@/components/ui/FormField';
+import { controlClass } from '@/components/ui/form-field';
 import { sendJson } from '@/lib/client-api';
 import { SUBMISSION_STATUS_LABEL } from '@/lib/labels';
 import { useMutation } from '@/lib/use-mutation';
-import { CheckIcon } from './CheckIcon';
+import { submissionNextStep } from './exercise-status';
 import { ProblemAlert } from './ProblemAlert';
 
-/** Text field style shared by the URL and note fields. */
-const FIELD_CLASS = 'field mt-1.5 w-full px-3 py-2 hover:border-brand-500/60';
-
 /**
- * Submit a link (code and project exercises): POST /exercises/:id/submissions.
+ * Submit a link (code and project exercises): POST /exercises/:id/submissions (#249).
  *
  * FRONTEND-DESIGN §7: one `Idempotency-Key` per submit attempt. A retry of the same
  * attempt (same URL and note, e.g. after a network error) reuses the key, so the API
@@ -22,13 +23,16 @@ export function LinkSubmitForm({
   exerciseId,
   urlLabel,
   urlPlaceholder,
+  urlHint = 'Repo phải public. Dán link repo hoặc PR.',
 }: {
   exerciseId: string;
   urlLabel: string;
   urlPlaceholder: string;
+  urlHint?: string;
 }) {
   const { run, busy, problem, setProblem } = useMutation();
   const fieldId = useId();
+  const urlRef = useRef<HTMLInputElement>(null);
   const attemptKey = useRef<string | null>(null);
   const [url, setUrl] = useState('');
   const [note, setNote] = useState('');
@@ -49,6 +53,7 @@ export function LinkSubmitForm({
     const parsed = linkSubmissionSchema.safeParse({ url, note: note.trim() || undefined });
     if (!parsed.success) {
       setUrlError('Hãy nhập một đường dẫn đầy đủ, bắt đầu bằng https://');
+      urlRef.current?.focus();
       return;
     }
     setUrlError(null);
@@ -70,73 +75,61 @@ export function LinkSubmitForm({
     setNote('');
   }
 
-  const urlId = `${fieldId}-url`;
-  const noteId = `${fieldId}-note`;
-  const errorId = `${fieldId}-url-error`;
-
   return (
-    <form onSubmit={submit} noValidate className="space-y-3">
-      <div>
-        <label htmlFor={urlId} className="block text-sm font-medium">
-          {urlLabel}
-        </label>
-        <input
-          id={urlId}
-          type="url"
-          inputMode="url"
-          required
-          maxLength={500}
-          value={url}
-          onChange={(e) => edit(setUrl, e.target.value)}
-          placeholder={urlPlaceholder}
-          aria-invalid={urlError !== null}
-          aria-describedby={urlError ? errorId : undefined}
-          className={`${FIELD_CLASS} font-mono ${urlError ? 'border-danger' : ''}`}
-        />
-        {urlError && (
-          <p id={errorId} className="motion-fade-up mt-1 text-sm text-red-700 dark:text-red-300">
-            <span aria-hidden>⚠ </span>
-            {urlError}
-          </p>
+    <form onSubmit={submit} noValidate className="space-y-4">
+      <FormField
+        id={`${fieldId}-url`}
+        label={urlLabel}
+        hint={urlHint}
+        error={urlError ?? undefined}
+      >
+        {(a11y) => (
+          <input
+            {...a11y}
+            ref={urlRef}
+            type="url"
+            inputMode="url"
+            required
+            maxLength={500}
+            value={url}
+            onChange={(e) => edit(setUrl, e.target.value)}
+            placeholder={urlPlaceholder}
+            className={`${controlClass(urlError !== null)} font-mono`}
+          />
         )}
-      </div>
-      <div>
-        <label htmlFor={noteId} className="block text-sm font-medium">
-          Ghi chú cho mentor <span className="muted font-normal">(không bắt buộc)</span>
-        </label>
-        <textarea
-          id={noteId}
-          rows={3}
-          maxLength={2000}
-          value={note}
-          onChange={(e) => edit(setNote, e.target.value)}
-          className={FIELD_CLASS}
-        />
-      </div>
+      </FormField>
 
-      <button
+      <FormField id={`${fieldId}-note`} label="Ghi chú cho mentor (không bắt buộc)">
+        {(a11y) => (
+          <textarea
+            {...a11y}
+            rows={3}
+            maxLength={2000}
+            value={note}
+            onChange={(e) => edit(setNote, e.target.value)}
+            className={controlClass()}
+          />
+        )}
+      </FormField>
+
+      <Button
         type="submit"
+        variant="primary"
         disabled={busy}
         aria-busy={busy}
-        className="press w-full rounded-lg bg-brand-600 px-4 py-2.5 font-semibold text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+        className="w-full sm:w-auto"
       >
         {busy ? 'Đang nộp…' : 'Nộp bài'}
-      </button>
+      </Button>
 
       <div aria-live="polite">
         {submitted && (
-          <p className="flex items-start gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3 font-medium text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">
-            <span
-              aria-hidden
-              className="motion-pop grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-white"
-            >
-              <CheckIcon className="h-3.5 w-3.5" />
-            </span>
-            <span>
-              Đã nộp lần thứ {submitted.attempt}. Trạng thái:{' '}
-              {SUBMISSION_STATUS_LABEL[submitted.status]}.
-            </span>
-          </p>
+          <Alert
+            tone="success"
+            title={`Đã nộp lần thứ ${submitted.attempt} · ${SUBMISSION_STATUS_LABEL[submitted.status]}`}
+          >
+            <p>{submissionNextStep(submitted.status)}</p>
+          </Alert>
         )}
       </div>
       <ProblemAlert problem={problem} />

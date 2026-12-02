@@ -68,11 +68,19 @@ export class ReviewsService {
     const now = this.clock.now();
     const targetHours = this.env.REVIEW_TARGET_HOURS;
     const overdueBefore = new Date(now.getTime() - targetHours * 3_600_000);
-    const [rows, counts, tracks, mentorship] = await Promise.all([
-      this.submissions.awaitingReview(query),
-      this.submissions.awaitingReviewCounts(query, overdueBefore),
+    const [tracks, mentorship] = await Promise.all([
       this.catalog.activeTracks(),
       this.mentees.forMentor(viewer.id, now),
+    ]);
+    const myMentees = Boolean(query.myMentees && !query.mentee);
+    const filter = {
+      track: query.track,
+      mentee: query.mentee,
+      ...(myMentees ? { userIds: mentorship.mentees.map((m) => m.id) } : {}),
+    };
+    const [rows, counts] = await Promise.all([
+      this.submissions.awaitingReview(filter),
+      this.submissions.awaitingReviewCounts(filter, overdueBefore),
     ]);
     const [members, open] = await Promise.all([
       this.people.byIds(rows.map((r) => r.userId)),
@@ -89,7 +97,7 @@ export class ReviewsService {
     );
     return {
       targetHours,
-      filters: { track: query.track ?? null, mentee: query.mentee ?? null },
+      filters: { track: query.track ?? null, mentee: query.mentee ?? null, myMentees },
       stats: {
         ...counts,
         // Rows are oldest first, so the first one has waited longest.

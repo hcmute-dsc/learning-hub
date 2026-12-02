@@ -51,10 +51,11 @@ function rubricOf(exercise: ExerciseContext): { criterion: string; weight: numbe
   }));
 }
 
-/** Review queue filters: a track slug and/or the GitHub login of the member who submitted. */
+/** Review queue filters: a track slug, one member's login, and/or a set of mentee user ids. */
 export interface QueueFilter {
   track?: string;
   mentee?: string;
+  userIds?: string[];
 }
 
 /** The `where` of the review queue (exported for its unit test). */
@@ -66,6 +67,7 @@ export function awaitingReviewWhere(filter: QueueFilter): Prisma.SubmissionWhere
     ...(filter.mentee
       ? { user: { githubLogin: { equals: filter.mentee, mode: 'insensitive' as const } } }
       : {}),
+    ...(filter.userIds !== undefined ? { userId: { in: filter.userIds } } : {}),
   };
 }
 

@@ -3,23 +3,19 @@ import type { CompletedReview, ExerciseState, SubmissionStatus } from '@hub/shar
 /**
  * Which colored message an exercise or a submission gets, kept out of the components
  * so the rules have a unit test (exercise-status.test.ts). Color is only extra: every
- * tone is shown together with words (FRONTEND-DESIGN §9).
+ * tone is shown together with words (FRONTEND-DESIGN §9, DESIGN-SYSTEM.md).
  */
 
 export type Tone = 'neutral' | 'info' | 'review' | 'warning' | 'success' | 'danger';
 
 /** Border, background and text color of a box in each tone, light and dark (AA contrast). */
 export const TONE_CLASS: Record<Tone, string> = {
-  neutral: 'border-[var(--border)] bg-[var(--code-bg)]',
-  info: 'border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100',
-  review:
-    'border-violet-300 bg-violet-50 text-violet-900 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-100',
-  warning:
-    'border-orange-300 bg-orange-50 text-orange-900 dark:border-orange-800 dark:bg-orange-950 dark:text-orange-100',
-  success:
-    'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100',
-  danger:
-    'border-red-300 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100',
+  neutral: 'border-neutral-line bg-neutral-soft text-neutral',
+  info: 'border-info-line bg-info-soft text-info',
+  review: 'border-info-line bg-info-soft text-info',
+  warning: 'border-warning-line bg-warning-soft text-warning',
+  success: 'border-success-line bg-success-soft text-success',
+  danger: 'border-danger-line bg-danger-soft text-danger',
 };
 
 export interface StatusBanner {
@@ -29,9 +25,9 @@ export interface StatusBanner {
 }
 
 /**
- * The banner under the exercise title. States the member can act on, or should wait
- * for, get one; `not_started` and `attempted` do not, because the action panel already
- * says what to do next.
+ * The banner under the exercise title. States the member can act on or wait for get one;
+ * `not_started`, `attempted`, and `completed` do not (#254: completed already has the
+ * header badge and one compact line inside "Làm bài").
  */
 export function statusBanner(state: ExerciseState): StatusBanner | null {
   switch (state) {
@@ -59,15 +55,23 @@ export function statusBanner(state: ExerciseState): StatusBanner | null {
         title: 'Mentor yêu cầu sửa',
         body: 'Đọc nhận xét của mentor bên dưới, sửa bài rồi nộp lại đường dẫn ở phần “Làm bài”.',
       };
-    case 'completed':
-      return {
-        tone: 'success',
-        title: 'Hoàn thành rồi!',
-        body: 'Làm tốt lắm. Bạn vẫn có thể xem lại đề bài và lịch sử nộp bài bất cứ lúc nào.',
-      };
     default:
       return null;
   }
+}
+
+/** Post-submit guidance telling the learner who checks next, roughly how long, and where alerts go (#249). */
+export function submissionNextStep(status: SubmissionStatus): string {
+  if (status === 'awaiting_review') {
+    return 'Mentor sẽ review trong khoảng 3 ngày. Bạn sẽ nhận thông báo ở chuông và email.';
+  }
+  if (status === 'submitted' || status === 'testing') {
+    return 'Hệ thống đang chấm tự động. Kết quả sẽ cập nhật ngay trên trang này.';
+  }
+  if (status === 'passed' || status === 'approved') {
+    return 'Bài nộp đã đạt. Bạn có thể chuyển sang bài tiếp theo.';
+  }
+  return 'Xem chi tiết trong lịch sử nộp bài bên dưới.';
 }
 
 /** Tone of one past submission in the attempt history. */
@@ -89,15 +93,14 @@ export function submissionTone(status: SubmissionStatus): Tone {
 }
 
 /**
- * The mentor review the status banner talks about: the newest finished review, only
- * while it explains the current state (needs changes, or completed by an approval).
- * While a new attempt waits for review, an older "Cần sửa" would only confuse.
+ * The mentor review the status banner talks about: the newest finished review while the
+ * banner is explaining why changes were requested (`needs_changes`).
  */
 export function bannerReview(
   state: ExerciseState,
   submissions: { id: string; review: CompletedReview | null }[],
 ): { submissionId: string; review: CompletedReview } | null {
-  if (state !== 'needs_changes' && state !== 'completed') return null;
+  if (state !== 'needs_changes') return null;
   for (const s of submissions) {
     if (s.review) return { submissionId: s.id, review: s.review };
   }

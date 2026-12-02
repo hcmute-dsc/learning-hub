@@ -1,18 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import { bannerReview, statusBanner, submissionTone } from './exercise-status';
+import {
+  TONE_CLASS,
+  bannerReview,
+  statusBanner,
+  submissionNextStep,
+  submissionTone,
+} from './exercise-status';
 
 describe('statusBanner', () => {
-  it('has no banner while the panel already says what to do', () => {
+  it('has no banner while the panel or header already states the status (#254)', () => {
     expect(statusBanner('not_started')).toBeNull();
     expect(statusBanner('attempted')).toBeNull();
+    expect(statusBanner('completed')).toBeNull();
   });
 
-  it('gives each waiting or finished state its own tone', () => {
+  it('gives each waiting or blocked state its own tone', () => {
     expect(statusBanner('locked')?.tone).toBe('neutral');
     expect(statusBanner('testing')?.tone).toBe('info');
     expect(statusBanner('in_review')?.tone).toBe('review');
     expect(statusBanner('needs_changes')?.tone).toBe('warning');
-    expect(statusBanner('completed')?.tone).toBe('success');
+  });
+});
+
+describe('TONE_CLASS', () => {
+  it('uses semantic design-system tokens without raw palette or dark overrides', () => {
+    for (const cls of Object.values(TONE_CLASS)) {
+      expect(cls).not.toMatch(/dark:|orange-|emerald-|violet-|red-|sky-|amber-/);
+    }
+  });
+});
+
+describe('submissionNextStep (#249)', () => {
+  it('tells the learner who reviews, roughly how long, and where notifications arrive', () => {
+    const msg = submissionNextStep('awaiting_review');
+    expect(msg).toMatch(/Mentor/i);
+    expect(msg).toMatch(/3 ngày/);
+    expect(msg).toMatch(/chuông/);
+    expect(msg).toMatch(/email/);
   });
 });
 
@@ -45,9 +69,9 @@ describe('bannerReview', () => {
     { id: 's1', review },
   ];
 
-  it('picks the newest finished review when it explains the state', () => {
+  it('picks the newest finished review only when changes were requested (#254)', () => {
     expect(bannerReview('needs_changes', history)).toEqual({ submissionId: 's1', review });
-    expect(bannerReview('completed', history)?.submissionId).toBe('s1');
+    expect(bannerReview('completed', history)).toBeNull();
   });
 
   it('stays quiet while a new attempt waits for review', () => {

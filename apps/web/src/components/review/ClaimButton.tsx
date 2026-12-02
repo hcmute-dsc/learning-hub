@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import type { OpenReview } from '@hub/shared';
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
+import { Button } from '@/components/ui/Button';
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
 
@@ -32,17 +33,17 @@ export function ClaimButton({
 
   return (
     <div>
-      <button
+      <Button
         type="button"
+        variant="primary"
+        size={compact ? 'sm' : 'md'}
+        block={!compact}
         onClick={claim}
         disabled={busy}
         aria-busy={busy}
-        className={`press rounded-lg bg-brand-600 font-semibold whitespace-nowrap text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 ${
-          compact ? 'px-3 py-1.5 text-sm' : 'w-full px-4 py-2.5'
-        }`}
       >
         {busy ? 'Đang nhận…' : 'Nhận review'}
-      </button>
+      </Button>
       <ProblemAlert problem={problem} />
     </div>
   );

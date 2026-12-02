@@ -33,11 +33,7 @@ export function QueueStats({ stats }: { stats: ReviewQueueStats }) {
       {tiles.map((t) => (
         <div key={t.label} className="surface rounded-xl px-4 py-3">
           <dt className="muted text-xs">{t.label}</dt>
-          <dd
-            className={`mt-1 text-xl font-semibold ${
-              t.warn ? 'text-orange-700 dark:text-orange-300' : ''
-            }`}
-          >
+          <dd className={`mt-1 text-xl font-semibold ${t.warn ? 'text-warning' : ''}`}>
             {t.value}
           </dd>
         </div>
