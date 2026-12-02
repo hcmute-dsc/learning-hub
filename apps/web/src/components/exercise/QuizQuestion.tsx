@@ -53,7 +53,11 @@ export function QuizQuestion({
   feedback,
 }: {
   question: QuizQuestionView;
-  number: number;
+  /**
+   * Position in a quiz. Leave it out when the question stands alone (a spaced-review
+   * card, learning-hub#303): no number is shown, only the ✓/✗ after grading.
+   */
+  number?: number;
   value: QuizDraft[string] | undefined;
   onChange: (value: QuizDraft[string]) => void;
   /** Set once the attempt is graded; the inputs are then read-only */
@@ -71,7 +75,7 @@ export function QuizQuestion({
       <legend className="float-left flex w-full items-start gap-3">
         <QuestionNumber number={number} feedback={feedback} />
         <span className="min-w-0 pt-0.5 font-medium">
-          <span className="sr-only">Câu {number}. </span>
+          {number !== undefined && <span className="sr-only">Câu {number}. </span>}
           <span className="whitespace-pre-wrap">
             <InlineText text={question.prompt} />
           </span>
@@ -118,8 +122,9 @@ export function QuizQuestion({
   );
 }
 
-function QuestionNumber({ number, feedback }: { number: number; feedback: Feedback | null }) {
+function QuestionNumber({ number, feedback }: { number?: number; feedback: Feedback | null }) {
   if (feedback === null) {
+    if (number === undefined) return null;
     return (
       <span
         aria-hidden
@@ -228,7 +233,7 @@ function ShortTextAnswer({
   feedback,
 }: {
   id: string;
-  number: number;
+  number?: number;
   value: string;
   onChange: (value: string) => void;
   feedback: Feedback | null;
@@ -237,7 +242,7 @@ function ShortTextAnswer({
   return (
     <>
       <label htmlFor={id} className="sr-only">
-        Câu trả lời cho câu {number}
+        {number === undefined ? 'Câu trả lời' : `Câu trả lời cho câu ${number}`}
       </label>
       <input
         id={id}

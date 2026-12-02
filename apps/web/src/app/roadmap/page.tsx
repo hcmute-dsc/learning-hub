@@ -3,6 +3,8 @@ import Link from 'next/link';
 import type { MyRoadmapProgress, RoadmapView, TrackItemsProgress } from '@hub/shared';
 import { itemHref } from '@/components/learn/links';
 import { continueLabel } from '@/components/learn/track-cta';
+import { layoutGraph } from '@/components/roadmap/graph-layout';
+import type { GraphLayout } from '@/components/roadmap/graph-shape';
 import { RoadmapExplorer } from '@/components/roadmap/RoadmapExplorer';
 import { RoadmapLegend } from '@/components/roadmap/RoadmapLegend';
 import { doneCount, nodeAnchor, nodeDetail, type NodeDetail } from '@/components/roadmap/roadmap';
@@ -40,7 +42,7 @@ export default async function RoadmapPage() {
     ? map.nodes.find((n) => n.id === progress.current?.nodeId)
     : undefined;
   const count = progress ? doneCount(map, progress) : null;
-  const details = await loadDetails(map, progress);
+  const [details, layout] = await Promise.all([loadDetails(map, progress), loadLayout(map)]);
 
   return (
     <section>
@@ -109,7 +111,7 @@ export default async function RoadmapPage() {
             <RoadmapLegend signedIn={!!progress} />
           </div>
           <div className="mt-10">
-            <RoadmapExplorer map={map} progress={progress} details={details} />
+            <RoadmapExplorer map={map} progress={progress} details={details} layout={layout} />
           </div>
         </>
       )}
@@ -165,4 +167,19 @@ async function loadDetails(
       return [node.id, nodeDetail(map, node, data?.track ?? null, progress, data?.items ?? null)];
     }),
   );
+}
+
+/**
+ * Positions of the graph view (learning-hub#298). The layout depends only on the map, which
+ * changes only when content is published; it takes a few milliseconds, so it is computed on
+ * each render instead of cached. If ELK fails, every screen gets the spine layout.
+ */
+async function loadLayout(map: RoadmapView): Promise<GraphLayout | null> {
+  if (map.nodes.length === 0) return null;
+  try {
+    return await layoutGraph(map);
+  } catch (e) {
+    console.error('roadmap graph layout failed', e);
+    return null;
+  }
 }
