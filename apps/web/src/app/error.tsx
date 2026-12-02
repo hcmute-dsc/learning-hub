@@ -1,5 +1,8 @@
 'use client';
 
+import { useEffect } from 'react';
+import { SITE_NAME } from '@/lib/club';
+
 export default function ErrorPage({
   error,
   reset,
@@ -7,6 +10,10 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    document.title = `Có lỗi xảy ra · ${SITE_NAME}`;
+  }, []);
+
   return (
     <section role="alert" className="surface mx-auto max-w-md rounded-2xl p-8 text-center">
       <h1 className="text-xl font-bold">Có lỗi xảy ra</h1>

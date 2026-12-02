@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
-import type { Paginated, TrackSummary } from '@hub/shared';
-import { parseFilters } from '@/components/catalog/catalog';
+import type { Paginated, TrackProgress, TrackSummary } from '@hub/shared';
+import { parseFilters, progressBySlug } from '@/components/catalog/catalog';
 import { TrackCard } from '@/components/catalog/TrackCard';
 import { CardGrid, type CardItem } from '@/components/home/CardGrid';
 import { HomeHero } from '@/components/home/HomeHero';
 import { JsonLd } from '@/components/seo/JsonLd';
-import { api } from '@/lib/api';
+import { api, getMe } from '@/lib/api';
 import { CLUB_LINKS, CLUB_PROJECTS, CLUB_SHORT_NAME, SITE_NAME } from '@/lib/club';
 import { publicPageMetadata, SITE_URL } from '@/lib/seo';
 
@@ -67,8 +67,21 @@ const PROJECTS: CardItem[] = CLUB_PROJECTS.map((p) => ({
   link: { href: p.href, label: new URL(p.href).host },
 }));
 
+async function loadHomeEnrollments(): Promise<TrackProgress[]> {
+  try {
+    return (await api<{ data: TrackProgress[] }>('/me/enrollments')).data;
+  } catch {
+    return [];
+  }
+}
+
 export default async function HomePage() {
-  const tracks = await loadHomeTracks();
+  const me = await getMe();
+  const [tracks, enrollments] = await Promise.all([
+    loadHomeTracks(),
+    me?.status === 'active' ? loadHomeEnrollments() : Promise.resolve([]),
+  ]);
+  const progress = progressBySlug(enrollments);
   const noFilters = parseFilters({});
   return (
     <>
@@ -84,8 +97,9 @@ export default async function HomePage() {
           Lộ trình
         </h2>
         <p className="muted mx-auto mt-2 max-w-2xl text-center">
-          Xem nội dung từng lộ trình trước khi học. Đăng nhập bằng GitHub để tham gia và lưu tiến
-          độ.
+          {me
+            ? 'Chọn một lộ trình để bắt đầu hoặc học tiếp từ nơi bạn đang dừng.'
+            : 'Xem nội dung từng lộ trình trước khi học. Đăng nhập bằng GitHub để tham gia và lưu tiến độ.'}
         </p>
         {tracks.length > 0 && (
           <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -95,7 +109,7 @@ export default async function HomePage() {
                 className="motion-fade-up"
                 style={{ '--i': index } as CSSProperties}
               >
-                <TrackCard track={track} filters={noFilters} />
+                <TrackCard track={track} filters={noFilters} percent={progress.get(track.slug)} />
               </li>
             ))}
           </ul>

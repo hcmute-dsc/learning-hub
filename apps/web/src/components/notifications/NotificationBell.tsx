@@ -23,6 +23,7 @@ export function NotificationBell() {
   const [failed, setFailed] = useState(false);
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
 
   const refreshCount = useCallback(async () => {
@@ -57,10 +58,15 @@ export function NotificationBell() {
     };
   }, [refreshCount]);
 
-  // Close on Escape or a click outside.
+  // Close on Escape or a click outside; Escape returns focus to the bell button (#213).
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      setOpen(false);
+      buttonRef.current?.focus();
+    };
     const onClick = (e: MouseEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -99,6 +105,7 @@ export function NotificationBell() {
   return (
     <div ref={rootRef} className="relative">
       <button
+        ref={buttonRef}
         type="button"
         onClick={toggle}
         aria-label={bellLabel(unread)}

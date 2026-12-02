@@ -51,7 +51,8 @@ const env = loadEnv();
             : undefined,
       },
     }),
-    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 100 }]),
+    // SSR makes 4–6 parallel API calls per page load and campus NAT shares one IP (#193).
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
     EventEmitterModule.forRoot(),
     InfrastructureModule,
     // business modules
