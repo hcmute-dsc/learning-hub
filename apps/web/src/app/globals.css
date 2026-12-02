@@ -369,11 +369,15 @@ main:has(> .page-wide) {
    because reading lessons on a phone is the main use case (FRONTEND-DESIGN §10). */
 :root {
   --code-bg: #f1f3f8;
+  /* `code` inside a sentence (learning-hub#305): pink, not the orange of links, so it
+     is not mistaken for one. 5.4:1 on --code-bg (WCAG AA). */
+  --code-fg: #be185d;
 }
 
 :root {
   @variant dark {
     --code-bg: #0b0f14;
+    --code-fg: #f9a8d4; /* 10.6:1 on the dark --code-bg */
   }
 }
 
@@ -434,9 +438,14 @@ main:has(> .page-wide) {
 .inline-code {
   font-family: var(--font-mono);
   font-size: 0.9em;
+  color: var(--code-fg);
   background: var(--code-bg);
   border-radius: 4px;
   padding: 0.1em 0.3em;
+}
+/* Linked code reads as a link. */
+.markdown a code {
+  color: inherit;
 }
 .markdown pre {
   font-family: var(--font-mono);
@@ -449,6 +458,7 @@ main:has(> .page-wide) {
   overflow-x: auto;
 }
 .markdown pre code {
+  color: inherit;
   background: none;
   padding: 0;
   font-size: inherit;
