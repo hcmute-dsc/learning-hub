@@ -1,6 +1,9 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { RoadmapNodeView, RoadmapView } from '@hub/shared';
-import { CARD, edgePath, layoutGraph, type Box } from './graph-layout';
+import { layoutGraph } from './graph-layout';
+import { CARD, edgePath, type Box } from './graph-shape';
 
 const node = (id: string, lane: string, row: number): RoadmapNodeView => ({
   id,
@@ -113,5 +116,27 @@ describe('edgePath', () => {
         { x: 40, y: 40 },
       ]),
     ).toBe('M 0 0 L 0 30 Q 0 40 10 40 L 40 40');
+  });
+});
+
+describe('graph-layout.ts stays on the server', () => {
+  it('is never imported for its values by a client component (ELK is a large bundle)', () => {
+    const src = join(__dirname, '..', '..');
+    const files = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory()
+          ? files(join(dir, e.name))
+          : /\.tsx?$/.test(e.name)
+            ? [join(dir, e.name)]
+            : [],
+      );
+    const offenders = files(src).filter((path) => {
+      const text = readFileSync(path, 'utf8');
+      return (
+        /^\s*['"]use client['"]/.test(text) &&
+        /^import\s+(?!type\b)[^;]*from\s+['"][^'"]*graph-layout['"]/m.test(text)
+      );
+    });
+    expect(offenders).toEqual([]);
   });
 });

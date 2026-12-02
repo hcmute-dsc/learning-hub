@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MyRoadmapProgress, RoadmapView } from '@hub/shared';
 import { InlineMarkdown } from '@/components/markdown/InlineMarkdown';
-import type { GraphLayout } from './graph-layout';
+import type { GraphLayout } from './graph-shape';
 import { RoadmapGraph, type GraphHandlers } from './RoadmapGraph';
 import { RoadmapNodeCard } from './RoadmapNodeCard';
 import { RoadmapPanel } from './RoadmapPanel';

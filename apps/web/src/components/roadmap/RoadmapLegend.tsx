@@ -1,5 +1,5 @@
 import type { RoadmapEdgeKind } from '@hub/shared';
-import { EDGE_STYLE } from './graph-layout';
+import { EDGE_STYLE } from './graph-shape';
 
 const LINES: [RoadmapEdgeKind, string][] = [
   ['prerequisite', 'Cần học trước'],

@@ -20,7 +20,7 @@ import type {
   RoadmapNodeView,
   RoadmapView,
 } from '@hub/shared';
-import { EDGE_STYLE, edgePath, type GraphLayout } from './graph-layout';
+import { EDGE_STYLE, edgePath, type GraphLayout } from './graph-shape';
 import { kickerOf, PANEL_ID, statusLabel, statusOf } from './roadmap';
 
 /**
