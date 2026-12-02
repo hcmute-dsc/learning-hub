@@ -48,7 +48,9 @@
 /* Orange text on a dark background needs a lighter tone to stay readable.
    Buttons keep brand-600 (white text on it already has enough contrast). */
 .text-brand-600,
-.text-brand-700 {
+.text-brand-700,
+.hover\:text-brand-600:hover,
+.hover\:text-brand-700:hover {
   @variant dark {
     color: #f39a77;
   }

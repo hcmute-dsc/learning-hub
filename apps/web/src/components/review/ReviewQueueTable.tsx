@@ -56,21 +56,25 @@ export function ReviewQueueTable({ items, meId }: { items: ReviewQueueItem[]; me
                   </span>
                 </td>
                 <td data-label="Bài tập" className="py-1 md:px-3 md:py-2.5">
-                  <span className="block font-medium">{item.exercise.title}</span>
-                  <span className="muted block text-xs">
-                    {item.track.title} · lần {item.attempt}
-                  </span>
+                  <div className="min-w-0">
+                    <span className="block font-medium">{item.exercise.title}</span>
+                    <span className="muted block text-xs">
+                      {item.track.title} · lần {item.attempt}
+                    </span>
+                  </div>
                 </td>
                 <td data-label="Nộp lúc" className="py-1 md:px-3 md:py-2.5 md:whitespace-nowrap">
                   <time dateTime={item.submittedAt}>{formatDateTime(item.submittedAt)}</time>
                 </td>
                 <td data-label="Đã chờ" className="py-1 md:px-3 md:py-2.5 md:whitespace-nowrap">
-                  {formatWaiting(item.hoursWaiting)}
-                  {item.overTarget && (
-                    <span className="ml-2 rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-900 dark:border-orange-800 dark:bg-orange-950 dark:text-orange-100">
-                      Quá hạn
-                    </span>
-                  )}
+                  <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 md:flex-nowrap">
+                    <span>{formatWaiting(item.hoursWaiting)}</span>
+                    {item.overTarget && (
+                      <span className="rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-900 dark:border-orange-800 dark:bg-orange-950 dark:text-orange-100">
+                        Quá hạn
+                      </span>
+                    )}
+                  </span>
                 </td>
                 <td data-label="Người nhận" className="py-1 md:px-3 md:py-2.5">
                   {item.openReview ? (

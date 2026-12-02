@@ -117,13 +117,13 @@ describe('ReviewsService.queue', () => {
 });
 
 describe('ReviewsService.queueCount', () => {
-  it('reports the unclaimed submissions for the header badge', async () => {
+  it('reports the unclaimed submissions the viewer can claim for the header badge (#217)', async () => {
     const { service, submissions } = setup({
       rows: [],
       counts: { waiting: 5, claimed: 2, overTarget: 0 },
     });
-    await expect(service.queueCount()).resolves.toEqual({ unclaimed: 3 });
-    expect(submissions.unclaimedCount).toHaveBeenCalledTimes(1);
+    await expect(service.queueCount(viewer)).resolves.toEqual({ unclaimed: 3 });
+    expect(submissions.unclaimedCount).toHaveBeenCalledWith(viewer.id);
     // no rows, filters or mentee lookups: it runs on every page a mentor opens
     expect(submissions.awaitingReview).not.toHaveBeenCalled();
   });
