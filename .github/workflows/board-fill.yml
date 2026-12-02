@@ -1,0 +1,49 @@
+name: Board fill
+
+# Fills the empty "Area" field of items on the org board every day (learning-hub#295).
+# The add-to-project bots only add items; the rules live in scripts/board-fill-area.mjs.
+# Filling Area when you open a PR (ship-pr §3) is still the norm: this only catches misses.
+on:
+  schedule:
+    - cron: '0 1 * * *' # 08:00 Vietnam time
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Only print what would change'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: board-fill
+  cancel-in-progress: false
+
+jobs:
+  fill-area:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Same org GitHub App as add-to-project (learning-hub-docs WORKFLOW.md §4): its own
+      # rate limit, and nothing breaks when a member leaves.
+      - name: Get a short-lived token from the GitHub App
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.PROJECT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PROJECT_APP_PRIVATE_KEY }}
+          owner: hcmute-dsc
+          permission-organization-projects: write
+          permission-issues: read
+          permission-pull-requests: read
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Fill Area
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: node scripts/board-fill-area.mjs $DRY_RUN
