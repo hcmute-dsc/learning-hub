@@ -16,8 +16,7 @@ import { api, ApiError } from '@/lib/api';
 
 export const metadata: Metadata = { title: 'Báo cáo tiến độ' };
 
-const FIELD =
-  'max-w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm';
+const FIELD = 'field max-w-full bg-[var(--bg)] px-3 py-1.5';
 const BUTTON =
   'press rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:border-brand-500';
 

@@ -1,6 +1,5 @@
 'use client';
 
-import type { CSSProperties } from 'react';
 import type { QuizQuestionView, QuizResult } from '@hub/shared';
 import { CheckIcon } from './CheckIcon';
 import { InlineText } from './InlineText';
@@ -66,8 +65,7 @@ export function QuizQuestion({
   return (
     <fieldset
       disabled={feedback !== null}
-      className={`motion-fade-up rounded-xl border-2 bg-[var(--surface)] p-4 transition-colors ${CARD_CLASS[cardTone]}`}
-      style={{ '--i': number } as CSSProperties}
+      className={`rounded-xl border-2 bg-[var(--surface)] p-4 transition-colors ${CARD_CLASS[cardTone]}`}
     >
       {/* float + w-full keeps the legend inside the card instead of on its border */}
       <legend className="float-left flex w-full items-start gap-3">
@@ -235,12 +233,7 @@ function ShortTextAnswer({
   onChange: (value: string) => void;
   feedback: Feedback | null;
 }) {
-  const border =
-    feedback === null
-      ? 'border-[var(--border)] focus:border-brand-500'
-      : feedback.correct
-        ? 'border-emerald-500'
-        : 'border-red-500';
+  const border = feedback === null ? '' : feedback.correct ? 'border-emerald-500' : 'border-danger';
   return (
     <>
       <label htmlFor={id} className="sr-only">
@@ -254,7 +247,7 @@ function ShortTextAnswer({
         placeholder="Nhập câu trả lời…"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full rounded-lg border-2 bg-[var(--surface)] px-3 py-2 font-mono transition-colors ${border}`}
+        className={`field w-full border-2 px-3 py-2 font-mono ${border}`}
       />
     </>
   );

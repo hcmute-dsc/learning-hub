@@ -12,8 +12,7 @@ import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
 import { messageError, thanksError } from './review-thread';
 
-const FIELD_CLASS =
-  'w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm transition-colors hover:border-brand-500/60 focus:border-brand-500';
+const FIELD_CLASS = 'field w-full px-3 py-2 hover:border-brand-500/60';
 const BUTTON_CLASS =
   'press min-h-11 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0 sm:py-2';
 

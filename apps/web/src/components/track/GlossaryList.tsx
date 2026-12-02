@@ -37,7 +37,7 @@ export function GlossaryList({ terms }: { terms: Term[] }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={glossarySearchPlaceholder(terms)}
-            className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
+            className="field mt-1 w-full px-3 py-2"
           />
         </label>
         <p className="muted text-sm" aria-live="polite">

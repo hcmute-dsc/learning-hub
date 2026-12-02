@@ -105,6 +105,7 @@ export default async function HomePage() {
         title={`Học theo cách của ${CLUB_SHORT_NAME}`}
         items={HOW_IT_WORKS}
         stepNumbers
+        compactMobile
       />
       <section aria-labelledby="tracks" className="section-band mt-14 py-12">
         <div className="mx-auto max-w-6xl px-4">

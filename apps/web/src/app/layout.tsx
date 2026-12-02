@@ -4,6 +4,7 @@ import { SiteFooter } from '@/components/site/SiteFooter';
 import { BackToTop } from '@/components/site/BackToTop';
 import { NavProgress } from '@/components/site/NavProgress';
 import { SiteHeader } from '@/components/site/SiteHeader';
+import { SkipLink } from '@/components/site/SkipLink';
 import { Toaster } from '@/components/ui/primitives/sonner';
 import { TooltipProvider } from '@/components/ui/primitives/tooltip';
 import { getMe } from '@/lib/api';
@@ -52,9 +53,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {/* Tooltips need one provider above them; it only adds context, the pages stay
             Server Components. */}
         <TooltipProvider>
-          <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-2">
-            Bỏ qua tới nội dung
-          </a>
+          <SkipLink />
           {/* useSearchParams needs a Suspense boundary so pages can still render statically. */}
           <Suspense fallback={null}>
             <NavProgress />

@@ -11,7 +11,7 @@ import { nextStatuses } from '@/components/content-report/content-report-format'
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
 
-const FIELD = 'rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm';
+const FIELD = 'field bg-[var(--bg)] px-3 py-1.5';
 const BUTTON =
   'press rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:border-brand-500 disabled:opacity-60';
 

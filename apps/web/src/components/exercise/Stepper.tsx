@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 /**
  * Numbered steps joined by a vertical line, used by code and project exercises
@@ -22,7 +22,7 @@ export function Step({
   children: ReactNode;
 }) {
   return (
-    <li className="motion-fade-up relative flex gap-4" style={{ '--i': number } as CSSProperties}>
+    <li className="relative flex gap-4">
       {!last && (
         <span
           aria-hidden

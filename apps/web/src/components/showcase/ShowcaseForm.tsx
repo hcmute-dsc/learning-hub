@@ -17,8 +17,7 @@ import {
   type ShowcaseFormValues,
 } from './showcase';
 
-const FIELD_CLASS =
-  'mt-1.5 w-full rounded-lg border bg-[var(--surface)] px-3 py-2 text-sm transition-colors hover:border-brand-500/60 focus:border-brand-500';
+const FIELD_CLASS = 'field mt-1.5 w-full px-3 py-2 hover:border-brand-500/60';
 
 /**
  * Publish or edit the member's capstone on /showcase: PUT /showcase/capstones/:exerciseId
@@ -68,7 +67,7 @@ export function ShowcaseForm({
     value: values[name],
     'aria-invalid': !!errors[name],
     'aria-describedby': errors[name] ? `${id}-${name}-error` : undefined,
-    className: `${FIELD_CLASS} ${errors[name] ? 'border-red-500 dark:border-red-400' : 'border-[var(--border)]'}`,
+    className: `${FIELD_CLASS} ${errors[name] ? 'border-danger' : ''}`,
   });
   const error = (name: keyof ShowcaseFormValues) =>
     errors[name] && (

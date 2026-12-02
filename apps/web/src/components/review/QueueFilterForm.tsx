@@ -3,7 +3,7 @@ import type { ReviewQueue } from '@hub/shared';
 import { Button } from '@/components/ui/Button';
 import { isFiltered, type QueueFilter } from './queue-filter';
 
-const FIELD = 'rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm';
+const FIELD = 'field bg-[var(--bg)] px-3 py-1.5';
 
 /**
  * Track / mentee filter for the review queue. A plain GET form: the filter lives in the

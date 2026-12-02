@@ -42,6 +42,8 @@
   --text: #121826;
   --muted: #5b6475;
   --border: #e3e7ef;
+  /* Input border ≥ 3:1 against --surface, --surface-subtle and --bg (WCAG 1.4.11, #262). */
+  --input-border: #808b9e;
   --header-bg: rgb(255 255 255 / 0.86);
   /* Chart series (learning-hub#126). Two categorical slots, checked for colour-blind
      separation and 3:1 against --surface in both themes: 1 = blue, 2 = HCMUTE DSC orange.
@@ -75,6 +77,7 @@
     --text: #e6edf3;
     --muted: #9aa4b2;
     --border: #2a313c;
+    --input-border: #6b7686;
     --header-bg: rgb(13 17 23 / 0.84);
     --chart-1: #3987e5;
     --chart-2: #d95926;
@@ -192,7 +195,7 @@
   --color-accent-foreground: var(--text);
   --color-destructive: var(--danger);
   --color-border: var(--border);
-  --color-input: var(--border);
+  --color-input: var(--input-border);
   --color-ring: var(--color-brand-500);
 }
 
@@ -235,6 +238,28 @@ main:has(> .page-wide) {
 
   .muted {
     color: var(--muted);
+  }
+
+  /* Shared text/select/textarea look (#262 WCAG 1.4.11 contrast, #264 16px on mobile so
+     iOS Safari does not zoom the viewport on focus). In @layer components so utilities like
+     border-danger, px-3, w-full still override it cleanly. */
+  .field {
+    border: 1px solid var(--input-border);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 1rem;
+    line-height: 1.5;
+    transition: border-color 0.15s ease;
+  }
+  .field:focus {
+    border-color: var(--color-brand-500);
+  }
+  @media (min-width: 40rem) {
+    .field {
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+    }
   }
 
   /* Data tables (admin, review queue), learning-hub#103. Mobile first: on a phone each
@@ -330,7 +355,9 @@ main:has(> .page-wide) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     transition: none !important;
     animation: none !important;
   }

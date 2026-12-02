@@ -11,8 +11,7 @@ import {
   type ShowcaseFilter,
 } from './showcase';
 
-const SELECT_CLASS =
-  'min-w-0 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5';
+const SELECT_CLASS = 'field min-w-0 px-2.5 py-1.5';
 
 /**
  * Track and cohort (đợt học) menus of /showcase (learning-hub#140). Every choice is a URL

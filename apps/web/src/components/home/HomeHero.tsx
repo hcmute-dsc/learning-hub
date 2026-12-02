@@ -6,7 +6,7 @@ import { CLUB_LINKS, SITE_NAME } from '@/lib/club';
 const CODE_LINES = [
   {
     text: '$ git clone https://github.com/hcmute-dsc/learning-hub-content',
-    className: 'left-6 top-5',
+    className: 'left-6 top-5 hidden md:block',
   },
   {
     text: "SELECT * FROM lessons WHERE status = 'published';",

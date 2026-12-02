@@ -40,7 +40,7 @@ export function ExerciseHeader({
   review?: { submissionId: string; review: CompletedReview } | null;
 }) {
   return (
-    <header className="motion-fade-up space-y-5">
+    <header className="space-y-5">
       <Breadcrumbs
         items={[
           { label: 'Lộ trình', href: '/tracks' },

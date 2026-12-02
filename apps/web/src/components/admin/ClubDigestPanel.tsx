@@ -134,7 +134,7 @@ export function ClubDigestPanel({ status }: { status: ClubDigestStatus }) {
           maxLength={CLUB_DIGEST_NOTE_MAX}
           rows={2}
           onChange={(e) => setNote(e.target.value)}
-          className="mt-1 w-full rounded-md border border-[var(--border)] bg-transparent p-2"
+          className="field mt-1 w-full bg-transparent p-2"
         />
       </label>
 

@@ -88,7 +88,7 @@ function AuthorActions({ view }: { view: PeerReviewView }) {
             maxLength={PEER_REPORT_REASON_MAX}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+            className="field w-full px-3 py-2"
           />
           <p className="muted text-xs">
             Mentor sẽ xem và có thể ẩn góp ý. Người góp ý không biết bạn đã báo cáo.

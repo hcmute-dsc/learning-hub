@@ -1,35 +1,37 @@
 import type { ProblemDetails } from '@hub/shared';
-import { ERROR_MESSAGE } from '@/lib/labels';
+import { Icon } from '@/components/ui/Icon';
+import { formatProblem } from './problem-alert';
 
 /**
- * Shows an API problem+json error (FRONTEND-DESIGN §7). The live region is always in
- * the DOM so screen readers announce the error when it appears.
+ * Shows an API problem+json error (FRONTEND-DESIGN §7, learning-hub#255, #257).
+ * The live region stays mounted in the DOM so screen readers announce the error when it appears.
  */
 export function ProblemAlert({ problem }: { problem: ProblemDetails | null }) {
+  const formatted = problem ? formatProblem(problem) : null;
   return (
     <div aria-live="assertive" role="alert">
-      {problem && (
-        <div className="mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100">
-          <p className="font-semibold">
-            <span aria-hidden>⚠ </span>
-            {/* status 0 = the request never reached the API; the title already says why */}
-            {problem.status === 0 ? problem.title : (ERROR_MESSAGE[problem.code] ?? problem.title)}
-          </p>
-          {problem.status !== 0 && (
-            <p className="mt-1">
-              {problem.title}
-              {problem.detail ? `: ${problem.detail}` : ''}
-            </p>
-          )}
-          {problem.errors && problem.errors.length > 0 && (
-            <ul className="mt-1 list-disc pl-5">
-              {problem.errors.map((e) => (
-                <li key={`${e.path}-${e.message}`}>
-                  {e.path ? <code>{e.path}</code> : null} {e.message}
-                </li>
-              ))}
-            </ul>
-          )}
+      {formatted && (
+        <div className="mt-3 rounded-xl border border-danger-line bg-danger-soft p-3 text-sm text-danger">
+          <div className="flex items-start gap-2">
+            <Icon name="error" size="sm" className="mt-0.5" />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{formatted.headline}</p>
+              {formatted.extra && <p className="mt-1 text-[var(--text)]">{formatted.extra}</p>}
+              {formatted.items.length > 0 && (
+                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[var(--text)]">
+                  {formatted.items.map((msg) => (
+                    <li key={msg}>{msg}</li>
+                  ))}
+                </ul>
+              )}
+              {formatted.requestId && (
+                <p className="muted mt-2 text-xs">
+                  Mã lỗi:{' '}
+                  <code className="font-mono text-[var(--text)]">{formatted.requestId}</code>
+                </p>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

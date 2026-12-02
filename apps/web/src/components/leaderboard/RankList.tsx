@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
 import type { LeaderboardRow } from '@hub/shared';
 import { MemberAvatar } from './MemberAvatar';
 
@@ -7,22 +6,16 @@ import { MemberAvatar } from './MemberAvatar';
 export function RankList({
   rows,
   meId,
-  start = 0,
 }: {
   rows: LeaderboardRow[];
   meId: string | null;
-  /** stagger offset, so the list animates after the podium */
+  /** kept optional for caller compatibility */
   start?: number;
 }) {
   return (
     <ol className="space-y-2">
-      {rows.map((row, i) => (
-        <li
-          key={row.user.id}
-          className="lb-row motion-fade-up"
-          data-me={row.user.id === meId ? '' : undefined}
-          style={{ '--i': start + i } as CSSProperties}
-        >
+      {rows.map((row) => (
+        <li key={row.user.id} className="lb-row" data-me={row.user.id === meId ? '' : undefined}>
           <span className="w-8 shrink-0 text-center font-semibold tabular-nums">{row.rank}</span>
           <MemberAvatar src={row.user.avatarUrl} name={row.user.displayName} size={36} />
           <Link

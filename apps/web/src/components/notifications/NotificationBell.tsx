@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { NotificationItem, NotificationList } from '@hub/shared';
 import { Icon } from '@/components/ui/Icon';
+import { toneSoftClass } from '@/components/ui/tone';
 import { getJson, sendJson } from '@/lib/client-api';
 import { formatDateTime } from '@/lib/format';
 import { TYPE_ICON, badgeLabel, bellLabel, markEveryRead, markOneRead } from './bell';
@@ -129,7 +130,7 @@ export function NotificationBell() {
       {open && (
         <div
           id={panelId}
-          className="surface motion-dropdown absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-2 shadow-xl"
+          className="surface motion-dropdown absolute right-0 z-30 mt-2 w-[calc(100vw-2rem)] rounded-2xl p-2 shadow-xl sm:w-96"
         >
           <div className="flex items-center justify-between px-2 py-1">
             <h2 className="text-sm font-semibold">Thông báo</h2>
@@ -151,45 +152,59 @@ export function NotificationBell() {
           )}
           {items?.length === 0 && <p className="muted px-2 py-3 text-sm">Chưa có thông báo nào.</p>}
           {items && items.length > 0 && (
-            <ul className="max-h-96 overflow-y-auto">
-              {items.map((item) => (
-                <li key={item.id}>
-                  <Link
-                    href={item.link}
-                    onClick={() => readOne(item.id)}
-                    className={`flex gap-2 rounded-lg px-2 py-2 text-sm hover:bg-[var(--bg)] ${
-                      item.read ? 'muted' : ''
-                    }`}
-                  >
-                    {TYPE_ICON[item.type] ? (
-                      <span aria-hidden>{TYPE_ICON[item.type]}</span>
-                    ) : (
-                      <Icon name="notification" size="sm" className="mt-0.5 text-brand" />
-                    )}
-                    <span className="min-w-0 flex-1">
-                      <span className={`block ${item.read ? '' : 'font-semibold'}`}>
-                        {item.title}
-                        {!item.read && <span className="sr-only"> (chưa đọc)</span>}
-                      </span>
-                      {item.body && <span className="muted block text-xs">{item.body}</span>}
-                      <span className="muted block text-xs">{formatDateTime(item.createdAt)}</span>
-                    </span>
-                    {!item.read && (
-                      <span aria-hidden className="mt-1.5 h-2 w-2 rounded-full bg-brand-600" />
-                    )}
-                  </Link>
-                  {/* Beside the main link, not inside it: links must not nest (learning-hub#136). */}
-                  {item.extra && (
+            <ul className="max-h-[26rem] overflow-y-auto">
+              {items.map((item) => {
+                const visual = TYPE_ICON[item.type] ?? {
+                  icon: 'notification' as const,
+                  tone: 'brand' as const,
+                };
+                return (
+                  <li key={item.id}>
                     <Link
-                      href={item.extra.link}
+                      href={item.link}
                       onClick={() => readOne(item.id)}
-                      className="mb-1 ml-8 block text-xs text-brand-600 hover:underline"
+                      className={`flex gap-2.5 rounded-lg px-2 py-2 text-sm hover:bg-[var(--bg)] ${
+                        item.read ? 'muted' : ''
+                      }`}
                     >
-                      {item.extra.label}
+                      <span
+                        aria-hidden
+                        className={`mt-0.5 inline-grid size-7 shrink-0 place-items-center rounded-full border ${toneSoftClass(visual.tone)}`}
+                      >
+                        <Icon name={visual.icon} size="sm" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className={`line-clamp-2 ${item.read ? '' : 'font-semibold'}`}>
+                          {item.title}
+                          {!item.read && <span className="sr-only"> (chưa đọc)</span>}
+                        </span>
+                        {item.body && (
+                          <span className="muted line-clamp-1 text-xs">{item.body}</span>
+                        )}
+                        <span className="muted block text-xs">
+                          {formatDateTime(item.createdAt)}
+                        </span>
+                      </span>
+                      {!item.read && (
+                        <span
+                          aria-hidden
+                          className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-solid"
+                        />
+                      )}
                     </Link>
-                  )}
-                </li>
-              ))}
+                    {/* Beside the main link, not inside it: links must not nest (learning-hub#136). */}
+                    {item.extra && (
+                      <Link
+                        href={item.extra.link}
+                        onClick={() => readOne(item.id)}
+                        className="mb-1 ml-11 block text-xs text-brand hover:underline"
+                      >
+                        {item.extra.label}
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
           <p className="border-t border-[var(--border)] px-2 pt-2 text-xs">

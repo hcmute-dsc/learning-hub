@@ -57,7 +57,7 @@ export function BoardFilters({
               scroll: false,
             })
           }
-          className="min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5"
+          className="field min-w-0 flex-1 px-2.5 py-1.5"
         >
           <option value="">Tất cả lộ trình</option>
           {tracks.map((t) => (

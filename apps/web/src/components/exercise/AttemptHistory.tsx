@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import type { SubmissionView } from '@hub/shared';
 import { formatDateTime, formatPercent } from '@/lib/format';
 import { ReviewCard, reviewAnchor } from '@/components/review/ReviewCard';
@@ -47,14 +46,10 @@ export function AttemptHistory({
         <p className="muted mt-2 text-sm">Bạn chưa nộp bài này lần nào.</p>
       ) : (
         <ol className="mt-4 ml-1.5 space-y-4 border-l-2 border-[var(--border)] text-sm">
-          {submissions.map((s, index) => {
+          {submissions.map((s) => {
             const tone = submissionTone(s.status);
             return (
-              <li
-                key={s.id}
-                className="motion-fade-up relative pl-5"
-                style={{ '--i': index } as CSSProperties}
-              >
+              <li key={s.id} className="relative pl-5">
                 <span
                   aria-hidden
                   className={`absolute top-1 -left-[7px] h-3 w-3 rounded-full ring-4 ring-[var(--surface)] ${DOT_CLASS[tone]}`}

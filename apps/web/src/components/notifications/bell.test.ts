@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { NotificationItem } from '@hub/shared';
-import { badgeLabel, bellLabel, markEveryRead, markOneRead } from './bell';
+import { NOTIFICATION_TYPES, type NotificationItem } from '@hub/shared';
+import { ICON_NAMES } from '@/components/ui/icon-meanings';
+import { TONES } from '@/components/ui/tone';
+import { TYPE_ICON, badgeLabel, bellLabel, markEveryRead, markOneRead } from './bell';
 
 const item = (id: string, read: boolean): NotificationItem => ({
   id,
@@ -39,5 +41,17 @@ describe('read state', () => {
 
   it('marks everything read', () => {
     expect(markEveryRead([item('a', false), item('b', true)]).every((i) => i.read)).toBe(true);
+  });
+});
+
+describe('notification semantic icons (#272)', () => {
+  it('maps every notification type to a valid semantic IconName and Tone', () => {
+    for (const type of NOTIFICATION_TYPES) {
+      const visual = TYPE_ICON[type];
+      expect(visual).toBeDefined();
+      expect(ICON_NAMES).toContain(visual.icon);
+      expect(TONES).toContain(visual.tone);
+    }
+    expect(TYPE_ICON.content_report.icon).toBe('report');
   });
 });

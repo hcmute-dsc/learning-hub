@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
 import type { CompletedReview, ExerciseState, ItemRef } from '@hub/shared';
 import { exerciseHref } from '@/components/learn/links';
 import { Markdown } from '@/components/markdown/Markdown';
@@ -30,13 +29,12 @@ export function ExerciseStatusBanner({
 
   return (
     <div
-      className={`motion-fade-up flex items-start gap-3 rounded-xl border p-4 text-sm ${TONE_CLASS[banner.tone]}`}
+      className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${TONE_CLASS[banner.tone]}`}
     >
       {completed ? (
         <span
           aria-hidden
-          className="motion-pop grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-600 text-white shadow"
-          style={{ '--i': 20 } as CSSProperties}
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-600 text-white shadow"
         >
           <CheckIcon className="h-5 w-5" />
         </span>

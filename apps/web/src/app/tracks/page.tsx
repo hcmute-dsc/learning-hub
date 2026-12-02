@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
 import type { Paginated, TrackProgress, TrackSummary } from '@hub/shared';
 import { CatalogToolbar } from '@/components/catalog/CatalogToolbar';
 import { TrackCard } from '@/components/catalog/TrackCard';
@@ -45,7 +44,7 @@ export default async function TracksPage({
 
   return (
     <section>
-      <header className="motion-fade-up text-center">
+      <header className="text-center">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
           {filtered ? (
             'Lộ trình học của CLB'
@@ -73,7 +72,7 @@ export default async function TracksPage({
 
       {tracks.length === 0 ? (
         // FRONTEND-DESIGN §8: an empty state always says what to do next.
-        <div className="motion-fade-up mt-12 text-center">
+        <div className="mt-12 text-center">
           <span aria-hidden className="text-5xl">
             🔭
           </span>
@@ -87,12 +86,8 @@ export default async function TracksPage({
         </div>
       ) : (
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {tracks.map((track, index) => (
-            <li
-              key={track.id}
-              className="motion-fade-up"
-              style={{ '--i': index + 2 } as CSSProperties}
-            >
+          {tracks.map((track) => (
+            <li key={track.id}>
               <TrackCard track={track} filters={filters} percent={progress.get(track.slug)} />
             </li>
           ))}

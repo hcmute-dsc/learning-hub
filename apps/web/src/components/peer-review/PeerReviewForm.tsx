@@ -7,8 +7,7 @@ import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
 import { buildPeerReview } from './peer-review';
 
-const FIELD_CLASS =
-  'w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm transition-colors hover:border-brand-500/60 focus:border-brand-500';
+const FIELD_CLASS = 'field w-full px-3 py-2 hover:border-brand-500/60';
 
 /** One note per rubric line and an overall comment, sent once (learning-hub#142). */
 export function PeerReviewForm({

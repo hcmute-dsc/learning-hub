@@ -33,7 +33,7 @@ export default async function LeaderboardPage({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <header className="motion-fade-up space-y-1">
+      <header className="space-y-1">
         <p className="text-sm font-semibold tracking-wide text-brand-600 uppercase">
           🏆 Bảng xếp hạng
         </p>
@@ -54,7 +54,7 @@ export default async function LeaderboardPage({
       />
 
       {!board.optedIn && (
-        <section className="surface motion-fade-up rounded-2xl p-4 text-sm">
+        <section className="surface rounded-2xl p-4 text-sm">
           <p className="font-medium">Bạn chưa có tên trên bảng.</p>
           <p className="muted mt-1">
             Bảng chỉ hiện thành viên tự bật. Bật ở{' '}

@@ -29,8 +29,5 @@ export function fieldA11y(
  * from the global :focus-visible outline. min-h-11 = 44px touch target on a phone.
  */
 export function controlClass(invalid = false): string {
-  return cx(
-    'min-h-11 w-full rounded-lg border bg-[var(--surface)] px-3 py-2 text-sm sm:min-h-10',
-    invalid ? 'border-danger' : 'border-[var(--border)] focus:border-brand-500',
-  );
+  return cx('field min-h-11 w-full px-3 py-2 sm:min-h-10', invalid && 'border-danger');
 }

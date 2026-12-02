@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
 import type { ShowcaseList } from '@hub/shared';
 import { ShowcaseCard } from '@/components/showcase/ShowcaseCard';
 import { ShowcaseFilters } from '@/components/showcase/ShowcaseFilters';
@@ -31,7 +30,7 @@ export default async function ShowcasePage({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <header className="motion-fade-up space-y-1">
+      <header className="space-y-1">
         <p className="text-sm font-semibold tracking-wide text-brand-600 uppercase">
           🎨 Trưng bày dự án
         </p>
@@ -91,12 +90,8 @@ export default async function ShowcasePage({
             Danh sách dự án ({list.entries.length})
           </h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {list.entries.map((entry, index) => (
-              <li
-                key={entry.id}
-                className="motion-fade-up"
-                style={{ '--i': Math.min(index, 8) } as CSSProperties}
-              >
+            {list.entries.map((entry) => (
+              <li key={entry.id}>
                 <ShowcaseCard entry={entry} />
               </li>
             ))}

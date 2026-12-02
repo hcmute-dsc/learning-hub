@@ -99,7 +99,7 @@ function ApplicationCard({ app }: { app: AdminMentorApplication }) {
                 id={`${id}-guide`}
                 value={guideId}
                 onChange={(e) => setGuideId(e.target.value)}
-                className="mt-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1"
+                className="field mt-1 px-2 py-1"
               >
                 <option value="">Chưa chọn</option>
                 {app.guides.map((g) => (
@@ -138,7 +138,7 @@ function ApplicationCard({ app }: { app: AdminMentorApplication }) {
             maxLength={MENTOR_DECISION_NOTE_MAX}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            className="w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1"
+            className="field w-full px-2 py-1"
           />
           <button
             type="button"

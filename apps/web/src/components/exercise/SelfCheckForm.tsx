@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type CSSProperties, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import type { SelfCheckInput } from '@hub/shared';
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
@@ -54,11 +54,7 @@ export function SelfCheckForm({
         <legend className="font-medium">Tự kiểm tra trước khi xác nhận</legend>
         <ul className="mt-3 space-y-2">
           {checklist.map((item, index) => (
-            <li
-              key={`${index}-${item}`}
-              className="motion-fade-up"
-              style={{ '--i': index } as CSSProperties}
-            >
+            <li key={`${index}-${item}`}>
               <ChecklistCard
                 id={`check-${index}`}
                 text={item}

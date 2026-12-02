@@ -6,8 +6,7 @@ import { ProblemAlert } from '@/components/exercise/ProblemAlert';
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
 
-const inputClass =
-  'mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 focus:border-brand-500';
+const inputClass = 'field mt-1 w-full bg-[var(--bg)] px-3 py-2';
 
 /** Name and bio → PATCH /me/profile. GitHub sign-in never overwrites them. */
 export function ProfileForm({ displayName, bio }: { displayName: string; bio: string | null }) {

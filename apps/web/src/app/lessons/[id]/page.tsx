@@ -55,7 +55,7 @@ export default async function LessonPage({ params }: Params) {
         </div>
       </aside>
 
-      <article className="motion-fade-up min-w-0 space-y-8">
+      <article className="min-w-0 space-y-8">
         <header>
           <Breadcrumbs
             items={[
