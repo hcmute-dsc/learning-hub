@@ -1,4 +1,4 @@
-import type { ExerciseState, LessonStatus, TrackItemsProgress } from '@hub/shared';
+import type { ExerciseState, LessonStatus, NextItem, TrackItemsProgress } from '@hub/shared';
 import { EXERCISE_STATE_LABEL, LESSON_PROGRESS_LABEL } from '@/lib/labels';
 import type { ModuleOutlineData } from '@/components/learn/ModuleOutline';
 import { exerciseHref, lessonHref } from '@/components/learn/links';
@@ -81,6 +81,23 @@ export function countTones(items: Pick<TrackItem, 'tone'>[]): Record<ItemTone, n
   const counts: Record<ItemTone, number> = { done: 0, active: 0, todo: 0, locked: 0 };
   for (const item of items) counts[item.tone] += 1;
   return counts;
+}
+
+/**
+ * First lesson or exercise of a track in reading order (learning-hub#197). Used for the
+ * "Bắt đầu với" card when a visitor is not signed in yet, so non-empty tracks never claim
+ * to have no content.
+ */
+export function firstTrackItem(
+  modules: Pick<ModuleOutlineData, 'lessons' | 'exercises'>[],
+): NextItem | null {
+  for (const m of modules) {
+    if (m.lessons[0]) return { kind: 'lesson', id: m.lessons[0].id, title: m.lessons[0].title };
+    if (m.exercises[0]) {
+      return { kind: 'exercise', id: m.exercises[0].id, title: m.exercises[0].title };
+    }
+  }
+  return null;
 }
 
 /** Done / total, split into lessons and exercises (for the stat cards). */

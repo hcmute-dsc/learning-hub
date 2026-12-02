@@ -29,7 +29,14 @@ export function SiteHeader({ me }: { me: Me | null }) {
         </Link>
 
         {mainLinks.length > 0 && (
-          <ul className="hidden items-center gap-5 md:flex">
+          // Signed-in members get these links inside UserMenu below md; guests have no menu (#198).
+          <ul
+            className={
+              me
+                ? 'hidden items-center gap-5 md:flex'
+                : 'flex items-center gap-3 text-xs whitespace-nowrap sm:gap-5 sm:text-sm'
+            }
+          >
             {mainLinks.map((item) => (
               <li key={item.href}>
                 <NavLink href={item.href}>

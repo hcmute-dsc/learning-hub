@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { countByKind, countTones, exerciseTone, lessonTone, listTrackItems } from './track-items';
+import {
+  countByKind,
+  countTones,
+  exerciseTone,
+  firstTrackItem,
+  lessonTone,
+  listTrackItems,
+} from './track-items';
 
 const modules = [
   {
@@ -63,5 +70,15 @@ describe('countTones / countByKind', () => {
       lessons: { done: 2, total: 3 },
       exercises: { done: 0, total: 2 },
     });
+  });
+});
+
+describe('firstTrackItem', () => {
+  it('returns the first lesson or exercise in reading order for guest preview (#197)', () => {
+    expect(firstTrackItem(modules)).toEqual({ kind: 'lesson', id: 'l1', title: 'Giới thiệu' });
+    expect(
+      firstTrackItem([{ lessons: [], exercises: [{ id: 'x9', title: 'Quiz' }] } as never]),
+    ).toEqual({ kind: 'exercise', id: 'x9', title: 'Quiz' });
+    expect(firstTrackItem([])).toBeNull();
   });
 });
