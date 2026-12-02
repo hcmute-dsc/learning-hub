@@ -6,6 +6,7 @@ import type { ContentVersion, Prisma } from '@prisma/client';
 import { DomainError } from '../../common/errors';
 import { Clock } from '../../infrastructure/clock';
 import { newId } from '../../infrastructure/ids';
+import { isUniqueViolation } from '../../infrastructure/prisma/errors';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { CatalogWriter } from '../catalog/catalog.writer';
 import { UsersService } from '../users/users.service';
@@ -146,25 +147,38 @@ export class ContentService {
       where: { status: 'published' },
       select: { roadmap: true },
     });
-    const version = await this.prisma.contentVersion.create({
-      data: {
-        id: newId(),
-        sourceRepo: this.source.sourceRepo,
-        commitSha: sha,
-        status,
-        syncedBy: actorId,
-        ...(trackSources && { trackSources: trackSources as unknown as Prisma.InputJsonValue }),
-        roadmap: roadmapJson(tree),
-        summary: {
-          counts: counts(tree),
-          diff: plan?.diff ?? null,
-          roadmapChanged: plan ? roadmapChanged(tree.roadmap, live?.roadmap) : null,
-          issueCount: issues.length,
-          issues: issues.slice(0, MAX_STORED_ISSUES),
-          solutionsFrom,
-        } as unknown as Prisma.InputJsonValue,
-      },
-    });
+    let version: ContentVersion;
+    try {
+      version = await this.prisma.contentVersion.create({
+        data: {
+          id: newId(),
+          sourceRepo: this.source.sourceRepo,
+          commitSha: sha,
+          status,
+          syncedBy: actorId,
+          ...(trackSources && { trackSources: trackSources as unknown as Prisma.InputJsonValue }),
+          roadmap: roadmapJson(tree),
+          summary: {
+            counts: counts(tree),
+            diff: plan?.diff ?? null,
+            roadmapChanged: plan ? roadmapChanged(tree.roadmap, live?.roadmap) : null,
+            issueCount: issues.length,
+            issues: issues.slice(0, MAX_STORED_ISSUES),
+            solutionsFrom,
+          } as unknown as Prisma.InputJsonValue,
+        },
+      });
+    } catch (err) {
+      // Reading the registry takes ~30 s, so a second sync of the same commit can pass the
+      // check above while the first is still reading. The first one wins; return its
+      // version, as if this request had come after it (learning-hub#297).
+      if (!isUniqueViolation(err, 'commit_sha')) throw err;
+      const winner = await this.prisma.contentVersion.findUnique({
+        where: { sourceRepo_commitSha: { sourceRepo: this.source.sourceRepo, commitSha: sha } },
+      });
+      if (!winner) throw err;
+      return { version: view(winner), created: false };
+    }
     await this.events.emitAsync(ContentEvents.Synced, {
       actorId,
       versionId: version.id,
