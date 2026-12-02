@@ -140,7 +140,7 @@ export function RoadmapPanel({
                       {c.position}. {c.title}
                     </span>
                     <span className="muted shrink-0 text-xs font-normal">
-                      {c.done}/{c.total}
+                      {detail.status ? `${c.done}/${c.total}` : `${c.total} bài`}
                     </span>
                   </Link>
                   <ul className="mt-1 space-y-0.5 border-l border-[var(--border)] pl-3">
