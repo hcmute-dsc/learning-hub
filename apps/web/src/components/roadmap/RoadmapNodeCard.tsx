@@ -3,10 +3,11 @@
 import { forwardRef } from 'react';
 import type { RoadmapNodeProgress, RoadmapNodeView } from '@hub/shared';
 import { plainInlineMarkdown } from '@/components/markdown/inline-markdown';
-import { kickerOf, nodeAnchor, PANEL_ID, statusLabel } from './roadmap';
+import { Icon } from '@/components/ui/Icon';
+import { kickerOf, nodeAnchor, PANEL_ID, plannedResourceOf, statusLabel } from './roadmap';
 
 const FRAME: Record<RoadmapNodeProgress['status'] | 'guest' | 'planned', string> = {
-  done: 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950',
+  done: 'border-success-line bg-success-soft',
   in_progress: 'border-brand-500 bg-[var(--surface)]',
   not_started: 'border-[var(--border)] bg-[var(--surface)]',
   guest: 'border-[var(--border)] bg-[var(--surface)]',
@@ -14,9 +15,10 @@ const FRAME: Record<RoadmapNodeProgress['status'] | 'guest' | 'planned', string>
 };
 
 /**
- * One topic on "Bản đồ học" (learning-hub#187, #231): a whole track, one chapter of a
- * track, or a topic with no content yet. The whole card is a button that opens the detail
- * panel; links live in the panel. The status is written in words next to its icon.
+ * One topic on "Bản đồ học" (learning-hub#187, #231, #243): a whole track, one chapter of a
+ * track, or a planned topic (with optional temporary resource link). The card opens the detail
+ * panel via the stretched button; external resource link sits above it as a sibling so
+ * interactive elements never nest.
  */
 export const RoadmapNodeCard = forwardRef<
   HTMLButtonElement,
@@ -34,52 +36,70 @@ export const RoadmapNodeCard = forwardRef<
   }
 >(function RoadmapNodeCard({ node, status, current, selected, relation, onOpen, onPoint }, ref) {
   const frame = FRAME[node.kind === 'planned' ? 'planned' : (status?.status ?? 'guest')];
+  const externalResource = plannedResourceOf(node);
   return (
-    <button
-      ref={ref}
-      type="button"
+    <div
       id={nodeAnchor(node.id)}
-      aria-haspopup="dialog"
-      aria-expanded={selected}
-      aria-controls={selected ? PANEL_ID : undefined}
-      aria-current={current ? 'step' : undefined}
-      onClick={onOpen}
       onMouseEnter={() => onPoint(true)}
       onMouseLeave={() => onPoint(false)}
-      onFocus={() => onPoint(true)}
-      onBlur={() => onPoint(false)}
-      className={`group/node relative block w-full scroll-mt-24 rounded-xl border-2 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${frame} ${
-        selected ? 'ring-2 ring-brand-600 ring-offset-2 ring-offset-[var(--bg)]' : ''
+      className={`group/node relative scroll-mt-24 rounded-xl border-2 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${frame} ${
+        selected ? 'ring-2 ring-brand-solid ring-offset-2 ring-offset-[var(--bg)]' : ''
       }`}
     >
       {(current || relation) && (
-        <span className="absolute -top-3 left-3 flex flex-wrap gap-1">
+        <span className="absolute -top-3 left-3 z-[2] flex flex-wrap gap-1">
           {current && (
-            <span className="rounded-full bg-brand-600 px-2 py-0.5 text-xs font-semibold text-white">
+            <span className="rounded-full bg-brand-solid px-2 py-0.5 text-xs font-semibold text-white">
               Bạn đang ở đây
             </span>
           )}
           {relation && (
-            <span className="rounded-full border border-brand-500 bg-[var(--bg)] px-2 py-0.5 text-xs font-semibold text-brand-700 dark:text-brand-100">
+            <span className="rounded-full border border-info-line bg-info-soft px-2 py-0.5 text-xs font-semibold text-info">
               {relation}
             </span>
           )}
         </span>
       )}
-      <span className="muted block text-xs font-medium">
-        {node.kind === 'planned' && <span aria-hidden="true">⏳ </span>}
-        {kickerOf(node)}
-      </span>
-      <span className="mt-1 block font-semibold leading-snug group-hover/node:text-brand-700">
-        {node.title}
-      </span>
-      {node.summary && (
-        <span className="muted mt-1.5 line-clamp-2 text-sm">
-          {plainInlineMarkdown(node.summary)}
+
+      <button
+        ref={ref}
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={selected}
+        aria-controls={selected ? PANEL_ID : undefined}
+        aria-current={current ? 'step' : undefined}
+        onClick={onOpen}
+        onFocus={() => onPoint(true)}
+        onBlur={() => onPoint(false)}
+        className="block w-full text-left after:absolute after:inset-0 after:z-[1] after:rounded-xl"
+      >
+        <span className="muted inline-flex items-center gap-1 text-xs font-medium">
+          {node.kind === 'planned' && <Icon name="pending" size="sm" />}
+          {kickerOf(node)}
         </span>
+        <span className="mt-1 block font-semibold leading-snug group-hover/node:text-brand">
+          {node.title}
+        </span>
+        {node.summary && (
+          <span className="muted mt-1.5 line-clamp-2 text-sm">
+            {plainInlineMarkdown(node.summary)}
+          </span>
+        )}
+        {status && <NodeStatus status={status} />}
+      </button>
+
+      {externalResource && (
+        <a
+          href={externalResource.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="relative z-[2] mt-2 inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-brand underline underline-offset-4 hover:text-brand-700"
+        >
+          {externalResource.label}
+          <Icon name="external" size="sm" />
+        </a>
       )}
-      {status && <NodeStatus status={status} />}
-    </button>
+    </div>
   );
 });
 
@@ -87,9 +107,9 @@ function NodeStatus({ status }: { status: RoadmapNodeProgress }) {
   const icon = status.status === 'done' ? '✓' : status.status === 'in_progress' ? '◐' : '○';
   const tone =
     status.status === 'done'
-      ? 'text-emerald-700 dark:text-emerald-300'
+      ? 'text-success'
       : status.status === 'in_progress'
-        ? 'text-brand-600'
+        ? 'text-brand'
         : 'muted';
   return (
     <span className="mt-3 block">
@@ -104,7 +124,7 @@ function NodeStatus({ status }: { status: RoadmapNodeProgress }) {
           className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-[var(--border)]"
         >
           <span
-            className="block h-full rounded-full bg-brand-600"
+            className="block h-full rounded-full bg-brand-solid"
             style={{ width: `${Math.round(status.percent)}%` }}
           />
         </span>

@@ -29,7 +29,7 @@ const CIRCLE = 2 * Math.PI * RADIUS;
  */
 export function WeeklyGoalCard({ goal }: { goal: WeeklyGoal }) {
   const { run, busy, problem } = useMutation();
-  const [target, setTarget] = useState(String(goal.target ?? WEEKLY_GOAL_SUGGESTED));
+  const [target, setTarget] = useState(goal.target ? String(goal.target) : '');
   const progress = goalProgress(goal);
   const met = progress >= 1;
 
@@ -66,35 +66,43 @@ export function WeeklyGoalCard({ goal }: { goal: WeeklyGoal }) {
             <p className="muted font-mono text-xs">{weekRange(goal.weekStart)}</p>
           </div>
         </div>
-        <Link href="/settings" className="muted text-xs hover:underline">
-          Ẩn trong cài đặt
+        <Link
+          href="/settings"
+          className="inline-flex min-h-11 shrink-0 items-center text-sm text-[var(--muted)] underline decoration-[var(--border)] underline-offset-4 transition-colors hover:text-brand hover:decoration-brand sm:min-h-7 sm:text-xs"
+        >
+          Ẩn trong Cài đặt
         </Link>
       </div>
 
       <div className="mt-4 flex items-center gap-4 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
-        <svg viewBox="0 0 80 80" className="size-20 shrink-0" aria-hidden>
-          <circle cx="40" cy="40" r={RADIUS} fill="none" strokeWidth="7" stroke="var(--border)" />
-          <circle
-            cx="40"
-            cy="40"
-            r={RADIUS}
-            fill="none"
-            strokeWidth="7"
-            strokeLinecap="round"
-            className={met ? 'stroke-success-solid' : 'stroke-brand-solid'}
-            strokeDasharray={CIRCLE}
-            strokeDashoffset={CIRCLE * (1 - progress)}
-            transform="rotate(-90 40 40)"
-          />
-          <text
-            x="40"
-            y="45"
-            textAnchor="middle"
-            className="fill-current font-mono text-sm font-bold"
-          >
-            {goal.target ? `${goal.done}/${goal.target}` : goal.done}
-          </text>
-        </svg>
+        <div className="flex shrink-0 flex-col items-center">
+          <svg viewBox="0 0 80 80" className="size-20" aria-hidden>
+            <circle cx="40" cy="40" r={RADIUS} fill="none" strokeWidth="7" stroke="var(--border)" />
+            <circle
+              cx="40"
+              cy="40"
+              r={RADIUS}
+              fill="none"
+              strokeWidth="7"
+              strokeLinecap="round"
+              className={met ? 'stroke-success-solid' : 'stroke-brand-solid'}
+              strokeDasharray={CIRCLE}
+              strokeDashoffset={CIRCLE * (1 - progress)}
+              transform="rotate(-90 40 40)"
+            />
+            <text
+              x="40"
+              y="45"
+              textAnchor="middle"
+              className="fill-current font-mono text-sm font-bold"
+            >
+              {goal.target ? `${goal.done}/${goal.target}` : goal.done}
+            </text>
+          </svg>
+          <span className="muted mt-1 text-xs font-medium">
+            {goal.target ? 'bài / mục tiêu' : 'bài tuần này'}
+          </span>
+        </div>
         <div className="min-w-0">
           <p className="text-sm leading-snug font-semibold">
             <span
@@ -122,6 +130,7 @@ export function WeeklyGoalCard({ goal }: { goal: WeeklyGoal }) {
           min={WEEKLY_GOAL_MIN}
           max={WEEKLY_GOAL_MAX}
           required
+          placeholder={String(WEEKLY_GOAL_SUGGESTED)}
           value={target}
           onChange={(e) => setTarget(e.target.value)}
           className={FIELD}

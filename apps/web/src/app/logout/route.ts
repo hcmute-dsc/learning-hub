@@ -21,6 +21,8 @@ export async function POST(req: NextRequest) {
   jar.delete('sid');
   // A `__Host-` cookie (production) can only be replaced by one with Secure and path=/.
   jar.set('__Host-sid', '', { path: '/', secure: true, httpOnly: true, maxAge: 0 });
-  // Same reason: build the home URL from the browser's origin (https), not the container's.
-  return NextResponse.redirect(new URL('/', origin ?? req.url), { status: 303 });
+  // Allowlist ?next=/login for pending accounts re-signing in after verifying GitHub email (#244).
+  const next = req.nextUrl.searchParams.get('next') === '/login' ? '/login' : '/';
+  // Same reason: build the target URL from the browser's origin (https), not the container's.
+  return NextResponse.redirect(new URL(next, origin ?? req.url), { status: 303 });
 }
