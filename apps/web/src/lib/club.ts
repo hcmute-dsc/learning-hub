@@ -1,3 +1,6 @@
+import type { IconName } from '@/components/ui/icon-meanings';
+import type { Tone } from '@/components/ui/tone';
+
 /**
  * Club-wide links. CLUB_PROJECTS mirrors `subsites` in the club website repo
  * (hcmute-dsc.github.io, config/site.js) so both sites list the same projects.
@@ -24,7 +27,8 @@ export const CLUB_LINKS = {
 
 export interface ClubProject {
   label: string;
-  icon: string;
+  iconName: IconName;
+  tone: Tone;
   description: string;
   href: string;
 }
@@ -32,31 +36,36 @@ export interface ClubProject {
 export const CLUB_PROJECTS: ClubProject[] = [
   {
     label: 'Memoryland',
-    icon: '🕰️',
+    iconName: 'duration',
+    tone: 'warning',
     description: 'Kho ký ức số kỷ niệm 5 năm: hành trình qua từng năm và các thế hệ Ban Chủ nhiệm.',
     href: 'https://memoryland.hcmute-dsc.io.vn',
   },
   {
     label: 'SQL Challenge',
-    icon: '🗄️',
+    iconName: 'track',
+    tone: 'info',
     description: 'Thử thách 30 ngày học SQL với PostgreSQL: bài học, sơ đồ và bài tập.',
     href: 'https://sql-challenge.hcmute-dsc.io.vn',
   },
   {
     label: 'Mentoring',
-    icon: '🤝',
+    iconName: 'mentoring',
+    tone: 'success',
     description: 'Chương trình mentoring kết nối thành viên với anh chị đi trước.',
     href: 'https://mentoring.hcmute-dsc.io.vn',
   },
   {
     label: 'IT Quiz',
-    icon: '🧠',
+    iconName: 'quiz',
+    tone: 'brand',
     description: 'Ôn tập kiến thức IT: trắc nghiệm, thi thử, chạy offline.',
     href: 'https://it-quiz.hcmute-dsc.io.vn',
   },
   {
     label: 'Club Day',
-    icon: '🎮',
+    iconName: 'game',
+    tone: 'neutral',
     description: 'Mini game realtime cho sự kiện CLB, tham gia bằng mã QR.',
     href: 'https://club-day.hcmute-dsc.io.vn',
   },

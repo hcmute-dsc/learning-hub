@@ -4,19 +4,29 @@ import {
   countTones,
   exerciseTone,
   firstTrackItem,
+  groupTrackItemsByModule,
   lessonTone,
   listTrackItems,
 } from './track-items';
 
 const modules = [
   {
+    id: 'm1',
+    slug: 'm1',
+    title: 'Chương 1',
     lessons: [
       { id: 'l1', title: 'Giới thiệu' },
       { id: 'l2', title: 'SELECT' },
     ],
     exercises: [{ id: 'x1', title: 'Truy vấn đầu tiên' }],
   },
-  { lessons: [{ id: 'l3', title: 'JOIN' }], exercises: [{ id: 'x2', title: 'Ghép bảng' }] },
+  {
+    id: 'm2',
+    slug: 'm2',
+    title: 'Chương 2',
+    lessons: [{ id: 'l3', title: 'JOIN' }],
+    exercises: [{ id: 'x2', title: 'Ghép bảng' }],
+  },
 ] as never;
 
 describe('lessonTone / exerciseTone', () => {
@@ -80,5 +90,18 @@ describe('firstTrackItem', () => {
       firstTrackItem([{ lessons: [], exercises: [{ id: 'x9', title: 'Quiz' }] } as never]),
     ).toEqual({ kind: 'exercise', id: 'x9', title: 'Quiz' });
     expect(firstTrackItem([])).toBeNull();
+  });
+});
+
+describe('groupTrackItemsByModule', () => {
+  it('groups items by module with per-module done counts', () => {
+    const groups = groupTrackItemsByModule(modules, {
+      lessons: { l1: 'completed' },
+      exercises: { x2: 'completed' },
+    });
+    expect(groups.map((g) => ({ id: g.id, done: g.done, total: g.total }))).toEqual([
+      { id: 'm1', done: 1, total: 3 },
+      { id: 'm2', done: 1, total: 2 },
+    ]);
   });
 });

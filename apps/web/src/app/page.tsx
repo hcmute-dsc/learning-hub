@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
-import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import type { Paginated, TrackProgress, TrackSummary } from '@hub/shared';
 import { parseFilters, progressBySlug } from '@/components/catalog/catalog';
 import { TrackCard } from '@/components/catalog/TrackCard';
 import { CardGrid, type CardItem } from '@/components/home/CardGrid';
-import { HomeHero } from '@/components/home/HomeHero';
+import { HomeHero, type HeroStats } from '@/components/home/HomeHero';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { api, getMe } from '@/lib/api';
 import { CLUB_LINKS, CLUB_PROJECTS, CLUB_SHORT_NAME, SITE_NAME } from '@/lib/club';
@@ -21,14 +20,22 @@ export const metadata: Metadata = publicPageMetadata({
 const HOME_TRACKS = 6;
 
 /**
- * The newest tracks from the public catalog. The front page must still open when the API
- * is down, so a failure shows the link to the catalog instead of an error page.
+ * Published tracks from the public catalog. Fetches up to 50 so the hero stats reflect
+ * the real catalog totals while the front page renders the first HOME_TRACKS cards.
+ * The front page must still open when the API is down.
  */
-async function loadHomeTracks(): Promise<TrackSummary[]> {
+async function loadHomeCatalog(): Promise<{ tracks: TrackSummary[]; stats: HeroStats | null }> {
   try {
-    return (await api<Paginated<TrackSummary>>(`/tracks?pageSize=${HOME_TRACKS}`)).data;
+    const res = await api<Paginated<TrackSummary>>('/tracks?pageSize=50');
+    const all = res.data;
+    const stats: HeroStats = {
+      tracks: res.page.total,
+      lessons: all.reduce((sum, t) => sum + t.lessonCount, 0),
+      exercises: all.reduce((sum, t) => sum + t.exerciseCount, 0),
+    };
+    return { tracks: all.slice(0, HOME_TRACKS), stats };
   } catch {
-    return [];
+    return { tracks: [], stats: null };
   }
 }
 
@@ -44,24 +51,30 @@ const SITE_JSON_LD = {
 
 const HOW_IT_WORKS: CardItem[] = [
   {
-    icon: '📖',
-    title: '1. Học',
-    description: 'Bài ngắn, có mục tiêu rõ ràng, đọc tốt trên điện thoại.',
+    iconName: 'lesson',
+    tone: 'brand',
+    title: 'Học ngắn, đúng trọng tâm',
+    description: 'Bài học ngắn, có mục tiêu rõ ràng, dễ đọc trên cả điện thoại và máy tính.',
   },
   {
-    icon: '🛠️',
-    title: '2. Làm',
-    description: 'Quiz, bài tự kiểm tra, hoặc bài code nộp bằng pull request trên GitHub của bạn.',
+    iconName: 'exercise',
+    tone: 'info',
+    title: 'Làm bài tập qua GitHub',
+    description:
+      'Quiz, bài tự kiểm tra, hoặc bài code nộp bằng pull request trên chính repo GitHub của bạn.',
   },
   {
-    icon: '🤝',
-    title: '3. Nhận góp ý',
-    description: 'Chấm tự động và nhận xét từ anh chị mentor trong CLB.',
+    iconName: 'review',
+    tone: 'success',
+    title: 'Nhận góp ý từ mentor CLB',
+    description:
+      'Chấm tự động kết quả và nhận góp ý cách viết tốt hơn từ anh chị mentor trong CLB.',
   },
 ];
 
 const PROJECTS: CardItem[] = CLUB_PROJECTS.map((p) => ({
-  icon: p.icon,
+  iconName: p.iconName,
+  tone: p.tone,
   title: p.label,
   description: p.description,
   link: { href: p.href, label: new URL(p.href).host },
@@ -77,8 +90,8 @@ async function loadHomeEnrollments(): Promise<TrackProgress[]> {
 
 export default async function HomePage() {
   const me = await getMe();
-  const [tracks, enrollments] = await Promise.all([
-    loadHomeTracks(),
+  const [{ tracks, stats }, enrollments] = await Promise.all([
+    loadHomeCatalog(),
     me?.status === 'active' ? loadHomeEnrollments() : Promise.resolve([]),
   ]);
   const progress = progressBySlug(enrollments);
@@ -86,50 +99,52 @@ export default async function HomePage() {
   return (
     <>
       <JsonLd data={SITE_JSON_LD} />
-      <HomeHero />
+      <HomeHero stats={stats} />
       <CardGrid
         id="how-it-works"
         title={`Học theo cách của ${CLUB_SHORT_NAME}`}
         items={HOW_IT_WORKS}
+        stepNumbers
       />
-      <section aria-labelledby="tracks" className="mt-14">
-        <h2 id="tracks" className="text-center text-2xl font-bold">
-          Lộ trình
-        </h2>
-        <p className="muted mx-auto mt-2 max-w-2xl text-center">
-          {me
-            ? 'Chọn một lộ trình để bắt đầu hoặc học tiếp từ nơi bạn đang dừng.'
-            : 'Xem nội dung từng lộ trình trước khi học. Đăng nhập bằng GitHub để tham gia và lưu tiến độ.'}
-        </p>
-        {tracks.length > 0 && (
-          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {tracks.map((track, index) => (
-              <li
-                key={track.id}
-                className="motion-fade-up"
-                style={{ '--i': index } as CSSProperties}
-              >
-                <TrackCard track={track} filters={noFilters} percent={progress.get(track.slug)} />
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="mt-6 text-center">
-          <Link href="/tracks" className="font-medium text-brand-600 hover:underline">
-            Xem tất cả lộ trình →
-          </Link>
-          <span className="muted mx-2" aria-hidden>
-            ·
-          </span>
-          <Link href={CLUB_LINKS.contribute} className="font-medium text-brand-600 hover:underline">
-            Đóng góp một lộ trình mới
-          </Link>
-        </p>
+      <section aria-labelledby="tracks" className="section-band mt-14 py-12">
+        <div className="mx-auto max-w-6xl px-4">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 id="tracks" className="text-xl font-semibold sm:text-2xl">
+              Lộ trình học
+            </h2>
+            <p className="muted mt-2 text-sm sm:text-base">
+              {me
+                ? 'Chọn một lộ trình để bắt đầu hoặc học tiếp từ nơi bạn đang dừng.'
+                : 'Xem nội dung từng lộ trình trước khi học. Đăng nhập bằng GitHub để tham gia và lưu tiến độ.'}
+            </p>
+          </div>
+          {tracks.length > 0 && (
+            <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {tracks.map((track) => (
+                <li key={track.id}>
+                  <TrackCard track={track} filters={noFilters} percent={progress.get(track.slug)} />
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-6 text-center text-sm font-medium">
+            <Link href="/tracks" className="text-brand hover:underline">
+              Xem tất cả lộ trình →
+            </Link>
+            <span className="muted mx-2" aria-hidden>
+              ·
+            </span>
+            <Link href={CLUB_LINKS.contribute} className="text-brand hover:underline">
+              Đóng góp một lộ trình mới
+            </Link>
+          </p>
+        </div>
       </section>
       <CardGrid
         id="club-projects"
         title={`Các dự án khác của ${CLUB_SHORT_NAME}`}
         items={PROJECTS}
+        layout="bento"
       />
     </>
   );

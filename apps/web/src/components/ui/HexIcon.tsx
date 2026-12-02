@@ -1,16 +1,22 @@
+import type { Tone } from './tone';
+
 /**
- * Hexagon badge for a track, in the spirit of Exercism's track icons. The label is a
- * short text (e.g. "SQL", "Git") from lib/track-icon.ts, so no image per track is needed.
+ * Hexagon badge for a track, in the spirit of Exercism's track icons.
+ * Uses semantic tone CSS variables (`--<tone>-soft`, `--<tone>-line`, `--<tone>` from
+ * globals.css, DESIGN-SYSTEM.md §2) so light and dark themes both pass AA contrast.
  */
 export function HexIcon({
   label,
+  tone = 'brand',
   size = 56,
   className = '',
 }: {
   label: string;
+  tone?: Tone;
   size?: number;
   className?: string;
 }) {
+  const fontSize = Math.max(12, Math.round(size * (label.length > 3 ? 0.22 : 0.27)));
   return (
     <span
       aria-hidden
@@ -20,14 +26,15 @@ export function HexIcon({
       <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
         <polygon
           points="50,3 93,27 93,73 50,97 7,73 7,27"
-          className="fill-brand-50 stroke-brand-500"
+          fill={`var(--${tone}-soft)`}
+          stroke={`var(--${tone}-line)`}
           strokeWidth="4"
           strokeLinejoin="round"
         />
       </svg>
       <span
-        className="relative font-mono font-bold text-brand-700"
-        style={{ fontSize: size * (label.length > 3 ? 0.22 : 0.28) }}
+        className="relative font-mono leading-none font-bold"
+        style={{ color: `var(--${tone})`, fontSize }}
       >
         {label}
       </span>

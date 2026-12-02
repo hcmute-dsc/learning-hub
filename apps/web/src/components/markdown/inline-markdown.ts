@@ -23,7 +23,9 @@ function pushText(parts: InlineMarkdownPart[], text: string) {
   if (text === '') return;
   for (const part of splitInlineCode(text)) {
     if (part.text === '') continue;
-    parts.push({ kind: part.code ? 'code' : 'text', text: part.text });
+    // Unescape Markdown table pipe escapes (`\|` -> `|`) written in lesson summaries (e.g. SQL `\|\|`).
+    const clean = part.code ? part.text : part.text.replace(/\\\|/g, '|');
+    parts.push({ kind: part.code ? 'code' : 'text', text: clean });
   }
 }
 

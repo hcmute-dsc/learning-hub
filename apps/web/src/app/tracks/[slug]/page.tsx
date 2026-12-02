@@ -16,7 +16,13 @@ import { TrackMentors } from '@/components/track/TrackMentors';
 import { TrackOutcomes } from '@/components/track/TrackOutcomes';
 import { TrackTabs } from '@/components/track/TrackTabs';
 import { trackTabs } from '@/components/track/track-docs';
-import { countByKind, firstTrackItem, listTrackItems } from '@/components/track/track-items';
+import {
+  countByKind,
+  firstTrackItem,
+  groupTrackItemsByModule,
+  listTrackItems,
+} from '@/components/track/track-items';
+import { Icon } from '@/components/ui/Icon';
 import { getMe } from '@/lib/api';
 import { loadCohortInvite, loadMyCohortChips } from '@/lib/cohort';
 import { courseJsonLd, metaDescription, publicPageMetadata } from '@/lib/seo';
@@ -76,6 +82,7 @@ export default async function TrackPage({
   const chip = chips.find((c) => c.trackSlug === slug);
 
   const items = listTrackItems(track.modules, progress);
+  const moduleGroups = groupTrackItemsByModule(track.modules, progress);
   const byKind = countByKind(items);
   const overall = countDone(track.modules, progress);
   const openIndex = openModuleIndex(track.modules, progress, progress.enrolled);
@@ -112,7 +119,12 @@ export default async function TrackPage({
 
       <TrackTabs tabs={trackTabs(track.slug, { ...track, canSeeStats }, 'overview')} />
 
-      <ProgressPanel items={items} percent={overall.percent} enrolled={progress.enrolled} />
+      <ProgressPanel
+        items={items}
+        moduleGroups={moduleGroups}
+        percent={overall.percent}
+        enrolled={progress.enrolled}
+      />
 
       {items.length > 0 && (
         <StatCards
@@ -130,8 +142,12 @@ export default async function TrackPage({
       )}
 
       <p className="text-sm">
-        <Link href="/roadmap" className="font-medium text-brand-600 hover:underline">
-          🗺️ Xem lộ trình này trên bản đồ học: học gì trước, học gì sau
+        <Link
+          href="/roadmap"
+          className="inline-flex items-center gap-1.5 font-medium text-brand hover:underline"
+        >
+          <Icon name="roadmap" size="sm" />
+          Xem lộ trình này trên bản đồ học: học gì trước, học gì sau
         </Link>
       </p>
 

@@ -1,7 +1,9 @@
+import type { Tone } from '@/components/ui/tone';
+
 /**
- * Short label shown inside a track's hexagon (components/ui/HexIcon.tsx).
- * Known topics get a fixed label; anything else uses the first letters of the title.
- * To give a new track a nicer label, add its slug or a tag here.
+ * Short label and semantic tone for a track's hexagon (components/ui/HexIcon.tsx).
+ * Known topics get a fixed label and tone from DESIGN-SYSTEM.md §2 so tracks are easy
+ * to tell apart in the catalog without adding per-track image files.
  */
 const LABEL_BY_TAG: Record<string, string> = {
   sql: 'SQL',
@@ -19,6 +21,11 @@ const LABEL_BY_TAG: Record<string, string> = {
   discord: 'DA', // Discord Automation
 };
 
+export interface TrackVisual {
+  label: string;
+  tone: Tone;
+}
+
 export function trackIconLabel(track: { title: string; tags?: string[] }): string {
   // Tags first; then known topics in the title, so pages without tags (the dashboard
   // only gets titles) still show the same label, e.g. "30 ngày học SQL" → "SQL".
@@ -34,4 +41,42 @@ export function trackIconLabel(track: { title: string; tags?: string[] }): strin
   }
   const letters = words.filter((w) => /^\p{L}/u.test(w));
   return (letters[0]?.[0] ?? '?').toUpperCase() + (letters[1]?.[0] ?? '').toUpperCase();
+}
+
+/**
+ * Picks a distinct semantic tone and short label for a track's HexIcon while keeping
+ * `trackIconLabel` stable for existing callers.
+ */
+export function trackVisual(track: {
+  title: string;
+  tags?: string[];
+  level?: string | null;
+}): TrackVisual {
+  const tags = new Set((track.tags ?? []).map((t) => t.toLowerCase()));
+  const lowerTitle = track.title.toLowerCase();
+  const has = (tag: string, phrase?: string) =>
+    tags.has(tag) || (phrase !== undefined && lowerTitle.includes(phrase));
+
+  if (has('sql', 'sql') || has('postgresql', 'postgres')) {
+    return { label: 'SQL', tone: 'info' };
+  }
+  if (has('discord', 'discord')) {
+    return { label: 'BOT', tone: 'brand' };
+  }
+  const hasActions = has('github-actions', 'github actions');
+  const hasDocker = has('docker', 'docker');
+  if (hasActions && hasDocker) {
+    return { label: 'CI/CD', tone: 'brand' };
+  }
+  if (hasActions) {
+    return { label: 'GHA', tone: 'success' };
+  }
+  if (hasDocker) {
+    const advanced = track.level === 'intermediate' || track.level === 'advanced';
+    return advanced ? { label: 'DKR+', tone: 'warning' } : { label: 'DKR', tone: 'info' };
+  }
+  if (has('git', 'git') || has('github', 'github')) {
+    return { label: 'Git', tone: 'brand' };
+  }
+  return { label: trackIconLabel(track), tone: 'neutral' };
 }

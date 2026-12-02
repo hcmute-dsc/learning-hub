@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { ITEM_TONES, type ItemTone, type TrackItem } from './track-items';
 import { TONE_DOT_CLASS, TONE_LABEL, ToneIcon } from './tone';
@@ -7,31 +6,33 @@ import { TONE_DOT_CLASS, TONE_LABEL, ToneIcon } from './tone';
  * One dot per lesson/exercise in reading order, like Exercism's track progress grid.
  * Each dot is a link, so a member can jump straight to any item.
  */
-export function ProgressDots({ items }: { items: TrackItem[] }) {
+export function ProgressDots({
+  items,
+  compact = false,
+}: {
+  items: TrackItem[];
+  /** Smaller dots for multi-module chapter clusters so all chapters fit cleanly in one grid. */
+  compact?: boolean;
+}) {
   return (
     <ul aria-label="Các bài học và bài tập theo thứ tự" className="flex flex-wrap gap-1.5">
-      {items.map((item, i) => {
+      {items.map((item) => {
         const label = `${item.kind === 'lesson' ? 'Bài học' : 'Bài tập'}: ${item.title} – ${item.statusText}`;
         return (
-          // The pop-in animation lives on the <li> and the hover scale on the link: an
-          // animation with fill-mode "both" would otherwise override the hover transform.
-          // The stagger is capped so a long track does not take seconds to appear.
-          <li
-            key={item.id}
-            className="motion-pop"
-            style={{ '--i': Math.min(i, 60) } as CSSProperties}
-          >
+          <li key={item.id}>
             <Link
               prefetch={false}
               href={item.href}
               aria-label={label}
               title={label}
-              className={`grid h-6 w-6 place-items-center border-2 transition-transform duration-150 hover:scale-125 focus-visible:scale-125 ${
+              className={`grid place-items-center border-2 transition-transform duration-150 hover:scale-110 focus-visible:scale-110 ${
+                compact ? 'size-5' : 'size-6'
+              } ${
                 // Lessons are round, exercises square: a second cue besides the tooltip.
-                item.kind === 'lesson' ? 'rounded-full' : 'rounded-md'
+                item.kind === 'lesson' ? 'rounded-full' : 'rounded-lg'
               } ${TONE_DOT_CLASS[item.tone]}`}
             >
-              <ToneIcon tone={item.tone} />
+              <ToneIcon tone={item.tone} className={compact ? 'size-2.5' : 'size-3'} />
             </Link>
           </li>
         );

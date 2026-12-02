@@ -62,6 +62,13 @@ describe('splitInlineMarkdown', () => {
   it('returns no parts for an empty string', () => {
     expect(splitInlineMarkdown('')).toEqual([]);
   });
+
+  it('unescapes escaped pipes in plain text but keeps code verbatim', () => {
+    expect(splitInlineMarkdown('nối chuỗi \\|\\| và `a \\| b`')).toEqual([
+      { kind: 'text', text: 'nối chuỗi || và ' },
+      { kind: 'code', text: 'a \\| b' },
+    ]);
+  });
 });
 
 describe('plainInlineMarkdown', () => {

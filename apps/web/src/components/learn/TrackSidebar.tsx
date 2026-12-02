@@ -3,7 +3,7 @@ import type { TrackItemsProgress } from '@hub/shared';
 import { HexIcon } from '@/components/ui/HexIcon';
 import { EXERCISE_STATE_LABEL, LESSON_PROGRESS_LABEL } from '@/lib/labels';
 import type { TrackDetail } from '@/lib/track';
-import { trackIconLabel } from '@/lib/track-icon';
+import { trackVisual } from '@/lib/track-icon';
 import { exerciseHref, lessonHref } from './links';
 import { ProgressBar } from './ProgressBar';
 import { countDone } from './track-progress';
@@ -23,17 +23,18 @@ export function TrackSidebar({
   currentId: string;
 }) {
   const overall = countDone(track.modules, progress);
+  const visual = trackVisual(track);
 
   return (
     <nav aria-label={`Mục lục: ${track.title}`} className="text-sm">
       <Link href={`/tracks/${track.slug}`} className="flex items-center gap-3 hover:underline">
-        <HexIcon label={trackIconLabel(track)} size={40} />
+        <HexIcon label={visual.label} tone={visual.tone} size={40} />
         <span className="font-semibold leading-tight">{track.title}</span>
       </Link>
       <div className="mt-3">
         <ProgressBar percent={overall.percent} label={`Tiến độ ${track.title}`} />
         <p className="muted mt-1 text-xs">
-          {overall.done}/{overall.total} mục đã xong
+          {overall.done}/{overall.total} bài đã xong
         </p>
       </div>
 

@@ -130,7 +130,7 @@ export function UserMenu({
           role="menu"
           aria-labelledby={buttonId}
           onKeyDown={onMenuKeyDown}
-          className="surface absolute right-0 z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl p-1.5 shadow-lg"
+          className="surface motion-dropdown absolute right-0 z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-2xl p-1.5 shadow-xl"
         >
           <div role="none" className="border-b border-[var(--border)] px-3 pt-1.5 pb-2.5">
             <p className="truncate font-semibold">{me.displayName}</p>

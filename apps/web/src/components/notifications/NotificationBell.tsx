@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { NotificationItem, NotificationList } from '@hub/shared';
+import { Icon } from '@/components/ui/Icon';
 import { getJson, sendJson } from '@/lib/client-api';
 import { formatDateTime } from '@/lib/format';
 import { TYPE_ICON, badgeLabel, bellLabel, markEveryRead, markOneRead } from './bell';
@@ -112,13 +113,13 @@ export function NotificationBell() {
         aria-expanded={open}
         aria-controls={panelId}
         title="Thông báo"
-        className="relative inline-grid min-h-11 min-w-11 place-items-center rounded-md p-1.5 text-lg leading-none hover:bg-[var(--bg)] md:inline-block md:min-h-0 md:min-w-0"
+        className="press relative grid min-h-11 min-w-11 place-items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] transition-colors hover:border-brand-500 hover:text-[var(--text)] sm:min-h-9 sm:min-w-9"
       >
-        <span aria-hidden>🔔</span>
+        <Icon name="notification" size="sm" />
         {badge && (
           <span
             aria-hidden
-            className="absolute -top-0.5 -right-0.5 min-w-[1.1rem] rounded-full bg-brand-600 px-1 text-center text-[10px] leading-[1.1rem] font-semibold text-white"
+            className="absolute -top-1.5 -right-1.5 min-w-5 rounded-full bg-brand-solid px-1 text-center font-mono text-xs leading-5 font-semibold text-white"
           >
             {badge}
           </span>
@@ -128,7 +129,7 @@ export function NotificationBell() {
       {open && (
         <div
           id={panelId}
-          className="surface absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl p-2 shadow-lg"
+          className="surface motion-dropdown absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-2 shadow-xl"
         >
           <div className="flex items-center justify-between px-2 py-1">
             <h2 className="text-sm font-semibold">Thông báo</h2>
@@ -136,7 +137,7 @@ export function NotificationBell() {
               <button
                 type="button"
                 onClick={readAll}
-                className="text-xs font-medium text-brand-600 hover:underline"
+                className="text-xs font-medium text-brand hover:underline"
               >
                 Đánh dấu đã đọc hết
               </button>
@@ -144,7 +145,7 @@ export function NotificationBell() {
           </div>
           {items === null && !failed && <p className="muted px-2 py-3 text-sm">Đang tải…</p>}
           {failed && (
-            <p className="px-2 py-3 text-sm text-red-700 dark:text-red-300">
+            <p className="px-2 py-3 text-sm text-danger">
               Không tải được thông báo. Thử lại sau nhé.
             </p>
           )}
@@ -160,7 +161,11 @@ export function NotificationBell() {
                       item.read ? 'muted' : ''
                     }`}
                   >
-                    <span aria-hidden>{TYPE_ICON[item.type] ?? '🔔'}</span>
+                    {TYPE_ICON[item.type] ? (
+                      <span aria-hidden>{TYPE_ICON[item.type]}</span>
+                    ) : (
+                      <Icon name="notification" size="sm" className="mt-0.5 text-brand" />
+                    )}
                     <span className="min-w-0 flex-1">
                       <span className={`block ${item.read ? '' : 'font-semibold'}`}>
                         {item.title}

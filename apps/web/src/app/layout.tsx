@@ -9,6 +9,10 @@ import { CLUB_SHORT_NAME, SITE_NAME } from '@/lib/club';
 import { SITE_URL } from '@/lib/seo';
 import './globals.css';
 
+/** Runs before first paint when no server theme is pinned, so local ThemeToggle does not flash. */
+const THEME_INIT_SCRIPT =
+  "try{var t=localStorage.getItem('hub-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}";
+
 const DESCRIPTION = `Học lập trình bằng cách làm cùng ${CLUB_SHORT_NAME}: lộ trình miễn phí, bài học ngắn, bài tập nộp qua GitHub và góp ý từ mentor.`;
 
 /**
@@ -35,9 +39,13 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const me = await getMe();
+  const pinnedTheme = me && me.theme !== 'system' ? me.theme : undefined;
   return (
-    // "system" leaves data-theme out so the device decides (see @custom-variant dark in globals.css).
-    <html lang="vi" data-theme={me && me.theme !== 'system' ? me.theme : undefined}>
+    // "system" leaves data-theme out so the device or local ThemeToggle decides.
+    <html lang="vi" data-theme={pinnedTheme} suppressHydrationWarning>
+      <head>
+        {!pinnedTheme && <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />}
+      </head>
       <body className="flex min-h-screen flex-col overflow-x-clip font-sans antialiased">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-2">
           Bỏ qua tới nội dung

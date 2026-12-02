@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { trackIconLabel } from './track-icon';
+import { trackIconLabel, trackVisual } from './track-icon';
 
 describe('trackIconLabel', () => {
   it('uses a known tag first', () => {
@@ -32,5 +32,45 @@ describe('trackIconLabel', () => {
 
   it('falls back to the first letters of the first two words', () => {
     expect(trackIconLabel({ title: 'Thuật toán cơ bản' })).toBe('TT');
+  });
+});
+
+describe('trackVisual', () => {
+  it('assigns distinct semantic tones per track family', () => {
+    expect(trackVisual({ title: '30 ngày học SQL', tags: ['sql'] })).toEqual({
+      label: 'SQL',
+      tone: 'info',
+    });
+    expect(trackVisual({ title: 'Tự động hóa với Discord', tags: ['discord'] })).toEqual({
+      label: 'BOT',
+      tone: 'brand',
+    });
+    expect(
+      trackVisual({ title: 'GitHub Actions và Docker', tags: ['github-actions', 'docker'] }),
+    ).toEqual({
+      label: 'CI/CD',
+      tone: 'brand',
+    });
+    expect(trackVisual({ title: 'GitHub Actions cơ bản', tags: ['github-actions'] })).toEqual({
+      label: 'GHA',
+      tone: 'success',
+    });
+    expect(trackVisual({ title: 'Docker cơ bản', tags: ['docker'], level: 'beginner' })).toEqual({
+      label: 'DKR',
+      tone: 'info',
+    });
+    expect(
+      trackVisual({ title: 'Docker nâng cao', tags: ['docker'], level: 'intermediate' }),
+    ).toEqual({
+      label: 'DKR+',
+      tone: 'warning',
+    });
+  });
+
+  it('falls back to neutral tone for unknown topics', () => {
+    expect(trackVisual({ title: 'Thuật toán cơ bản' })).toEqual({
+      label: 'TT',
+      tone: 'neutral',
+    });
   });
 });

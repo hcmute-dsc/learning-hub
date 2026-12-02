@@ -3,6 +3,7 @@ import { ProgressBar } from '@/components/learn/ProgressBar';
 import { InlineMarkdown } from '@/components/markdown/InlineMarkdown';
 import { ItemRow } from '@/components/track/ItemRow';
 import { exerciseTone, lessonTone } from '@/components/track/track-items';
+import { Icon } from '@/components/ui/Icon';
 import {
   DIFFICULTY_LABEL,
   EXERCISE_STATE_LABEL,
@@ -71,23 +72,27 @@ export function ModuleOutline({
         <span
           aria-hidden
           className={`grid h-10 w-10 shrink-0 place-items-center rounded-full font-mono font-bold ${
-            finished
-              ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-emerald-950'
-              : 'bg-brand-500/15 text-brand-600'
+            finished ? 'bg-success-solid text-white' : 'bg-brand-soft text-brand'
           }`}
         >
           {finished ? '✓' : String(index + 1).padStart(2, '0')}
         </span>
         <div className="min-w-0 flex-1">
-          <h3 id={`${anchor}-title`} className="text-lg font-semibold leading-snug">
+          <h3 id={`${anchor}-title`} className="text-base leading-snug font-semibold sm:text-lg">
             <span className="sr-only">Chương {index + 1}: </span>
             {module.title}
             {finished && <span className="sr-only"> (đã hoàn thành)</span>}
           </h3>
-          {module.summary && (
+          {module.summary ? (
             <p className="muted mt-1 text-sm">
               <InlineMarkdown text={module.summary} />
             </p>
+          ) : (
+            count.total > 0 && (
+              <p className="muted mt-0.5 text-xs">
+                {module.lessons.length} bài học · {module.exercises.length} bài tập
+              </p>
+            )
           )}
           {enrolled && count.total > 0 && (
             <div className="mt-3 flex items-center gap-3 text-sm">
@@ -106,9 +111,9 @@ export function ModuleOutline({
         </div>
         <span
           aria-hidden
-          className="muted mt-2 shrink-0 text-sm transition-transform group-open/module:rotate-180"
+          className="muted mt-1 grid size-8 shrink-0 place-items-center rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] transition-transform duration-200 group-open/module:rotate-180"
         >
-          ▾
+          <Icon name="expand" size="sm" />
         </span>
       </summary>
 

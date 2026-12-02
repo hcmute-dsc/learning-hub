@@ -10,20 +10,21 @@ import {
   type WeeklyGoal,
 } from '@hub/shared';
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
+import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
 import { goalMessage, goalProgress, vacationOptions, weekRange } from './weekly-goal';
 
-const FIELD = 'w-20 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm';
-const SMALL_BUTTON =
-  'rounded-md border border-[var(--border)] px-3 py-1.5 text-sm hover:border-brand-500 disabled:opacity-60';
+const FIELD =
+  'min-h-11 w-20 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-1.5 font-mono text-sm focus:border-brand-500 sm:min-h-8';
 
-/** Ring radius in the 0–40 viewBox; the stroke draws `progress` of the circle. */
+/** Ring radius in the 0–80 viewBox; the stroke draws `progress` of the circle. */
 const RADIUS = 34;
 const CIRCLE = 2 * Math.PI * RADIUS;
 
 /**
- * Weekly goal (learning-hub#135), first card on the dashboard: this week's ring, the
+ * Weekly goal (learning-hub#135), first widget on the dashboard: this week's ring, the
  * chain of weeks that met the goal, the goal form and the monthly "nghỉ phép" pass.
  * Not shown at all when the member hid achievements in /settings.
  */
@@ -31,6 +32,7 @@ export function WeeklyGoalCard({ goal }: { goal: WeeklyGoal }) {
   const { run, busy, problem } = useMutation();
   const [target, setTarget] = useState(String(goal.target ?? WEEKLY_GOAL_SUGGESTED));
   const progress = goalProgress(goal);
+  const met = progress >= 1;
 
   function save(event: FormEvent) {
     event.preventDefault();
@@ -49,38 +51,61 @@ export function WeeklyGoalCard({ goal }: { goal: WeeklyGoal }) {
   const options = vacationOptions(goal);
 
   return (
-    <section aria-labelledby="weekly-goal-heading" className="surface rounded-2xl p-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="weekly-goal-heading" className="text-xl font-bold">
-          Mục tiêu tuần
-        </h2>
-        <p className="muted text-xs">{weekRange(goal.weekStart)}</p>
+    <section aria-labelledby="weekly-goal-heading" className="surface rounded-2xl p-5 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden
+            className="inline-grid size-10 shrink-0 place-items-center rounded-lg border border-brand-line bg-brand-soft text-brand"
+          >
+            <Icon name="goal" size="md" />
+          </span>
+          <div>
+            <h2 id="weekly-goal-heading" className="text-base font-semibold">
+              Mục tiêu tuần
+            </h2>
+            <p className="muted font-mono text-xs">{weekRange(goal.weekStart)}</p>
+          </div>
+        </div>
+        <Link href="/settings" className="muted text-xs hover:underline">
+          Ẩn trong cài đặt
+        </Link>
       </div>
 
-      <div className="mt-3 flex items-center gap-4">
+      <div className="mt-4 flex items-center gap-4 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
         <svg viewBox="0 0 80 80" className="size-20 shrink-0" aria-hidden>
-          <circle cx="40" cy="40" r={RADIUS} fill="none" strokeWidth="8" stroke="var(--border)" />
+          <circle cx="40" cy="40" r={RADIUS} fill="none" strokeWidth="7" stroke="var(--border)" />
           <circle
             cx="40"
             cy="40"
             r={RADIUS}
             fill="none"
-            strokeWidth="8"
+            strokeWidth="7"
             strokeLinecap="round"
-            className="stroke-brand-600"
+            className={met ? 'stroke-success-solid' : 'stroke-brand-solid'}
             strokeDasharray={CIRCLE}
             strokeDashoffset={CIRCLE * (1 - progress)}
             transform="rotate(-90 40 40)"
           />
-          <text x="40" y="45" textAnchor="middle" className="fill-current text-sm font-bold">
+          <text
+            x="40"
+            y="45"
+            textAnchor="middle"
+            className="fill-current font-mono text-sm font-bold"
+          >
             {goal.target ? `${goal.done}/${goal.target}` : goal.done}
           </text>
         </svg>
-        <div>
-          <p className="font-semibold">
-            <span className="text-2xl tabular-nums">{goal.chain}</span> tuần liên tiếp đạt mục tiêu
+        <div className="min-w-0">
+          <p className="text-sm leading-snug font-semibold">
+            <span
+              className={`font-mono text-2xl tabular-nums ${met ? 'text-success' : 'text-brand'}`}
+            >
+              {goal.chain}
+            </span>{' '}
+            tuần liên tiếp
           </p>
-          <p className="muted text-xs">{goalMessage(goal)}</p>
+          <p className="muted mt-0.5 text-xs leading-relaxed">{goalMessage(goal)}</p>
         </div>
       </div>
       <p className="sr-only">
@@ -89,8 +114,8 @@ export function WeeklyGoalCard({ goal }: { goal: WeeklyGoal }) {
       </p>
 
       <form onSubmit={save} className="mt-4 flex flex-wrap items-center gap-2">
-        <label htmlFor="weekly-goal-target" className="text-sm">
-          Số bài mỗi tuần
+        <label htmlFor="weekly-goal-target" className="muted text-xs font-medium">
+          Bài / tuần
         </label>
         <input
           id="weekly-goal-target"
@@ -102,31 +127,31 @@ export function WeeklyGoalCard({ goal }: { goal: WeeklyGoal }) {
           onChange={(e) => setTarget(e.target.value)}
           className={FIELD}
         />
-        <button type="submit" disabled={busy} className={SMALL_BUTTON}>
+        <Button type="submit" variant="secondary" size="sm" disabled={busy}>
           {goal.target ? 'Đổi mục tiêu' : 'Đặt mục tiêu'}
-        </button>
+        </Button>
       </form>
 
-      <div className="mt-4">
-        <h3 className="text-sm font-semibold">Nghỉ phép</h3>
-        <p className="muted text-xs">
+      <div className="mt-4 border-t border-[var(--border)] pt-3">
+        <h3 className="text-xs font-semibold">Nghỉ phép</h3>
+        <p className="muted mt-1 text-xs leading-relaxed">
           Mỗi tháng có 1 tuần nghỉ phép: tuần đó không cần đạt mục tiêu mà chuỗi vẫn giữ.
         </p>
         {upcoming.map((week) => (
-          <p key={week} className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+          <p key={week} className="mt-2 flex flex-wrap items-center gap-2 text-xs">
             Đã xin nghỉ tuần {weekRange(week)}.
             <button
               type="button"
               disabled={busy}
               onClick={() => cancelVacation(week)}
-              className="text-xs text-brand-600 hover:underline disabled:opacity-60"
+              className="font-medium text-brand hover:underline disabled:opacity-60"
             >
-              Huỷ
+              Hủy
             </button>
           </p>
         ))}
         {goal.autoVacations.map((week) => (
-          <p key={week} className="mt-2 text-sm">
+          <p key={week} className="mt-2 text-xs">
             Tuần {weekRange(week)} chưa đạt mục tiêu nên hệ thống đã tự dùng lượt nghỉ phép của
             tháng để giữ chuỗi.
           </p>
@@ -134,24 +159,21 @@ export function WeeklyGoalCard({ goal }: { goal: WeeklyGoal }) {
         {options.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-2">
             {options.map((option) => (
-              <button
+              <Button
                 key={option.week}
-                type="button"
+                variant="secondary"
+                size="sm"
                 disabled={busy}
                 onClick={() => takeVacation(option.week)}
-                className={SMALL_BUTTON}
               >
                 {option.label}
-              </button>
+              </Button>
             ))}
           </div>
         )}
       </div>
 
       <ProblemAlert problem={problem} />
-      <Link href="/settings" className="muted mt-3 inline-block text-xs hover:underline">
-        Ẩn trong cài đặt
-      </Link>
     </section>
   );
 }

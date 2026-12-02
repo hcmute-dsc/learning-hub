@@ -59,6 +59,23 @@ export function toggleTagHref(filters: CatalogFilters, tag: string): string {
 }
 
 /**
+ * Picks up to `limit` tags for a track card, placing active filter tags first so a
+ * member can always see and clear what they filtered by.
+ */
+export function visibleTrackTags(
+  tags: string[],
+  selected: string[],
+  limit = 3,
+): { visible: string[]; hiddenCount: number } {
+  const ordered = [
+    ...tags.filter((t) => selected.includes(t)),
+    ...tags.filter((t) => !selected.includes(t)),
+  ];
+  const visible = ordered.slice(0, limit);
+  return { visible, hiddenCount: Math.max(0, ordered.length - visible.length) };
+}
+
+/**
  * slug → percent for every track the member is enrolled in. A completed track maps to
  * 100 so its card says "Đã hoàn thành" even if content was added after completion.
  */

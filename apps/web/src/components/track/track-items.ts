@@ -83,6 +83,37 @@ export function countTones(items: Pick<TrackItem, 'tone'>[]): Record<ItemTone, n
   return counts;
 }
 
+export interface ModuleTrackGroup {
+  id: string;
+  slug: string;
+  title: string;
+  items: TrackItem[];
+  done: number;
+  total: number;
+}
+
+/**
+ * Groups items by module so long tracks (e.g. 65 items across 4 chapters) render as
+ * scannable chapter clusters instead of one undifferentiated wall of dots.
+ */
+export function groupTrackItemsByModule(
+  modules: Pick<ModuleOutlineData, 'id' | 'slug' | 'title' | 'lessons' | 'exercises'>[],
+  progress: Pick<TrackItemsProgress, 'lessons' | 'exercises'>,
+): ModuleTrackGroup[] {
+  return modules.map((m) => {
+    const items = listTrackItems([m], progress);
+    const done = items.filter((item) => item.tone === 'done').length;
+    return {
+      id: m.id,
+      slug: m.slug,
+      title: m.title,
+      items,
+      done,
+      total: items.length,
+    };
+  });
+}
+
 /**
  * First lesson or exercise of a track in reading order (learning-hub#197). Used for the
  * "Bắt đầu với" card when a visitor is not signed in yet, so non-empty tracks never claim

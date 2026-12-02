@@ -15,14 +15,12 @@
     "apps/web/src/components/showcase/RemoveEntryButton.tsx": 1
   },
   "emoji": {
-    "apps/web/src/components/catalog/CatalogToolbar.tsx": 1,
     "apps/web/src/components/certificate/CertificateActions.tsx": 3,
     "apps/web/src/components/certificate/CertificateList.tsx": 1,
     "apps/web/src/components/cohort/CohortChipLink.tsx": 1,
     "apps/web/src/components/community/CommunitySolutions.tsx": 2,
     "apps/web/src/components/content-report/ReportContentButton.tsx": 1,
     "apps/web/src/components/content-report/content-report-format.ts": 2,
-    "apps/web/src/components/dashboard/MyTracks.tsx": 1,
     "apps/web/src/components/exercise/ExerciseHeader.tsx": 2,
     "apps/web/src/components/exercise/HintsPanel.tsx": 4,
     "apps/web/src/components/exercise/LinkSubmitForm.tsx": 1,
@@ -37,7 +35,6 @@
     "apps/web/src/components/learn/RelatedExercises.tsx": 1,
     "apps/web/src/components/markdown/Markdown.tsx": 1,
     "apps/web/src/components/mentor-path/MentorPathCard.tsx": 3,
-    "apps/web/src/components/notifications/NotificationBell.tsx": 2,
     "apps/web/src/components/notifications/bell.ts": 11,
     "apps/web/src/components/peer-review/PeerFeedbackActions.tsx": 3,
     "apps/web/src/components/peer-review/PeerFeedbackList.tsx": 1,
@@ -59,9 +56,6 @@
     "apps/web/src/components/showcase/ShowcaseCard.tsx": 2,
     "apps/web/src/components/showcase/ShowcaseForm.tsx": 1,
     "apps/web/src/components/site/nav.ts": 9,
-    "apps/web/src/components/spaced-review/ReviewSession.tsx": 1,
-    "apps/web/src/components/track/ProgressPanel.tsx": 1,
-    "apps/web/src/components/track/StatCards.tsx": 2,
-    "apps/web/src/components/track/TrackHeader.tsx": 4
+    "apps/web/src/components/spaced-review/ReviewSession.tsx": 1
   }
 }

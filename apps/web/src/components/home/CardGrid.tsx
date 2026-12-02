@@ -1,44 +1,74 @@
 import Link from 'next/link';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { Icon } from '@/components/ui/Icon';
+import type { IconName } from '@/components/ui/icon-meanings';
+import { toneSoftClass, type Tone } from '@/components/ui/tone';
+import { bentoSpanClass } from './card-grid';
 
 export interface CardItem {
-  icon: string;
+  iconName: IconName;
+  tone?: Tone;
   title: string;
   description: string;
-  /** optional link shown at the bottom in orange, like the project cards on hcmute-dsc.io.vn */
+  /** optional link shown at the bottom in brand colour */
   link?: { href: string; label: string };
 }
 
-/** Section title + white cards with an icon, bold title, short text and an orange link. */
+/** Section title + flat surface cards with semantic line icons and optional bento layout. */
 export function CardGrid({
   id,
   title,
   intro,
   items,
+  stepNumbers = false,
+  layout = 'grid',
 }: {
   id: string;
   title: string;
   intro?: ReactNode;
   items: CardItem[];
+  /** Shows subtle 01, 02, 03 step indices in the top-right corner of each card. */
+  stepNumbers?: boolean;
+  /** `bento` balances 5 or 7 cards across a 6-column desktop grid so no row looks lopsided. */
+  layout?: 'grid' | 'bento';
 }) {
+  const listClass =
+    layout === 'bento'
+      ? 'mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-6'
+      : 'mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
+
   return (
     <section aria-labelledby={id} className="mt-14">
-      <h2 id={id} className="text-center text-2xl font-bold">
-        {title}
-      </h2>
-      {intro && <p className="muted mx-auto mt-2 max-w-2xl text-center">{intro}</p>}
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mx-auto max-w-2xl text-center">
+        <h2 id={id} className="text-xl font-semibold sm:text-2xl">
+          {title}
+        </h2>
+        {intro && <p className="muted mt-2 text-sm sm:text-base">{intro}</p>}
+      </div>
+
+      <ul className={listClass}>
         {items.map((item, index) => (
           <li
             key={item.title}
-            className={`surface motion-fade-up flex flex-col rounded-xl p-5 shadow-sm ${item.link ? 'lift' : ''}`}
-            style={{ '--i': index } as CSSProperties}
+            className={`surface flex flex-col rounded-2xl p-5 shadow-sm ${
+              item.link ? 'lift' : ''
+            } ${layout === 'bento' ? bentoSpanClass(index, items.length) : ''}`}
           >
-            <span aria-hidden className="text-2xl">
-              {item.icon}
-            </span>
-            <h3 className="mt-2 font-semibold">{item.title}</h3>
-            <p className="muted mt-1 flex-1 text-sm">{item.description}</p>
+            <div className="flex items-center justify-between gap-2">
+              <span
+                aria-hidden
+                className={`inline-grid size-10 shrink-0 place-items-center rounded-lg border ${toneSoftClass(item.tone ?? 'brand')}`}
+              >
+                <Icon name={item.iconName} size="md" />
+              </span>
+              {stepNumbers && (
+                <span aria-hidden className="muted font-mono text-xs font-semibold">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+              )}
+            </div>
+            <h3 className="mt-4 text-base font-semibold">{item.title}</h3>
+            <p className="muted mt-1.5 flex-1 text-sm leading-relaxed">{item.description}</p>
             {item.link && <CardLink {...item.link} />}
           </li>
         ))}
@@ -48,15 +78,18 @@ export function CardGrid({
 }
 
 function CardLink({ href, label }: { href: string; label: string }) {
-  const className = 'mt-3 text-sm font-medium text-brand-600 hover:underline';
-  // Internal pages use client-side navigation; other club sites are normal links.
+  const className =
+    'mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline';
+  // Internal pages use client-side navigation; other club sites carry the external icon (§7.7).
   return href.startsWith('/') ? (
     <Link href={href} className={className}>
-      {label} →
+      {label}
+      <Icon name="next" size="sm" />
     </Link>
   ) : (
-    <a href={href} className={className}>
-      {label} →
+    <a href={href} rel="noopener noreferrer" className={className}>
+      {label}
+      <Icon name="external" size="sm" />
     </a>
   );
 }

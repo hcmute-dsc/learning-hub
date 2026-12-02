@@ -18,6 +18,8 @@ export const ICON_MEANINGS = {
   duration: { lucide: 'Clock', meaning: 'Thời lượng' },
   level: { lucide: 'Gauge', meaning: 'Trình độ' },
   streak: { lucide: 'Flame', meaning: 'Chuỗi ngày học' },
+  goal: { lucide: 'Target', meaning: 'Mục tiêu tuần' },
+  spacedReview: { lucide: 'Brain', meaning: 'Ôn tập 5 phút' },
   // People and community
   review: { lucide: 'MessageSquareText', meaning: 'Review, nhận xét của mentor' },
   mentoring: { lucide: 'Handshake', meaning: 'Mentoring' },
@@ -25,9 +27,16 @@ export const ICON_MEANINGS = {
   leaderboard: { lucide: 'Trophy', meaning: 'Bảng xếp hạng' },
   certificate: { lucide: 'Award', meaning: 'Chứng nhận' },
   member: { lucide: 'User', meaning: 'Thành viên, hồ sơ' },
+  pullRequest: { lucide: 'GitPullRequest', meaning: 'Pull request, đóng góp' },
+  code: { lucide: 'Code2', meaning: 'Mã nguồn, lập trình' },
+  bug: { lucide: 'Bug', meaning: 'Lỗi phần mềm' },
+  docs: { lucide: 'FileText', meaning: 'Tài liệu, đặc tả' },
+  game: { lucide: 'Gamepad2', meaning: 'Trò chơi, sự kiện' },
   // Site
   admin: { lucide: 'Settings2', meaning: 'Quản trị' },
   settings: { lucide: 'SlidersHorizontal', meaning: 'Cài đặt tài khoản' },
+  themeLight: { lucide: 'Sun', meaning: 'Giao diện sáng' },
+  themeDark: { lucide: 'Moon', meaning: 'Giao diện tối' },
   notification: { lucide: 'Bell', meaning: 'Thông báo' },
   report: { lucide: 'Flag', meaning: 'Báo lỗi nội dung' },
   // Feedback

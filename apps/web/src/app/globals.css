@@ -34,10 +34,13 @@
 
 :root {
   --bg: #f7f8fb;
+  --bg-band: #eef1f7;
   --surface: #ffffff;
+  --surface-subtle: #f8fafc;
   --text: #121826;
   --muted: #5b6475;
   --border: #e3e7ef;
+  --header-bg: rgb(255 255 255 / 0.86);
   /* Chart series (learning-hub#126). Two categorical slots, checked for colour-blind
      separation and 3:1 against --surface in both themes: 1 = blue, 2 = HCMUTE DSC orange.
      A single-series chart uses slot 2. Text never takes these colours. */
@@ -64,10 +67,13 @@
 :root {
   @variant dark {
     --bg: #0d1117;
+    --bg-band: #111722;
     --surface: #161b22;
+    --surface-subtle: #1b222d;
     --text: #e6edf3;
     --muted: #9aa4b2;
     --border: #2a313c;
+    --header-bg: rgb(13 17 23 / 0.84);
     --chart-1: #3987e5;
     --chart-2: #d95926;
   }
@@ -672,6 +678,15 @@ main:has(> .page-wide) {
   color: rgb(255 255 255 / 0.12);
   white-space: nowrap;
 }
+.section-band {
+  position: relative;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  background: var(--bg-band);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
 
 /* ---------------------------------------------------------------- Motion
    Small, CSS-only motion (no animation library to maintain). All of it switches off
@@ -705,6 +720,16 @@ main:has(> .page-wide) {
     transform: scaleX(1);
   }
 }
+@keyframes dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 .motion-fade-up {
   animation: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: calc(var(--i, 0) * 60ms);
@@ -717,6 +742,10 @@ main:has(> .page-wide) {
   transform-origin: left center;
   animation: grow-x 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: 0.15s;
+}
+.motion-dropdown {
+  transform-origin: top right;
+  animation: dropdown-in 0.16s ease-out both;
 }
 /* Top loading bar while the next page loads (NavProgress, learning-hub#177). It fills fast
    then slows down and never reaches the end: the bar disappears when the page arrives.

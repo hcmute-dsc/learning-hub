@@ -1,72 +1,112 @@
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
+import { ButtonLink } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
+import type { IconName } from '@/components/ui/icon-meanings';
 
-export interface StartCard {
-  emoji: string;
+export interface StartAction {
+  iconName: IconName;
   title: string;
   description: string;
   href: string;
-  /** visible call to action at the bottom of the card */
   cta: string;
 }
 
-/**
- * "Bắt đầu từ đâu…": big friendly cards, like the first block of Exercism's dashboard.
- * The whole card is one link, so there is nothing interactive nested inside it.
- */
-export function StartCards({ cards }: { cards: StartCard[] }) {
-  return (
-    <section aria-labelledby="start-here">
-      <h2 id="start-here" className="text-xl font-bold">
-        Bắt đầu từ đâu…
-      </h2>
-      <ul className="mt-4 grid gap-4 sm:grid-cols-2">
-        {cards.map((card, index) => (
-          <li
-            key={card.title}
-            className="motion-fade-up"
-            style={{ '--i': index + 1 } as CSSProperties}
-          >
-            <CardLink card={card} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+export interface QuickLink {
+  iconName: IconName;
+  label: string;
+  href: string;
+  external?: boolean;
 }
 
-function CardLink({ card }: { card: StartCard }) {
-  const className =
-    'surface lift press group/card flex h-full flex-col rounded-2xl p-5 shadow-sm sm:p-6';
-  const body = (
-    <>
-      <span
-        aria-hidden
-        className="grid h-16 w-16 place-items-center rounded-2xl bg-brand-50 text-4xl transition-transform duration-300 group-hover/card:scale-110 group-hover/card:-rotate-6"
-      >
-        {card.emoji}
-      </span>
-      <span className="mt-4 text-lg font-semibold">{card.title}</span>
-      <span className="muted mt-1 flex-1 text-sm">{card.description}</span>
-      <span className="mt-4 text-sm font-medium text-brand-600">
-        {card.cta}{' '}
-        <span
-          aria-hidden
-          className="inline-block transition-transform group-hover/card:translate-x-1"
-        >
-          →
-        </span>
-      </span>
-    </>
-  );
-  // Internal pages use client-side navigation; other club sites are normal links.
-  return card.href.startsWith('/') ? (
-    <Link href={card.href} className={className}>
-      {body}
-    </Link>
-  ) : (
-    <a href={card.href} className={className}>
-      {body}
-    </a>
+/**
+ * Dashboard action hierarchy (DESIGN-SYSTEM.md §1.1): one prominent primary block
+ * ("Tiếp tục học" or "Bắt đầu với một lộ trình"), optional setup reminders, and
+ * secondary destinations in a compact link row instead of equal-weight cards.
+ */
+export function StartCards({
+  primary,
+  reminders = [],
+  quickLinks = [],
+}: {
+  primary: StartAction;
+  reminders?: StartAction[];
+  quickLinks?: QuickLink[];
+}) {
+  return (
+    <section aria-labelledby="start-here" className="space-y-4">
+      <h2 id="start-here" className="text-xl font-semibold">
+        Bắt đầu từ đâu
+      </h2>
+
+      <div className="surface rounded-2xl border-brand-line p-5 shadow-sm sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3.5">
+            <span
+              aria-hidden
+              className="inline-grid size-10 shrink-0 place-items-center rounded-lg border border-brand-line bg-brand-soft text-brand"
+            >
+              <Icon name={primary.iconName} size="md" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-base font-semibold sm:text-lg">{primary.title}</h3>
+              <p className="muted mt-1 text-sm leading-relaxed">{primary.description}</p>
+            </div>
+          </div>
+          <ButtonLink href={primary.href} variant="primary" className="shrink-0">
+            {primary.cta}
+            <Icon name="next" size="sm" />
+          </ButtonLink>
+        </div>
+      </div>
+
+      {reminders.length > 0 && (
+        <ul aria-label="Chuẩn bị máy" className="space-y-3">
+          {reminders.map((item) => (
+            <li
+              key={item.href}
+              className="flex flex-col gap-3 rounded-2xl border border-warning-line bg-warning-soft p-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex min-w-0 items-start gap-3">
+                <Icon name={item.iconName} size="md" className="mt-0.5 text-warning" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">{item.title}</p>
+                  <p className="muted mt-0.5 text-sm">{item.description}</p>
+                </div>
+              </div>
+              <ButtonLink href={item.href} variant="secondary" size="sm" className="shrink-0">
+                {item.cta}
+              </ButtonLink>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {quickLinks.length > 0 && (
+        <nav aria-label="Lối tắt khác">
+          <ul className="flex flex-wrap gap-2">
+            {quickLinks.map((item) => {
+              const cls =
+                'surface press inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:border-brand-500 hover:text-brand sm:min-h-9';
+              return (
+                <li key={item.href}>
+                  {item.external ? (
+                    <a href={item.href} rel="noopener noreferrer" className={cls}>
+                      <Icon name={item.iconName} size="sm" className="text-neutral" />
+                      <span>{item.label}</span>
+                      <Icon name="external" size="sm" className="text-neutral" />
+                    </a>
+                  ) : (
+                    <Link href={item.href} className={cls}>
+                      <Icon name={item.iconName} size="sm" className="text-neutral" />
+                      <span>{item.label}</span>
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      )}
+    </section>
   );
 }

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_TAG_FILTERS, type TrackProgress } from '@hub/shared';
-import { hasFilters, parseFilters, progressBySlug, toggleTagHref, tracksQuery } from './catalog';
+import {
+  hasFilters,
+  parseFilters,
+  progressBySlug,
+  toggleTagHref,
+  tracksQuery,
+  visibleTrackTags,
+} from './catalog';
 
 describe('parseFilters', () => {
   it('keeps a search, a known level and a tag', () => {
@@ -72,5 +79,22 @@ describe('progressBySlug', () => {
     expect(map.get('sql')).toBe(40);
     expect(map.get('git')).toBe(100);
     expect(map.has('docker')).toBe(false);
+  });
+});
+
+describe('visibleTrackTags', () => {
+  it('caps tags at 3 and reports hidden count, keeping selected tags visible first', () => {
+    expect(visibleTrackTags(['discord', 'webhook', 'http', 'json', 'oauth2'], [])).toEqual({
+      visible: ['discord', 'webhook', 'http'],
+      hiddenCount: 2,
+    });
+    expect(visibleTrackTags(['discord', 'webhook', 'http', 'json', 'oauth2'], ['oauth2'])).toEqual({
+      visible: ['oauth2', 'discord', 'webhook'],
+      hiddenCount: 2,
+    });
+    expect(visibleTrackTags(['sql', 'postgresql'], [])).toEqual({
+      visible: ['sql', 'postgresql'],
+      hiddenCount: 0,
+    });
   });
 });

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { CardGrid, type CardItem } from '@/components/home/CardGrid';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { CONTRIBUTE_LINKS } from '@/lib/contribute';
 import { publicPageMetadata } from '@/lib/seo';
 
@@ -12,48 +13,55 @@ export const metadata: Metadata = publicPageMetadata({
 
 const WAYS: CardItem[] = [
   {
-    icon: '✏️',
+    iconName: 'report',
+    tone: 'brand',
     title: 'Báo lỗi nội dung',
     description:
       'Thấy lỗi chính tả, câu lệnh chạy sai hay đáp án nhầm? Bấm "Báo lỗi nội dung" ngay trên trang bài: chọn loại lỗi, ghi sai ở đâu. Mentor sẽ xem và báo lại cho bạn khi sửa xong.',
     link: { href: '/tracks', label: 'Chọn lộ trình' },
   },
   {
-    icon: '🔀',
+    iconName: 'pullRequest',
+    tone: 'info',
     title: 'Tự sửa bằng pull request',
     description:
       'Quen Git rồi thì sửa thẳng trong repo của lộ trình: fork, sửa bài, rồi mở pull request theo hướng dẫn trong CONTRIBUTING.md của repo đó.',
     link: { href: CONTRIBUTE_LINKS.trackContributing, label: 'Hướng dẫn đóng góp bài' },
   },
   {
-    icon: '🗂️',
+    iconName: 'project',
+    tone: 'warning',
     title: 'Tìm repo của lộ trình',
     description: 'Mỗi lộ trình có một repo riêng trên GitHub. Xem danh sách repo của các lộ trình.',
     link: { href: CONTRIBUTE_LINKS.registryFile, label: 'Danh sách repo các lộ trình' },
   },
   {
-    icon: '🧭',
+    iconName: 'roadmap',
+    tone: 'info',
     title: 'Đề xuất lộ trình mới',
     description:
       'Muốn viết C#, Java hay Git? Mở đề xuất, Ban chủ nhiệm tạo repo riêng từ template và cấp quyền cho bạn.',
     link: { href: CONTRIBUTE_LINKS.proposeTrack, label: 'Mở đề xuất' },
   },
   {
-    icon: '💻',
+    iconName: 'code',
+    tone: 'success',
     title: 'Đóng góp code',
     description:
       'Learning Hub là mã nguồn mở của CLB (NestJS + Next.js). Chọn một issue "good first issue": việc nhỏ, có hướng dẫn từng bước. Bình luận trong issue để nhận việc, rồi đọc CONTRIBUTING.md trước khi mở pull request.',
     link: { href: CONTRIBUTE_LINKS.goodFirstIssues, label: 'Việc cho người mới' },
   },
   {
-    icon: '🐛',
+    iconName: 'bug',
+    tone: 'danger',
     title: 'Báo lỗi trang web',
     description:
       'Trang lỗi, nút không chạy, hiển thị sai trên điện thoại: báo để Ban kỹ thuật sửa.',
     link: { href: CONTRIBUTE_LINKS.appBug, label: 'Báo lỗi trang web' },
   },
   {
-    icon: '📚',
+    iconName: 'docs',
+    tone: 'neutral',
     title: 'Viết đúng định dạng',
     description:
       'Bài học là Markdown, bài tập là YAML. Đặc tả nội dung ghi từng trường và các lỗi hay gặp.',
@@ -87,45 +95,49 @@ const STEPS: { title: string; text: string }[] = [
  */
 export default function ContributePage() {
   return (
-    <div>
-      <header className="motion-fade-up text-center">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          Cùng viết <span className="text-brand-600">Learning Hub</span>
-        </h1>
-        <p className="muted mx-auto mt-3 max-w-2xl">
-          Bài học, bài tập và cả trang web này đều do thành viên CLB viết và review. Sửa một lỗi nhỏ
-          cũng là đóng góp, và người học sau bạn sẽ được nhờ.
-        </p>
-      </header>
+    <div className="space-y-8">
+      <PageHeader
+        title="Đóng góp"
+        description="Bài học, bài tập và cả trang web này đều do thành viên CLB viết và review. Sửa một lỗi nhỏ cũng là đóng góp, và người học sau bạn sẽ được nhờ."
+      />
 
-      <CardGrid id="ways" title="Bạn có thể giúp gì" items={WAYS} />
+      <CardGrid id="ways" title="Bạn có thể giúp gì" items={WAYS} layout="bento" />
 
       <section aria-labelledby="flow" className="mt-14">
-        <h2 id="flow" className="text-center text-2xl font-bold">
+        <h2 id="flow" className="text-center text-xl font-semibold sm:text-2xl">
           Một thay đổi đi từ đâu tới đâu
         </h2>
         <ol className="mx-auto mt-6 grid max-w-4xl gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((step, index) => (
-            <li key={step.title} className="surface rounded-xl p-5 shadow-sm">
-              <span className="text-sm font-semibold text-brand-600">Bước {index + 1}</span>
-              <h3 className="mt-1 font-semibold">{step.title}</h3>
+            <li key={step.title} className="surface rounded-2xl p-5 shadow-sm">
+              <span className="font-mono text-xs font-semibold text-brand">Bước {index + 1}</span>
+              <h3 className="mt-1 text-base font-semibold">{step.title}</h3>
               <p className="muted mt-1 text-sm">{step.text}</p>
             </li>
           ))}
         </ol>
         <p className="muted mx-auto mt-6 max-w-2xl text-center text-sm">
           Chi tiết: quy trình làm việc{' '}
-          <a className="font-medium text-brand-600 underline" href={CONTRIBUTE_LINKS.workflow}>
+          <a
+            className="font-medium text-brand underline"
+            href={CONTRIBUTE_LINKS.workflow}
+            rel="noopener noreferrer"
+          >
             WORKFLOW
           </a>
           , hướng dẫn{' '}
-          <a className="font-medium text-brand-600 underline" href={CONTRIBUTE_LINKS.newTrackGuide}>
+          <a
+            className="font-medium text-brand underline"
+            href={CONTRIBUTE_LINKS.newTrackGuide}
+            rel="noopener noreferrer"
+          >
             tạo lộ trình mới
           </a>{' '}
           và{' '}
           <a
-            className="font-medium text-brand-600 underline"
+            className="font-medium text-brand underline"
             href={CONTRIBUTE_LINKS.appContributing}
+            rel="noopener noreferrer"
           >
             đóng góp code
           </a>
