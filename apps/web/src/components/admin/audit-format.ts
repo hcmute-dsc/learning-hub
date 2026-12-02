@@ -6,6 +6,7 @@ import {
   type Role,
 } from '@hub/shared';
 import { ROLE_LABEL } from '@/components/profile/profile';
+import { formatWeekId } from '@/lib/format';
 import { STATUS_LABEL } from './account-filter';
 import { shortSha, VERSION_STATUS_LABEL } from './content-version';
 
@@ -200,4 +201,95 @@ function describeReportExport(m: Record<string, unknown>): string {
     `${num(m.rows)} dòng`,
     ...(m.anonymized === true ? ['ẩn danh'] : []),
   ].join(', ');
+}
+
+export interface AuditTargetView {
+  label: string;
+  href?: string;
+  raw?: boolean;
+}
+
+/**
+ * Trailing 6 characters of an entity id: UUIDv7 puts the millisecond timestamp at the
+ * front, so rows written together share the same prefix and only differ at the tail.
+ */
+function shortEntityId(entityId: string): string {
+  return entityId.replace(/-/g, '').slice(-6);
+}
+
+const withId = (label: string, entityId: string) => {
+  const short = shortEntityId(entityId);
+  return short ? `${label} #${short}` : label;
+};
+
+/**
+ * Vietnamese label (and optional admin link) for the "Đối tượng" column of /admin/audit
+ * when the row does not target a user account (learning-hub#225).
+ */
+export function auditTarget(
+  row: Pick<AuditLogRow, 'entityType' | 'entityId' | 'metadata'>,
+): AuditTargetView {
+  const { entityType, entityId, metadata } = row;
+  switch (entityType) {
+    case 'content_version':
+      return {
+        label: 'Phiên bản nội dung',
+        href: `/admin/content/versions/${encodeURIComponent(entityId)}`,
+      };
+    case 'approved_emails':
+      return { label: 'Danh sách email' };
+    case 'certificate':
+      return { label: withId('Chứng nhận', entityId) };
+    case 'report':
+      return { label: 'Báo cáo tiến độ', href: '/admin/reports' };
+    case 'track_mentor':
+      return { label: withId('Mentor phụ trách', entityId), href: '/admin/mentors' };
+    case 'mentor_assignment':
+      return { label: withId('Phân công mentor', entityId), href: '/admin/mentors' };
+    case 'mentor_application':
+      return { label: withId('Đơn làm mentor', entityId), href: '/admin/mentors' };
+    case 'content_report': {
+      const track = str(metadata.trackSlug);
+      return {
+        label: withId('Báo lỗi nội dung', entityId),
+        href: track
+          ? `/admin/content-reports?track=${encodeURIComponent(track)}`
+          : '/admin/content-reports',
+      };
+    }
+    case 'cohort': {
+      const code = str(metadata.code);
+      return {
+        label: code ? `Đợt học ${code}` : withId('Đợt học', entityId),
+        href: '/admin/cohorts',
+      };
+    }
+    case 'leaderboard_week':
+      return {
+        label: `Bảng xếp hạng ${formatWeekId(entityId).toLowerCase()}`,
+        href: '/admin/leaderboard',
+      };
+    case 'club_digest_week':
+      return {
+        label: `Bản tin ${formatWeekId(entityId).toLowerCase()}`,
+        href: '/admin/leaderboard',
+      };
+    case 'review': {
+      const subId = str(metadata.submissionId);
+      return {
+        label: withId('Review', entityId),
+        ...(subId ? { href: `/reviews/${encodeURIComponent(subId)}` } : {}),
+      };
+    }
+    case 'qa_question':
+      return { label: withId('Câu hỏi', entityId), href: '/admin/qa' };
+    case 'qa_answer':
+      return { label: withId('Câu trả lời', entityId), href: '/admin/qa' };
+    case 'peer_review':
+      return { label: withId('Góp ý chéo', entityId) };
+    case 'showcase_entry':
+      return { label: withId('Dự án trưng bày', entityId) };
+    default:
+      return { label: `${entityType}/${shortEntityId(entityId)}`, raw: true };
+  }
 }

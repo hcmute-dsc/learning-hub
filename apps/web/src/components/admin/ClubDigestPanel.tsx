@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { CLUB_DIGEST_NOTE_MAX, TOP_TRACK_MIN_MEMBERS, type ClubDigestStatus } from '@hub/shared';
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
 import { sendJson } from '@/lib/client-api';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatWeekId } from '@/lib/format';
 import { useMutation } from '@/lib/use-mutation';
 import { ConfirmDialog } from './ConfirmDialog';
 import {
@@ -174,7 +174,7 @@ export function ClubDigestPanel({ status }: { status: ClubDigestStatus }) {
       )}
       <ConfirmDialog
         open={confirming}
-        title={`Đăng bản tin tuần ${status.weekId}?`}
+        title={`Đăng bản tin ${formatWeekId(status.weekId).toLowerCase()}?`}
         confirmLabel="Đăng"
         busy={busy}
         onConfirm={() => send('post')}

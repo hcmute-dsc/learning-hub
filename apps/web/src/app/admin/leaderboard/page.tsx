@@ -5,7 +5,7 @@ import { ClubDigestPanel } from '@/components/admin/ClubDigestPanel';
 import { LeaderboardPostActions } from '@/components/admin/LeaderboardPostActions';
 import { POST_STATE_LABEL } from '@/components/admin/leaderboard-post';
 import { api } from '@/lib/api';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatWeekId } from '@/lib/format';
 
 export const metadata: Metadata = { title: 'Bảng xếp hạng tuần' };
 
@@ -39,7 +39,8 @@ export default async function AdminLeaderboardPage() {
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
           <dt className="muted">Tuần</dt>
           <dd>
-            {status.weekId} ({formatDateTime(status.startsAt)} → {formatDateTime(lastDay)})
+            {formatWeekId(status.weekId)} ({formatDateTime(status.startsAt)} →{' '}
+            {formatDateTime(lastDay)})
           </dd>
           <dt className="muted">Trạng thái</dt>
           <dd className="font-medium">{POST_STATE_LABEL[status.state]}</dd>
@@ -77,7 +78,9 @@ export default async function AdminLeaderboardPage() {
 
       <section className="surface space-y-3 rounded-xl p-5">
         <header>
-          <h2 className="text-lg font-semibold">Bản tin tuần {digest.weekId} của CLB</h2>
+          <h2 className="text-lg font-semibold">
+            Bản tin {formatWeekId(digest.weekId).toLowerCase()} của CLB
+          </h2>
           <p className="muted mt-1 max-w-2xl text-sm">
             Ai vừa xong chặng hoặc về đích, track sôi nổi nhất và số bài đã review. Chỉ nêu tên
             thành viên đã bật bảng xếp hạng. Không tự đăng: bạn xem lại, sửa rồi mới đăng.

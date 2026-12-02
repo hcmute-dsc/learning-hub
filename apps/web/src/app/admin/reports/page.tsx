@@ -8,6 +8,7 @@ import {
   reportPresets,
   reportQueryFromParams,
   reportSearch,
+  trackTitlesBySlug,
 } from '@/components/admin/report-format';
 import { GroupTable, MemberTable, ReportTotals } from '@/components/admin/ReportTables';
 import { trackStatsHref } from '@/components/track/track-docs';
@@ -15,7 +16,8 @@ import { api, ApiError } from '@/lib/api';
 
 export const metadata: Metadata = { title: 'Báo cáo tiến độ' };
 
-const FIELD = 'rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm';
+const FIELD =
+  'max-w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm';
 const BUTTON =
   'press rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:border-brand-500';
 
@@ -30,6 +32,16 @@ async function loadReport(query: ReportQuery): Promise<ProgressReport | string> 
     }
     if (e instanceof ApiError && e.problem.status === 404) return 'Không tìm thấy track này.';
     throw e;
+  }
+}
+
+/** Keep the Track and Cohort dropdowns populated when the requested period fails (learning-hub#226). */
+async function loadFallbackOptions(): Promise<ProgressReport['options']> {
+  try {
+    const { data } = await api<{ data: ProgressReport }>('/admin/reports');
+    return data.options;
+  } catch {
+    return { tracks: [], cohorts: [] };
   }
 }
 
@@ -49,6 +61,7 @@ export default async function AdminReportsPage({
   const query = reportQueryFromParams(await searchParams);
   const report = await loadReport(query);
   const shown = typeof report === 'string' ? null : report;
+  const options = shown ? shown.options : await loadFallbackOptions();
   const filters = shown
     ? { from: shown.period.from, to: shown.period.to, ...shown.filters }
     : { ...query, track: query.track ?? null, cohort: query.cohort ?? null };
@@ -66,41 +79,45 @@ export default async function AdminReportsPage({
 
       <section className="surface space-y-3 rounded-xl p-5">
         <nav aria-label="Khoảng ngày nhanh" className="flex flex-wrap gap-2 text-sm">
-          {reportPresets(new Date()).map((p) => (
-            <Link
-              key={p.label}
-              href={`/admin/reports${reportSearch({ ...filters, track: filters.track ?? undefined, cohort: filters.cohort ?? undefined, from: p.from, to: p.to })}`}
-              className={`${BUTTON} ${p.from === filters.from && p.to === filters.to ? 'border-brand-500 font-medium' : ''}`}
-            >
-              {p.label}
-            </Link>
-          ))}
+          {reportPresets(new Date()).map((p) => {
+            const active = p.from === filters.from && p.to === filters.to;
+            return (
+              <Link
+                key={p.label}
+                href={`/admin/reports${reportSearch({ ...filters, track: filters.track ?? undefined, cohort: filters.cohort ?? undefined, from: p.from, to: p.to })}`}
+                aria-current={active ? 'page' : undefined}
+                className={`${BUTTON} ${active ? 'border-brand-500 bg-brand-600/10 font-medium' : ''}`}
+              >
+                {p.label}
+              </Link>
+            );
+          })}
         </nav>
         <form method="get" className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex max-w-full min-w-0 flex-col gap-1 text-sm">
             <span className="font-medium">Từ ngày</span>
             <input type="date" name="from" defaultValue={filters.from} className={FIELD} />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex max-w-full min-w-0 flex-col gap-1 text-sm">
             <span className="font-medium">Đến ngày</span>
             <input type="date" name="to" defaultValue={filters.to} className={FIELD} />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex max-w-full min-w-0 flex-col gap-1 text-sm">
             <span className="font-medium">Track</span>
             <select name="track" defaultValue={filters.track ?? ''} className={FIELD}>
               <option value="">Tất cả</option>
-              {shown?.options.tracks.map((t) => (
+              {options.tracks.map((t) => (
                 <option key={t.slug} value={t.slug}>
                   {t.title}
                 </option>
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex max-w-full min-w-0 flex-col gap-1 text-sm">
             <span className="font-medium">Đợt</span>
             <select name="cohort" defaultValue={filters.cohort ?? ''} className={FIELD}>
               <option value="">Tất cả</option>
-              {cohortOptions(shown?.options.cohorts ?? []).map((c) => (
+              {cohortOptions(options.cohorts).map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
                 </option>
@@ -149,7 +166,14 @@ export default async function AdminReportsPage({
               &quot;Kỳ&quot; là số xong trong khoảng ngày đã chọn, &quot;tổng&quot; là tính tới cuối
               khoảng đó. Bài tập tự đánh giá tính là xong khi nộp.
             </p>
-            {shown.members.length > 0 && <MemberTable members={shown.members} />}
+            {shown.members.length === 0 ? (
+              <p className="muted text-sm italic">Chưa có ai ghi danh trong bộ lọc này.</p>
+            ) : (
+              <MemberTable
+                members={shown.members}
+                trackTitles={trackTitlesBySlug(shown.groups, options.tracks)}
+              />
+            )}
           </section>
 
           <ExportForm report={shown} />
