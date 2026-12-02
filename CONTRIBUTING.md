@@ -50,7 +50,8 @@ checker-example/               stand-in for the private checker repo: reference 
 5. **Validate at the edge with Zod.** Use schemas from `packages/shared` when the web app needs the same rule.
 6. **Side effects go through domain events.** Examples are audit logs and (later) notifications. Use `await this.events.emitAsync(...)`. Listeners catch their own errors.
 7. **Comments explain _why_, and point to the design doc section** (e.g. `// SECURITY §5`). Don't comment _what_ the code obviously does.
-8. **Small files, plain names, no clever tricks.** Prefer a boring `for` loop over a dense one-liner. Avoid adding dependencies, and add one only with a reason in the PR.
+8. **The web UI follows the design system.** Short rules in [apps/web/AGENTS.md](apps/web/AGENTS.md), full standard in [DESIGN-SYSTEM](https://github.com/hcmute-dsc/learning-hub-docs/blob/main/docs/product/DESIGN-SYSTEM.md). Use `components/ui` (own components and shadcn/ui primitives), semantic colour tokens, `<Icon>`, and Vietnamese copy. `node scripts/check-ui-rules.mjs` (in CI and `pnpm lint`) blocks raw palette or hex colours, `dark:` overrides, emoji icons, `window.confirm`, and UI library or lucide imports outside `components/ui`.
+9. **Small files, plain names, no clever tricks.** Prefer a boring `for` loop over a dense one-liner. Avoid adding dependencies, and add one only with a reason in the PR.
 
 ## Everyday commands
 

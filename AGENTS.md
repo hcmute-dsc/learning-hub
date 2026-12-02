@@ -15,7 +15,8 @@ This repo is maintained by successive generations of HCMUTE DSC members. Agents 
 6. **Docs move with code.**
    - Behaviour, API or schema changes update learning-hub-docs.
    - Every setup or operations guide goes in **both** `deploy/README.md` and learning-hub-docs `docs/ops/`.
-7. **Public repos.** Never write secrets, the VPS IP, webhook URLs, cookies or member emails into code, commits, issues, PRs or logs. Never ask a person to paste a secret into chat. Use `gh secret set` and let them type it.
+7. **UI follows the design system.** Before touching `apps/web`, read [apps/web/AGENTS.md](apps/web/AGENTS.md) (short rules) and [DESIGN-SYSTEM](https://github.com/hcmute-dsc/learning-hub-docs/blob/main/docs/product/DESIGN-SYSTEM.md). Use `components/ui` and its shadcn/ui primitives, tokens instead of raw colours, `<Icon>` instead of emoji, Vietnamese copy. `scripts/check-ui-rules.mjs` enforces the mechanical part in CI.
+8. **Public repos.** Never write secrets, the VPS IP, webhook URLs, cookies or member emails into code, commits, issues, PRs or logs. Never ask a person to paste a secret into chat. Use `gh secret set` and let them type it.
 
 ## Commands
 
