@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isMentorFull, menteeCountLabel, mentorOptionLabel, tracksToAdd } from './mentor-tracks';
+import {
+  isMentorFull,
+  menteeCountLabel,
+  mentorOptionLabel,
+  mentorsForMentee,
+  tracksToAdd,
+} from './mentor-tracks';
 
 describe('tracksToAdd', () => {
   const all = [
@@ -41,5 +47,11 @@ describe('mentor picker for a mentee', () => {
     expect(isMentorFull(choice('a', 5), 5, null)).toBe(true);
     expect(isMentorFull(choice('a', 5), 5, 'a')).toBe(false);
     expect(isMentorFull(choice('a', 4), 5, null)).toBe(false);
+  });
+
+  it('excludes the mentee themselves so they cannot be assigned as their own mentor (#220)', () => {
+    const all = [choice('a', 1), choice('b', 2)];
+    expect(mentorsForMentee(all, 'a').map((m) => m.mentor.id)).toEqual(['b']);
+    expect(mentorsForMentee([choice('a', 0)], 'a')).toEqual([]);
   });
 });

@@ -5,7 +5,7 @@ import type { MentorChoice, MenteeRow } from '@hub/shared';
 import { ProblemAlert } from '@/components/exercise/ProblemAlert';
 import { sendJson } from '@/lib/client-api';
 import { useMutation } from '@/lib/use-mutation';
-import { isMentorFull, mentorOptionLabel } from './mentor-tracks';
+import { isMentorFull, mentorOptionLabel, mentorsForMentee } from './mentor-tracks';
 
 const NONE = '';
 
@@ -28,8 +28,9 @@ export function MenteeMentorCell({
   const current = row.mentor?.id ?? NONE;
   const [picked, setPicked] = useState(current);
   const { run, busy, problem } = useMutation();
-  const inTrack = mentors.filter((m) => m.inTrack);
-  const others = mentors.filter((m) => !m.inTrack);
+  const choices = mentorsForMentee(mentors, row.member.id);
+  const inTrack = choices.filter((m) => m.inTrack);
+  const others = choices.filter((m) => !m.inTrack);
   const selectId = `mentor-of-${row.member.id}`;
 
   function option(choice: MentorChoice) {
@@ -43,7 +44,7 @@ export function MenteeMentorCell({
   }
 
   return (
-    <div className="space-y-1.5">
+    <div className="w-full min-w-0 space-y-1.5">
       <div className="flex flex-wrap items-center gap-1.5">
         <label className="sr-only" htmlFor={selectId}>
           Mentor của @{row.member.githubLogin}
@@ -53,7 +54,7 @@ export function MenteeMentorCell({
           value={picked}
           disabled={busy}
           onChange={(e) => setPicked(e.target.value)}
-          className="max-w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm"
+          className="max-w-full min-w-0 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm"
         >
           <option value={NONE}>Chưa có mentor</option>
           {inTrack.length > 0 && (

@@ -142,6 +142,10 @@ main:has(> .page-wide) {
     text-align: left;
     overflow-wrap: anywhere;
   }
+  .stack-table td[data-label] > * {
+    max-width: 100%;
+    min-width: 0;
+  }
   .stack-table td[data-label]::before {
     content: attr(data-label);
     color: var(--muted);
@@ -180,6 +184,10 @@ main:has(> .page-wide) {
     }
     .stack-table td[data-label]::before {
       content: none;
+    }
+    .stack-table td[data-label] > * {
+      max-width: none;
+      min-width: auto;
     }
   }
 }
