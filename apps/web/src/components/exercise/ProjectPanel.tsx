@@ -21,6 +21,11 @@ export function ProjectPanel({ exerciseId, project }: { exerciseId: string; proj
           exerciseId={exerciseId}
           urlLabel={githubOnly ? 'URL repo hoặc pull request trên GitHub' : 'Đường dẫn sản phẩm'}
           urlPlaceholder={githubOnly ? 'https://github.com/ten-ban/du-an' : 'https://…'}
+          urlHint={
+            githubOnly
+              ? 'Repo phải public. Dán link repo hoặc PR.'
+              : 'Đường dẫn phải công khai để mentor mở kiểm tra được.'
+          }
         />
       </Step>
     </Stepper>
