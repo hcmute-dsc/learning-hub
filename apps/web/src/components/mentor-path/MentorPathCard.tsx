@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { MentorPathView } from '@hub/shared';
+import { Icon } from '@/components/ui/Icon';
 import { api, ApiError } from '@/lib/api';
 import { MentorApplyForm } from './MentorApplyForm';
 import {
@@ -11,9 +12,7 @@ import {
 } from './mentor-path';
 
 /**
- * "Lộ trình lên mentor" on the member's own profile (learning-hub#143). Rendered only when
- * the viewer is the owner, and the API returns only the caller's data, so nobody else sees
- * these numbers. A failed load leaves the card out; the rest of the profile still shows.
+ * "Lộ trình lên mentor" on the member's own profile (learning-hub#143, #261).
  */
 export async function MentorPathCard({ isMentor = false }: { isMentor?: boolean }) {
   let view: MentorPathView;
@@ -31,14 +30,22 @@ export async function MentorPathCard({ isMentor = false }: { isMentor?: boolean 
       aria-labelledby="mentor-path-heading"
       className="surface scroll-mt-20 rounded-2xl p-5 text-sm sm:p-6"
     >
-      <h2 id="mentor-path-heading" className="text-lg font-semibold">
-        <span aria-hidden>🎓 </span>Lộ trình lên mentor
+      <h2 id="mentor-path-heading" className="flex items-center gap-2 text-lg font-semibold">
+        <Icon name="mentorPath" size="md" className="text-brand" />
+        Lộ trình lên mentor
       </h2>
       <p className="muted mt-1">{mentorPathIntro(alreadyMentor)}</p>
       <ul className="mt-3 space-y-1.5">
         {view.conditions.map((c) => (
           <li key={c.key} className="flex items-start gap-2">
-            <span aria-hidden>{c.met ? '✅' : '⬜'}</span>
+            {c.met ? (
+              <Icon name="done" size="sm" className="mt-0.5 text-success" />
+            ) : (
+              <span
+                aria-hidden
+                className="mt-1 inline-block size-3.5 shrink-0 rounded-full border-2 border-[var(--border)]"
+              />
+            )}
             <span>
               {conditionLabel(c)}
               <span className="sr-only">{c.met ? ' (đã đạt)' : ' (chưa đạt)'}</span>
@@ -50,7 +57,7 @@ export async function MentorPathCard({ isMentor = false }: { isMentor?: boolean 
       {view.tracks.length === 0 ? (
         <p className="muted mt-4">
           {mentorPathEmptyText(alreadyMentor)}{' '}
-          <Link href="/tracks" className="font-medium text-brand-600 hover:underline">
+          <Link href="/tracks" className="font-medium text-brand hover:underline">
             Xem lộ trình
           </Link>
         </p>
@@ -64,12 +71,16 @@ export async function MentorPathCard({ isMentor = false }: { isMentor?: boolean 
                 <p className="font-medium">{track.title}</p>
                 {status && <p className="muted mt-0.5">{status}</p>}
                 {note && (
-                  <p className="mt-1 rounded-lg bg-amber-50 px-3 py-2 text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+                  <p className="mt-1 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-warning">
                     Góp ý của admin: {note}
                   </p>
                 )}
-                {track.state === 'can_apply' && (
-                  <MentorApplyForm trackSlug={track.slug} trackTitle={track.title} />
+                {(track.state === 'can_apply' || track.state === 'pending') && (
+                  <MentorApplyForm
+                    trackSlug={track.slug}
+                    trackTitle={track.title}
+                    state={track.state}
+                  />
                 )}
               </li>
             );
