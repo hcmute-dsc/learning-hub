@@ -74,6 +74,8 @@ describe('contentPublishedMessage', () => {
     sourceRepo: 'hcmute-dsc/learning-hub-content',
     previousCommitSha: '1234567aaaaaaaa',
     removed: 0,
+    // the full message: what the admin gets by ticking "Thông báo lên Discord"
+    announce: true,
   };
   const sql = { slug: 'sql-30-days', title: 'SQL 30 ngày', isNew: false };
 
@@ -119,6 +121,7 @@ describe('contentPublishedMessage', () => {
       sourceRepo: 'local:D:/content',
       previousCommitSha: null,
       removed: 0,
+      announce: true,
       tracks: [{ ...sql, added: [], changed: ['@everyone **x**'] }],
     });
     expect(msg).toContain('`?`');
@@ -132,6 +135,44 @@ describe('contentPublishedMessage', () => {
     expect(contentPublishedMessage(ORIGIN, { ...base, tracks: [], removed: 1 })).toContain(
       '🗑️ Gỡ 1 bài',
     );
+  });
+
+  // learning-hub#300: every typo fix reached the club channel
+  describe('without "Thông báo lên Discord"', () => {
+    const quiet = { ...base, announce: false };
+    const git = { slug: 'git', title: 'Git cơ bản', isNew: false };
+
+    it('sends nothing when lessons were only edited or removed', () => {
+      expect(
+        contentPublishedMessage(ORIGIN, {
+          ...quiet,
+          removed: 1,
+          tracks: [{ ...sql, added: [], changed: ['Ngày 1', 'Ngày 2'] }],
+        }),
+      ).toBeNull();
+    });
+
+    it('announces new lessons, counts the edits without naming them, skips edit-only tracks', () => {
+      const msg = message({
+        ...quiet,
+        tracks: [
+          { ...sql, added: ['Ngày 31: Ôn tập'], changed: ['Ngày 1: Giới thiệu SQL'] },
+          { ...git, added: [], changed: ['Commit đầu tiên'] },
+        ],
+      });
+      expect(msg).toContain('➕ Thêm 1 bài:\n• Ngày 31: Ôn tập');
+      expect(msg).toMatch(/✏️ Cập nhật 1 bài$/m);
+      expect(msg).not.toContain('Ngày 1: Giới thiệu SQL');
+      expect(msg).not.toContain('Git cơ bản');
+    });
+
+    it('announces a new track', () => {
+      const msg = message({
+        ...quiet,
+        tracks: [{ ...git, isNew: true, added: ['a', 'b'], changed: [] }],
+      });
+      expect(msg).toContain('🆕 **Lộ trình mới: Git cơ bản**');
+    });
   });
 
   describe('a registry version (ADR-10)', () => {
