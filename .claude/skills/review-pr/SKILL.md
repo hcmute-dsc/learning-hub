@@ -33,9 +33,17 @@ Read the linked issue first, then the diff. Then read the code around the change
    - errors are `DomainError`;
    - side effects go through events;
    - migrations are new files, never edits.
-4. **Tests.** New rules and fixed bugs are covered. Tests check behaviour, not implementation details.
-5. **Readability.** Names are plain, files small, no clever tricks. Comments say _why_, and link the doc section.
-6. **Docs.**
+4. **UI** (web changes only; `apps/web/AGENTS.md`, learning-hub-docs `DESIGN-SYSTEM.md`):
+   - uses `components/ui` and its primitives; no second Button, Dialog, Select or Dropdown;
+   - colours are semantic tokens; no palette or hex colours, no `dark:` (CI `check-ui-rules` catches most, but not inline `style`);
+   - icons through `<Icon>`; copy is Vietnamese, follows the glossary (§8.2), buttons are verbs;
+   - forms use `FormField`; destructive actions ask with `AlertDialog`; success and empty states are said;
+   - works at 375px and in both themes, touch targets 44px, focus visible, icon buttons have `aria-label`;
+   - `'use client'` only on the smallest leaf; no import of a function from a client file into a server one;
+   - the PR has before/after screenshots.
+5. **Tests.** New rules and fixed bugs are covered. Tests check behaviour, not implementation details.
+6. **Readability.** Names are plain, files small, no clever tricks. Comments say _why_, and link the doc section.
+7. **Docs.**
    - Design docs, `DATABASE.md` and the API notes are updated.
    - Setup or ops changes are in both `deploy/README.md` and `docs/ops/`.
    - The PR body has root cause and testing.

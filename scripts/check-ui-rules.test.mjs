@@ -17,12 +17,12 @@ const BADGE = 'apps/web/src/components/achievements/AchievementGrid.tsx';
 
 test('counts Tailwind orange-* classes, with or without a variant', () => {
   const source = '<p className="bg-orange-50 dark:text-orange-300 hover:border-orange-500/40">';
-  assert.deepEqual(countHits(COMPONENT, source), { orange: 3 });
+  assert.equal(countHits(COMPONENT, source).orange, 3);
 });
 
 test('the brand and amber colours are not orange', () => {
   const source = '<p className="bg-brand-600 text-warning bg-amber-100 orange">';
-  assert.deepEqual(countHits(COMPONENT, source), {});
+  assert.equal(countHits(COMPONENT, source).orange, undefined);
 });
 
 test('counts window.confirm but not a function named confirm or ConfirmDialog', () => {
@@ -67,6 +67,40 @@ test('our own components/ui imports are not a UI library', () => {
     "import { cn } from '@/lib/utils';",
   ].join('\n');
   assert.deepEqual(countHits(PAGE, source), {});
+});
+
+test('counts raw Tailwind palette colours, with variants and opacity', () => {
+  const source =
+    '<p className="bg-red-50 hover:text-gray-600 dark:border-emerald-700/40 border-t-slate-200 ring-sky-300">';
+  assert.equal(countHits(COMPONENT, source).palette, 5);
+});
+
+test('tokens, white/black and non-colour utilities are not palette colours', () => {
+  const source =
+    '<p className="text-danger bg-neutral-soft border-brand-500 text-white bg-black/50 text-2xl shadow-sm rounded-lg">';
+  assert.equal(countHits(COMPONENT, source).palette, undefined);
+});
+
+test('counts hand-written hex colours in classes', () => {
+  assert.deepEqual(countHits(COMPONENT, '<p className="bg-[#0b1530] text-[#fff]">'), { hex: 2 });
+  assert.deepEqual(countHits(COMPONENT, "<p style={{ color: '#fff' }}>"), {});
+});
+
+test('dark: overrides count outside the shadcn primitives only', () => {
+  const source = '<p className="bg-neutral-soft dark:bg-neutral-line">';
+  assert.deepEqual(countHits(COMPONENT, source), { dark: 1 });
+  assert.deepEqual(countHits('apps/web/src/components/ui/primitives/switch.tsx', source), {});
+});
+
+test('lucide-react is imported only inside components/ui', () => {
+  const source = "import { Bell } from 'lucide-react';";
+  assert.deepEqual(countHits(COMPONENT, source), { lucide: 1 });
+  assert.deepEqual(countHits('apps/web/src/components/ui/Icon.tsx', source), {});
+});
+
+test('the colour rules skip CSS, where tokens are defined', () => {
+  const css = '.x { --brand: #be3d0e; } .y { @apply bg-red-50; }';
+  assert.deepEqual(countHits('apps/web/src/app/globals.css', css), {});
 });
 
 test('comments are ignored, URLs are kept', () => {
