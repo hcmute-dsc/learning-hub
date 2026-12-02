@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import type { MyRoadmapProgress, RoadmapNodeView, RoadmapView } from '@hub/shared';
-import { doneCount, edgePath, laneGroups, relationsOf, statusLabel, statusOf } from './roadmap';
+import type {
+  MyRoadmapProgress,
+  RoadmapNodeView,
+  RoadmapView,
+  TrackItemsProgress,
+} from '@hub/shared';
+import {
+  doneCount,
+  highlightOf,
+  kickerOf,
+  laneGroups,
+  nodeDetail,
+  relationsOf,
+  statusLabel,
+  statusOf,
+  type DetailTrack,
+} from './roadmap';
 
 const node = (id: string, lane: string, row: number, extra: Partial<RoadmapNodeView> = {}) =>
   ({
@@ -16,9 +31,20 @@ const node = (id: string, lane: string, row: number, extra: Partial<RoadmapNodeV
     modulePosition: null,
     href: `/tracks/${id}`,
     level: 'beginner',
-    estHours: null,
+    estHours: 8,
     ...extra,
   }) satisfies RoadmapNodeView;
+
+const DOCKER_CH = node('docker-compose', 'devops', 3, {
+  kind: 'module',
+  title: 'Compose',
+  trackSlug: 'docker',
+  trackTitle: 'Docker cơ bản',
+  moduleSlug: 'compose',
+  modulePosition: 2,
+  href: '/tracks/docker#module-compose',
+  estHours: null,
+});
 
 const MAP: RoadmapView = {
   lanes: [
@@ -28,8 +54,9 @@ const MAP: RoadmapView = {
   ],
   nodes: [
     node('docker', 'devops', 2),
-    node('git', 'devops', 0, { kind: 'planned', href: null, trackSlug: null }),
+    node('git', 'devops', 0, { kind: 'planned', href: null, trackSlug: null, level: null }),
     node('actions', 'devops', 1),
+    DOCKER_CH,
     node('sql', 'data', 1),
   ],
   edges: [
@@ -37,21 +64,25 @@ const MAP: RoadmapView = {
     { from: 'actions', to: 'docker', kind: 'next' },
     { from: 'git', to: 'sql', kind: 'optional' },
   ],
-  rows: 3,
+  rows: 4,
 };
 
 describe('laneGroups', () => {
-  it('keeps lane order, drops empty lanes, numbers columns and sorts nodes by row', () => {
-    const groups = laneGroups(MAP);
-    expect(groups.map((g) => [g.lane.id, g.column, g.nodes.map((n) => n.id)])).toEqual([
-      ['devops', 1, ['git', 'actions', 'docker']],
-      ['data', 2, ['sql']],
+  it('keeps lane order, drops empty lanes and sorts nodes by row', () => {
+    expect(laneGroups(MAP).map((g) => [g.lane.id, g.nodes.map((p) => p.node.id)])).toEqual([
+      ['devops', ['git', 'actions', 'docker', 'docker-compose']],
+      ['data', ['sql']],
     ]);
+  });
+
+  it('zigzags the cards left and right of the spine, across lanes', () => {
+    const sides = laneGroups(MAP).flatMap((g) => g.nodes.map((p) => p.side));
+    expect(sides).toEqual(['left', 'right', 'left', 'right', 'left']);
   });
 });
 
-describe('relationsOf', () => {
-  it('writes every drawn line as words', () => {
+describe('relationsOf and highlightOf', () => {
+  it('describes each edge from the point of view of the node', () => {
     expect(relationsOf(MAP, 'git')).toEqual([
       { label: 'Nên học tiếp', kind: 'next', nodes: [{ id: 'actions', title: 'ACTIONS' }] },
       { label: 'Liên quan', kind: 'optional', nodes: [{ id: 'sql', title: 'SQL' }] },
@@ -60,15 +91,23 @@ describe('relationsOf', () => {
       { label: 'Cần học trước', kind: 'prerequisite', nodes: [{ id: 'git', title: 'GIT' }] },
       { label: 'Nên học tiếp', kind: 'next', nodes: [{ id: 'docker', title: 'DOCKER' }] },
     ]);
-    // the step before through a "next" edge is already the node above it
-    expect(relationsOf(MAP, 'docker')).toEqual([]);
-    expect(relationsOf(MAP, 'sql')).toEqual([
-      { label: 'Liên quan', kind: 'optional', nodes: [{ id: 'git', title: 'GIT' }] },
+    // the step before through a "next" edge is named too: the layout no longer shows it
+    expect(relationsOf(MAP, 'docker')).toEqual([
+      { label: 'Nên học trước', kind: 'next', nodes: [{ id: 'actions', title: 'ACTIONS' }] },
     ]);
+    expect(relationsOf(MAP, 'docker-compose')).toEqual([]);
+  });
+
+  it('lights up the related nodes with their relation, nothing when none is chosen', () => {
+    expect([...highlightOf(MAP, 'actions')]).toEqual([
+      ['git', 'Cần học trước'],
+      ['docker', 'Nên học tiếp'],
+    ]);
+    expect(highlightOf(MAP, null).size).toBe(0);
   });
 });
 
-describe('statusOf and statusLabel', () => {
+describe('status helpers', () => {
   const progress: MyRoadmapProgress = {
     nodes: {
       actions: { status: 'in_progress', percent: 42.4, items: { done: 5, total: 12 } },
@@ -76,37 +115,109 @@ describe('statusOf and statusLabel', () => {
     },
     current: null,
   };
+  const [docker, git, actions, , sql] = MAP.nodes;
 
   it('has no status for guests and planned topics; not started when the API left it out', () => {
-    expect(statusOf(MAP.nodes[2], null)).toBeNull();
-    expect(statusOf(MAP.nodes[1], progress)).toBeNull();
-    expect(statusOf(MAP.nodes[0], progress)?.status).toBe('not_started');
+    expect(statusOf(actions, null)).toBeNull();
+    expect(statusOf(git, progress)).toBeNull();
+    expect(statusOf(docker, progress)?.status).toBe('not_started');
   });
 
   it('labels each status in words', () => {
-    expect(statusLabel(statusOf(MAP.nodes[2], progress)!)).toBe('Đang học · 42%');
-    expect(statusLabel(statusOf(MAP.nodes[3], progress)!)).toBe('Đã xong');
-    expect(statusLabel(statusOf(MAP.nodes[0], progress)!)).toBe('Chưa bắt đầu');
+    expect(statusLabel(statusOf(actions, progress)!)).toBe('Đang học · 42%');
+    expect(statusLabel(statusOf(sql, progress)!)).toBe('Đã xong');
+    expect(statusLabel(statusOf(docker, progress)!)).toBe('Chưa bắt đầu');
   });
 
   it('counts done topics among those with content', () => {
-    expect(doneCount(MAP, progress)).toEqual({ done: 1, total: 3 });
+    expect(doneCount(MAP, progress)).toEqual({ done: 1, total: 4 });
+  });
+
+  it('writes the kicker for each kind of node', () => {
+    expect(kickerOf(docker)).toBe('Cơ bản · ~8 giờ');
+    expect(kickerOf(DOCKER_CH)).toBe('Chương 2 · Docker cơ bản');
+    expect(kickerOf(git)).toBe('Sắp có');
   });
 });
 
-describe('edgePath', () => {
-  it('draws an S-curve from the bottom of one card to the top of a lower one', () => {
-    expect(
-      edgePath({ x: 0, y: 0, width: 100, height: 50 }, { x: 200, y: 150, width: 100, height: 50 }),
-    ).toBe('M 50 50 C 50 100, 250 100, 250 150');
+describe('nodeDetail', () => {
+  const TRACK: DetailTrack = {
+    outcomes: ['Chạy container', 'Viết Dockerfile'],
+    modules: [
+      {
+        slug: 'images',
+        title: 'Image',
+        lessons: [
+          { id: 'l1', title: 'Image là gì', summary: null, estMinutes: 10 },
+          { id: 'l2', title: 'Chạy container', summary: null, estMinutes: 10 },
+        ],
+        exercises: [{ id: 'e1', title: 'Quiz', type: 'quiz', difficulty: 'easy' }],
+      },
+      {
+        slug: 'compose',
+        title: 'Compose',
+        lessons: [{ id: 'l3', title: 'Compose file', summary: null, estMinutes: 15 }],
+        exercises: [],
+      },
+    ],
+  };
+  const signedIn: MyRoadmapProgress = { nodes: {}, current: null };
+  const enrolled = (extra: Partial<TrackItemsProgress> = {}): TrackItemsProgress => ({
+    enrolled: true,
+    completed: false,
+    lessons: { l1: 'completed' },
+    exercises: {},
+    next: { kind: 'lesson', id: 'l2', title: 'Chạy container' },
+    ...extra,
+  });
+  const docker = MAP.nodes[0];
+
+  it('lists outcomes and every chapter with its done items for a whole track', () => {
+    const d = nodeDetail(MAP, docker, TRACK, signedIn, enrolled());
+    expect(d.outcomes).toEqual(['Chạy container', 'Viết Dockerfile']);
+    expect(d.chapters.map((c) => [c.position, c.title, c.done, c.total, c.href])).toEqual([
+      [1, 'Image', 1, 3, '/tracks/docker#module-images'],
+      [2, 'Compose', 0, 1, '/tracks/docker#module-compose'],
+    ]);
+    expect(d.chapters[0].items[0]).toMatchObject({
+      title: 'Image là gì',
+      href: '/lessons/l1',
+      done: true,
+    });
+    expect(d.relations.map((r) => r.label)).toEqual(['Nên học trước']);
   });
 
-  it('joins facing sides when the cards overlap vertically', () => {
+  it('offers "Tiếp tục" to an enrolled member, "Bắt đầu học" otherwise', () => {
+    expect(nodeDetail(MAP, docker, TRACK, signedIn, enrolled()).action).toEqual({
+      label: 'Tiếp tục: Chạy container',
+      href: '/lessons/l2',
+    });
+    expect(nodeDetail(MAP, docker, TRACK, signedIn, null).action).toEqual({
+      label: 'Bắt đầu học',
+      href: '/tracks/docker',
+    });
+    expect(nodeDetail(MAP, docker, TRACK, null, null).action?.label).toBe('Bắt đầu học');
     expect(
-      edgePath({ x: 0, y: 0, width: 100, height: 50 }, { x: 200, y: 20, width: 100, height: 50 }),
-    ).toBe('M 100 25 C 150 25, 150 45, 200 45');
-    expect(
-      edgePath({ x: 200, y: 0, width: 100, height: 50 }, { x: 0, y: 20, width: 100, height: 50 }),
-    ).toBe('M 200 25 C 150 25, 150 45, 100 45');
+      nodeDetail(MAP, docker, TRACK, signedIn, enrolled({ completed: true, next: null })).action,
+    ).toEqual({ label: 'Xem lại lộ trình', href: '/tracks/docker' });
+  });
+
+  it('shows only its own chapter for a chapter node, and its first open item', () => {
+    const d = nodeDetail(MAP, DOCKER_CH, TRACK, signedIn, enrolled());
+    expect(d.outcomes).toEqual([]);
+    expect(d.chapters.map((c) => c.slug)).toEqual(['compose']);
+    expect(d.action).toEqual({ label: 'Bắt đầu chương: Compose file', href: '/lessons/l3' });
+    const done = enrolled({ lessons: { l3: 'completed' } });
+    expect(nodeDetail(MAP, DOCKER_CH, TRACK, signedIn, done).action).toEqual({
+      label: 'Xem lại chương',
+      href: '/tracks/docker#module-compose',
+    });
+  });
+
+  it('hides item statuses from guests and gives a planned topic no chapters or action', () => {
+    const guest = nodeDetail(MAP, docker, TRACK, null, null);
+    expect(guest.chapters[0].items.every((i) => i.statusText === null && !i.done)).toBe(true);
+    const planned = nodeDetail(MAP, MAP.nodes[1], null, signedIn, null);
+    expect(planned).toMatchObject({ chapters: [], outcomes: [], action: null, status: null });
   });
 });
