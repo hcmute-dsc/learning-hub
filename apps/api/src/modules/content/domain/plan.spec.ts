@@ -141,7 +141,42 @@ describe('planChanges', () => {
       db.lesson.find((l) => l.id === b.uid)!,
     ];
     [ra.slug, rb.slug] = [rb.slug, ra.slug];
-    expect(planChanges(tree, db).conflicts).toEqual([]);
+    const plan = planChanges(tree, db);
+    expect(plan.conflicts).toEqual([]);
+    // both rows must be written, and both moved out of the way first (learning-hub#309)
+    expect(plan.upsert.lesson).toEqual(new Set([a.uid, b.uid]));
+    expect(plan.park.lesson.sort()).toEqual([a.uid, b.uid].sort());
+  });
+
+  it('parks a module that moves to another track while a new module takes its slug (learning-hub#309)', () => {
+    const tree = example();
+    const db = snapshotOf(tree);
+    const [from, to] = tree.tracks; // the module used to live in `from`, now it is in `to`
+    const moved = to.modules[0];
+    db.module.find((m) => m.id === moved.uid)!.parentId = from.uid;
+    // `from` gets a brand-new module with the slug the moved one leaves behind
+    const fresh = {
+      ...moved,
+      uid: '00000000-0000-7000-8000-000000000309',
+      lessons: [],
+      exercises: [],
+    };
+    from.modules.push(fresh);
+    db.module = db.module.filter((m) => m.slug !== moved.slug || m.id === moved.uid);
+
+    const plan = planChanges(tree, db);
+    expect(plan.conflicts).toEqual([]);
+    expect(plan.upsert.module.has(moved.uid)).toBe(true);
+    expect(plan.upsert.module.has(fresh.uid)).toBe(true);
+    expect(plan.park.module).toEqual([moved.uid]);
+  });
+
+  it('parks nothing when no slug changes hands', () => {
+    const tree = example();
+    const db = snapshotOf(tree);
+    db.lesson[0].contentHash = 'old';
+    const plan = planChanges(tree, db);
+    expect(plan.park).toEqual({ track: [], module: [], lesson: [], exercise: [] });
   });
 });
 
