@@ -83,6 +83,7 @@ export function planChanges(tree: ContentTree, db: DbSnapshot): ChangePlan {
   const plan: ChangePlan = {
     upsert: { track: new Set(), module: new Set(), lesson: new Set(), exercise: new Set() },
     archive: { track: [], module: [], lesson: [], exercise: [] },
+    park: { track: [], module: [], lesson: [], exercise: [] },
     diff: {
       track: { added: 0, changed: 0, removed: 0, unchanged: 0 },
       module: { added: 0, changed: 0, removed: 0, unchanged: 0 },
@@ -118,6 +119,7 @@ export function planChanges(tree: ContentTree, db: DbSnapshot): ChangePlan {
         row.contentHash !== item.hash ||
         row.status !== item.status ||
         row.parentId !== item.parentId ||
+        row.slug !== item.slug ||
         row.sourcePath !== item.sourcePath
       ) {
         plan.diff[kind].changed += 1;
@@ -127,6 +129,16 @@ export function planChanges(tree: ContentTree, db: DbSnapshot): ChangePlan {
         plan.diff[kind].unchanged += 1;
       }
     }
+
+    // A row that keeps its uid but leaves its parent + slug while another tree item takes that
+    // place: move it out of the way first (learning-hub#309). Upserting in tree order could
+    // otherwise write the newcomer while the row still holds the key.
+    const park = new Set<string>();
+    for (const item of items[kind]) {
+      const holder = byKey.get(`${item.parentId ?? ''}/${item.slug}`);
+      if (holder && holder.id !== item.id && plan.upsert[kind].has(holder.id)) park.add(holder.id);
+    }
+    plan.park[kind] = [...park];
 
     for (const row of db[kind]) {
       if (row.status === 'active' && !treeIds.has(row.id)) {

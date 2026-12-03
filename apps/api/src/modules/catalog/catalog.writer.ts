@@ -60,6 +60,14 @@ export class CatalogWriter {
       data: { status: 'archived' },
     });
 
+    // 1b. Rows whose parent + slug another item takes over get a temporary slug first; step 2
+    // gives them their real one (learning-hub#309). A uid never collides, so neither does this.
+    const parked = (id: string) => ({ where: { id }, data: { slug: `~parked-${id}` } });
+    for (const id of plan.park.track) await tx.track.update(parked(id));
+    for (const id of plan.park.module) await tx.module.update(parked(id));
+    for (const id of plan.park.lesson) await tx.lesson.update(parked(id));
+    for (const id of plan.park.exercise) await tx.exercise.update(parked(id));
+
     // 2. Upsert new/changed items, parents before children.
     for (const t of tree.tracks) {
       if (plan.upsert.track.has(t.uid)) {
