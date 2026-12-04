@@ -5,9 +5,16 @@ import { BoardFilters } from '@/components/leaderboard/BoardFilters';
 import { Podium } from '@/components/leaderboard/Podium';
 import { RankList } from '@/components/leaderboard/RankList';
 import { ShareButtons } from '@/components/leaderboard/ShareButtons';
-import { boardSearch, parseBoardQuery, splitPodium } from '@/components/leaderboard/board';
+import {
+  boardLayout,
+  boardSearch,
+  parseBoardQuery,
+  pointsToTop3,
+  splitPodium,
+} from '@/components/leaderboard/board';
 import { ButtonLink } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { api, apiOrNotFound } from '@/lib/api';
 
@@ -17,7 +24,9 @@ export const metadata: Metadata = { title: 'Bảng xếp hạng' };
  * Opt-in leaderboard (E14, DECISIONS ADR-08, FRONTEND-DESIGN §13), redesigned in
  * learning-hub#88: a term or a week, optionally one track; top 3 on a podium, ranks
  * 4–10 below, the viewer's own rank, and a PNG to share. Only members who opted in
- * appear; no times, no speed, no all-time board, no "loser" styling.
+ * appear; no times, no speed, no all-time board, no "loser" styling. With one or two
+ * people the podium becomes a list, and a viewer outside the top 3 sees how many points
+ * are left to reach it (learning-hub#321).
  */
 export default async function LeaderboardPage({
   searchParams,
@@ -30,7 +39,9 @@ export default async function LeaderboardPage({
     apiOrNotFound<{ data: Leaderboard }>(`/leaderboard${search ? `?${search}` : ''}`),
     api<Paginated<TrackSummary>>('/tracks?pageSize=100').then((p) => p.data),
   ]);
+  const layout = boardLayout(board.top);
   const { podium, rest } = splitPodium(board.top);
+  const gap = pointsToTop3(board.top, board.me);
   const meId = board.me?.user.id ?? null;
   const meShown = board.me && board.top.some((r) => r.user.id === meId);
 
@@ -68,7 +79,7 @@ export default async function LeaderboardPage({
         <h2 id="board-heading" className="sr-only">
           Top 10
         </h2>
-        {board.top.length === 0 ? (
+        {layout === 'empty' ? (
           <EmptyState
             icon="leaderboard"
             title={`${board.range.period === 'week' ? 'Tuần' : 'Kỳ'} này chưa có ai trên bảng`}
@@ -83,6 +94,8 @@ export default async function LeaderboardPage({
               </ButtonLink>
             }
           />
+        ) : layout === 'list' ? (
+          <RankList rows={board.top} meId={meId} />
         ) : (
           <>
             <Podium rows={podium} meId={meId} />
@@ -101,6 +114,13 @@ export default async function LeaderboardPage({
             </h3>
             <RankList rows={[board.me]} meId={meId} />
           </div>
+        )}
+
+        {gap !== null && (
+          <p className="mt-4 flex items-center gap-1.5 text-sm font-medium">
+            <Icon name="leaderboard" className="text-brand" />
+            Bạn còn {gap} điểm nữa để vào top 3.
+          </p>
         )}
       </section>
 
