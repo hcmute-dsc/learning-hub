@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ExerciseType, SubmissionStatus } from './index';
+import type { ExerciseType, SubmissionStatus, TrackLevel } from './index';
 import type { CompletedReview } from './review';
 
 /**
@@ -71,6 +71,9 @@ export interface TrackProgress {
   trackId: string;
   slug: string;
   title: string;
+  /** level and tags pick the track hexagon on the dashboard, as in the catalog (#317) */
+  level: TrackLevel;
+  tags: string[];
   status: 'active' | 'completed';
   cohort: string | null;
   enrolledAt: string;

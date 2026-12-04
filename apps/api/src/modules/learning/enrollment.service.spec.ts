@@ -11,6 +11,8 @@ const outline: TrackOutline = {
   id: 't-1',
   slug: 'sql',
   title: 'SQL',
+  level: 'beginner',
+  tags: ['sql'],
   hasSetup: false,
   items: [{ kind: 'lesson', id: 'l-1', title: 'L1', moduleSlug: 'm' }],
 };

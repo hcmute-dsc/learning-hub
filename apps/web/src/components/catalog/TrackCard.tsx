@@ -38,7 +38,7 @@ export function TrackCard({
   return (
     <article className="surface lift group/card relative flex h-full flex-col rounded-2xl p-5 shadow-sm">
       <span className="flex items-start gap-3.5">
-        <HexIcon label={visual.label} tone={visual.tone} size={56} />
+        <HexIcon label={visual.label} levelMark={visual.levelMark} tone={visual.tone} size={56} />
         <span className="min-w-0">
           <Link
             href={`/tracks/${track.slug}`}

@@ -14,6 +14,8 @@ function track(over: Partial<TrackProgress>): TrackProgress {
     trackId: 't',
     slug: 't',
     title: 'Track',
+    level: 'beginner',
+    tags: [],
     status: 'active',
     cohort: null,
     enrolledAt: '2026-01-01T00:00:00.000Z',

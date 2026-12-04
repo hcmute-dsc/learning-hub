@@ -8,6 +8,7 @@ import { HexIcon } from '@/components/ui/HexIcon';
 import type { IconName } from '@/components/ui/icon-meanings';
 import type { Tone } from '@/components/ui/tone';
 import { DIFFICULTY_LABEL, EXERCISE_TYPE_LABEL } from '@/lib/labels';
+import type { TrackVisual } from '@/lib/track-icon';
 import { ExerciseStateBadge } from './ExerciseStateBadge';
 import { ExerciseStatusBanner } from './ExerciseStatusBanner';
 
@@ -35,8 +36,8 @@ export function ExerciseHeader({
   review = null,
 }: {
   exercise: ExerciseView;
-  /** Short label for the track hexagon (lib/track-icon.ts) */
-  trackIcon: string;
+  /** The track hexagon, the same as on the track page (lib/track-icon.ts, #317) */
+  trackIcon: TrackVisual;
   /** The mentor review the banner mentions (bannerReview in exercise-status.ts) */
   review?: { submissionId: string; review: CompletedReview } | null;
 }) {
@@ -55,7 +56,12 @@ export function ExerciseHeader({
 
       <div className="flex items-start gap-4">
         <span className="hidden sm:block">
-          <HexIcon label={trackIcon} size={60} />
+          <HexIcon
+            label={trackIcon.label}
+            levelMark={trackIcon.levelMark}
+            tone={trackIcon.tone}
+            size={60}
+          />
         </span>
         <div className="min-w-0">
           <h1 className="text-2xl leading-tight font-bold sm:text-3xl">{exercise.title}</h1>

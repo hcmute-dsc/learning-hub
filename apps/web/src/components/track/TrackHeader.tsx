@@ -47,7 +47,7 @@ export function TrackHeader({
 
       <div className="surface mt-3 rounded-2xl p-5 shadow-sm sm:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
-          <HexIcon label={visual.label} tone={visual.tone} size={80} />
+          <HexIcon label={visual.label} levelMark={visual.levelMark} tone={visual.tone} size={80} />
 
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>

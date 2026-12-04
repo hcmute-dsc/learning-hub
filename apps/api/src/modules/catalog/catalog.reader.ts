@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { ExerciseType, GlossaryTerm } from '@hub/shared';
+import type { ExerciseType, GlossaryTerm, TrackLevel } from '@hub/shared';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { DomainError } from '../../common/errors';
 import {
@@ -29,6 +29,8 @@ export interface TrackOutline {
   id: string;
   slug: string;
   title: string;
+  level: TrackLevel;
+  tags: string[];
   /** the track has a "Cài đặt" page (docs/setup.md) */
   hasSetup: boolean;
   items: OutlineItem[];
@@ -123,7 +125,15 @@ export class CatalogReader {
     if (!track) throw DomainError.notFound('Track');
     const items = toOutlineItems(track);
     const hasSetup = trackDocFlags(track).setup;
-    return { id: track.id, slug: track.slug, title: track.title, hasSetup, items };
+    return {
+      id: track.id,
+      slug: track.slug,
+      title: track.title,
+      level: track.level as TrackLevel,
+      tags: track.tags,
+      hasSetup,
+      items,
+    };
   }
 
   async lesson(id: string): Promise<LessonContext> {
