@@ -44,6 +44,7 @@ export function ExerciseHeader({
   return (
     <header className="space-y-5">
       <Breadcrumbs
+        prompt
         items={[
           { label: 'Lộ trình', href: '/tracks' },
           { label: exercise.track.title, href: `/tracks/${exercise.track.slug}` },
