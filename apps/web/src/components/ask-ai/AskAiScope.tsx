@@ -95,7 +95,7 @@ export function AskAiScope({
             {/* A row of buttons, not a menu: a click here closes the popover, which would
                 unmount an open menu before the learner picks. */}
             <div
-              className="flex items-center gap-1"
+              className="flex flex-wrap items-center gap-1"
               role="group"
               aria-label="Hỏi AI về chữ đã chọn"
             >
