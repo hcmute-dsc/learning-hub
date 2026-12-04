@@ -116,6 +116,35 @@ export function splitPodium(rows: LeaderboardRow[]): {
   return { podium, rest: rows.slice(podium.length) };
 }
 
+/** Fewest people for a podium; below this the board is a plain list (learning-hub#321). */
+export const PODIUM_MIN = 3;
+
+export type BoardLayout = 'empty' | 'list' | 'podium';
+
+/**
+ * How /leaderboard draws the top rows. A podium for one or two people is a big block
+ * next to empty steps and makes a new term look deserted (learning-hub#321), so under
+ * PODIUM_MIN rows it is a compact list. The share image keeps its own layout.
+ */
+export function boardLayout(rows: LeaderboardRow[]): BoardLayout {
+  if (rows.length === 0) return 'empty';
+  return rows.length < PODIUM_MIN ? 'list' : 'podium';
+}
+
+/**
+ * Points the viewer still needs to reach the top 3, or null when there is nothing to
+ * say (not on the board, already in the top 3, or rank 3 not in the loaded rows).
+ * Ranks are dense, so matching the score of rank 3 is enough to share that rank
+ * (learning-hub#321).
+ */
+export function pointsToTop3(top: LeaderboardRow[], me: LeaderboardRow | null): number | null {
+  if (!me || me.rank <= 3) return null;
+  const third = top.find((r) => r.rank === 3);
+  if (!third) return null;
+  const gap = third.score - me.score;
+  return gap > 0 ? gap : null;
+}
+
 /** Left-to-right order of the podium steps: 2nd, 1st, 3rd. */
 export function podiumOrder(podium: LeaderboardRow[]): LeaderboardRow[] {
   if (podium.length < 2) return podium;

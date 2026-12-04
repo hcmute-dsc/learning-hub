@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { LessonView } from '@hub/shared';
+import { AskAiScope } from '@/components/ask-ai/AskAiScope';
 import { ReportContentButton } from '@/components/content-report/ReportContentButton';
 import { Breadcrumbs } from '@/components/learn/Breadcrumbs';
 import { LearnLayout } from '@/components/learn/LearnLayout';
@@ -97,14 +98,17 @@ export default async function LessonPage({ params }: Params) {
         </details>
       </header>
 
-      <Markdown
-        source={lesson.bodyMd}
-        origin={lesson.source}
-        glossary={{ trackSlug: lesson.track.slug, terms: lesson.terms ?? [] }}
-        downloads={downloads}
-        trackLinks={trackContentLinks(track)}
-        pageTitle={lesson.title}
-      />
+      {/* Code blocks and selected text can be asked about (learning-hub#327). */}
+      <AskAiScope trackTitle={lesson.track.title} pageTitle={lesson.title}>
+        <Markdown
+          source={lesson.bodyMd}
+          origin={lesson.source}
+          glossary={{ trackSlug: lesson.track.slug, terms: lesson.terms ?? [] }}
+          downloads={downloads}
+          trackLinks={trackContentLinks(track)}
+          pageTitle={lesson.title}
+        />
+      </AskAiScope>
 
       <NewWords trackSlug={lesson.track.slug} terms={lesson.terms ?? []} />
 

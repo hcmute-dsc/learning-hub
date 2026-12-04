@@ -2,7 +2,10 @@ import Link from 'next/link';
 import type { LeaderboardRow } from '@hub/shared';
 import { MemberAvatar } from './MemberAvatar';
 
-/** Ranks after the podium (4–10), and the viewer's own row (learning-hub#88). */
+/**
+ * Ranks after the podium (4–10) and the viewer's own row (learning-hub#88); the whole
+ * board when it has fewer than three people (learning-hub#321).
+ */
 export function RankList({
   rows,
   meId,
