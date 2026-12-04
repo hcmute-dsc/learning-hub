@@ -109,7 +109,7 @@ function ItemRow({ row }: { row: GraphItemRow }) {
         title={label}
         // No hover background: an opaque fill would paint over the lane lines drawn
         // under the row, so hover underlines the title instead.
-        className="group relative flex min-h-11 items-center gap-3 rounded-md py-1 pl-5 pr-2 sm:min-h-9"
+        className="group/graph-row relative flex min-h-11 items-center gap-3 rounded-md py-1 pl-5 pr-2 sm:min-h-9"
       >
         <span
           aria-hidden
@@ -120,7 +120,7 @@ function ItemRow({ row }: { row: GraphItemRow }) {
         >
           <ToneIcon tone={item.tone} className="size-2.5" />
         </span>
-        <span className="min-w-0 flex-1 break-words text-sm group-hover:underline">
+        <span className="min-w-0 flex-1 break-words text-sm group-hover/graph-row:underline">
           {item.title}
         </span>
         {current && <Badge tone="brand">Bạn đang ở đây</Badge>}
