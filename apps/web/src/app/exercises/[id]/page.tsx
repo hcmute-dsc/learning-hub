@@ -35,8 +35,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 /**
  * Exercise page (INFORMATION-ARCHITECTURE §6, #254): uses the same LearnLayout as LessonPage
- * (sidebar from lg, one centered reading column) so header, statement and action panels share
- * one left margin.
+ * so header and panels share one left margin. Its "workspace" variant (#319) splits the main
+ * column into statement and work area from lg and shows the track outline from xl.
  */
 export default async function ExercisePage({ params }: Params) {
   const { id } = await params;
@@ -58,53 +58,62 @@ export default async function ExercisePage({ params }: Params) {
   const isProject = exercise.type === 'project';
 
   return (
-    <LearnLayout sidebar={sidebar} className="space-y-6">
+    <LearnLayout sidebar={sidebar} variant="workspace" className="space-y-6">
       <ExerciseHeader
         exercise={exercise}
         trackIcon={trackVisual(track)}
         review={bannerReview(exercise.state, submissions)}
       />
 
-      <details className="surface rounded-xl p-4 lg:hidden">
+      <details className="surface rounded-xl p-4 xl:hidden">
         <summary className="cursor-pointer font-medium">Mục lục lộ trình</summary>
         <div className="mt-3">{sidebar}</div>
       </details>
 
-      {/* Statement, hints and solution can be asked about (learning-hub#327). */}
-      <AskAiScope
-        trackTitle={exercise.track.title}
-        pageTitle={exercise.title}
-        className="space-y-6"
-      >
-        <section aria-labelledby="statement-title" className="surface rounded-2xl p-5 sm:p-7">
-          <PanelTitle id="statement-title" icon="docs">
-            Đề bài
-          </PanelTitle>
-          <Markdown
-            source={exercise.statementMd}
-            origin={statementOrigin}
-            downloads={downloads}
-            trackLinks={trackContentLinks(track)}
-            pageTitle={exercise.title}
-          />
-        </section>
+      {/* Statement left, work area right from lg (#319), so the learner no longer scrolls
+          between them. One column below lg, in the same DOM order as before (statement,
+          hints, work area, history), which is also the keyboard and screen-reader order. */}
+      <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 lg:space-y-0 2xl:grid-cols-[minmax(0,1fr)_26rem]">
+        {/* Statement, hints and solution can be asked about (learning-hub#327). */}
+        <AskAiScope
+          trackTitle={exercise.track.title}
+          pageTitle={exercise.title}
+          className="min-w-0 space-y-6"
+        >
+          <section aria-labelledby="statement-title" className="surface rounded-2xl p-5 sm:p-7">
+            <PanelTitle id="statement-title" icon="docs">
+              Đề bài
+            </PanelTitle>
+            <Markdown
+              source={exercise.statementMd}
+              origin={statementOrigin}
+              downloads={downloads}
+              trackLinks={trackContentLinks(track)}
+              pageTitle={exercise.title}
+            />
+          </section>
 
-        <HintsPanel exercise={exercise} />
-      </AskAiScope>
+          <HintsPanel exercise={exercise} />
+        </AskAiScope>
 
-      <section aria-labelledby="actions-title" className="surface rounded-2xl p-5">
-        <div aria-hidden className="-mx-5 -mt-5 mb-5 h-1 rounded-t-2xl bg-brand-solid" />
-        <PanelTitle id="actions-title" icon="exercise">
-          Làm bài
-        </PanelTitle>
-        <ExerciseActions exercise={exercise} />
-      </section>
+        {/* Sticky with its own scroll, like the track outline, so a long quiz or history
+            stays reachable while the statement scrolls. */}
+        <div className="min-w-0 space-y-6 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+          <section aria-labelledby="actions-title" className="surface rounded-2xl p-5">
+            <div aria-hidden className="-mx-5 -mt-5 mb-5 h-1 rounded-t-2xl bg-brand-solid" />
+            <PanelTitle id="actions-title" icon="exercise">
+              Làm bài
+            </PanelTitle>
+            <ExerciseActions exercise={exercise} />
+          </section>
 
-      <AttemptHistory submissions={submissions} isProject={isProject} />
-      {isProject && <PeerReviewPanel exerciseId={exercise.id} />}
-      {exercise.capstone && (
-        <CapstoneShowcasePanel exerciseId={exercise.id} trackSlug={exercise.track.slug} />
-      )}
+          <AttemptHistory submissions={submissions} isProject={isProject} />
+          {isProject && <PeerReviewPanel exerciseId={exercise.id} />}
+          {exercise.capstone && (
+            <CapstoneShowcasePanel exerciseId={exercise.id} trackSlug={exercise.track.slug} />
+          )}
+        </div>
+      </div>
 
       {/* Same reading order as the lesson page (learning-hub#182). */}
       <LessonNav previous={exercise.previous} next={exercise.next} />
