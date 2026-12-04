@@ -179,6 +179,7 @@ export default async function TrackPage({
           moduleGroups={moduleGroups}
           percent={overall.percent}
           enrolled={progress.enrolled}
+          next={progress.next}
         />
       )}
 
