@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LeaderboardRow } from '@hub/shared';
 import {
   boardHref,
+  boardLayout,
   boardSearch,
   imageFileName,
   imageHref,
@@ -10,6 +11,7 @@ import {
   parseBoardQuery,
   parseShareSize,
   podiumOrder,
+  pointsToTop3,
   splitPodium,
 } from './board';
 
@@ -107,5 +109,40 @@ describe('podium', () => {
   it('draws the podium 2nd, 1st, 3rd', () => {
     const order = podiumOrder([row('a', 1), row('b', 2), row('c', 3)]);
     expect(order.map((r) => r.user.id)).toEqual(['b', 'a', 'c']);
+  });
+});
+
+describe('board with few members (learning-hub#321)', () => {
+  const scored = (id: string, rank: number, score: number): LeaderboardRow => ({
+    ...row(id, rank),
+    score,
+  });
+
+  it('uses a list under three people and a podium from three', () => {
+    expect(boardLayout([])).toBe('empty');
+    expect(boardLayout([row('a', 1)])).toBe('list');
+    expect(boardLayout([row('a', 1), row('b', 2)])).toBe('list');
+    expect(boardLayout([row('a', 1), row('b', 2), row('c', 3)])).toBe('podium');
+    expect(boardLayout([row('a', 1), row('b', 1), row('c', 1), row('d', 2)])).toBe('podium');
+  });
+
+  it('counts the points to match rank 3', () => {
+    const top = [scored('a', 1, 30), scored('b', 2, 20), scored('c', 3, 12), scored('d', 4, 5)];
+    expect(pointsToTop3(top, top[3])).toBe(7);
+    // the viewer below the loaded top rows
+    expect(pointsToTop3(top, scored('me', 9, 1))).toBe(11);
+  });
+
+  it('uses the rank, not the row position, when people tie', () => {
+    const top = [scored('a', 1, 30), scored('b', 1, 30), scored('c', 2, 20), scored('d', 3, 15)];
+    expect(pointsToTop3(top, scored('me', 4, 10))).toBe(5);
+  });
+
+  it('says nothing when there is no gap to show', () => {
+    const top = [scored('a', 1, 30), scored('b', 2, 20), scored('c', 3, 12)];
+    expect(pointsToTop3(top, null)).toBeNull();
+    expect(pointsToTop3(top, top[2])).toBeNull();
+    // rank 3 is not among the loaded rows
+    expect(pointsToTop3([scored('a', 1, 30)], scored('me', 4, 3))).toBeNull();
   });
 });
