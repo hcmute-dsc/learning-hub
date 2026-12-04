@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Leaderboard, LeaderboardRow } from '@hub/shared';
-import { avatarSmall, cardName, shareCardData } from './share-card';
+import { SHARE_SLOGAN, avatarSmall, cardName, shareCardData } from './share-card';
 
 const row = (id: string, rank: number): LeaderboardRow => ({
   rank,
@@ -58,7 +58,7 @@ describe('share card data', () => {
       track: 'Git & GitHub',
       empty: true,
     });
-    expect(data.footer).toContain('không tính tốc độ');
+    expect(data.footer).toBe(`learn.example.org · ${SHARE_SLOGAN}`);
   });
 
   it('asks GitHub for small avatars only', () => {
