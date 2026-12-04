@@ -20,7 +20,7 @@ type Term = TrackGlossaryView['terms'][number];
  * term with its anchor (`#init`), full form, literal meaning, meaning, example, related
  * terms and the lessons that teach it. Rendered on the server first, so `#anchor` links
  * work before the script loads; the search box filters in the browser. Each term has a
- * "Hỏi ChatGPT" button (learning-hub#327).
+ * "Hỏi AI" button (learning-hub#327).
  */
 export function GlossaryList({ terms, trackTitle }: { terms: Term[]; trackTitle: string }) {
   const [query, setQuery] = useState('');

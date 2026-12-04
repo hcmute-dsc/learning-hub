@@ -111,11 +111,11 @@ export default async function SettingsPage({
 
       <section aria-labelledby="ask-ai-heading" className="surface rounded-2xl p-5 sm:p-6">
         <h2 id="ask-ai-heading" className="text-lg font-semibold">
-          Hỏi ChatGPT
+          Hỏi AI
         </h2>
         <p className="muted mt-1 text-sm">
-          Gặp đoạn code hay khái niệm khó hiểu, bạn hỏi ChatGPT ngay từ bài học. Hub không lưu câu
-          hỏi của bạn.
+          Gặp đoạn code hay khái niệm khó hiểu, bạn hỏi ChatGPT, Claude hoặc Gemini ngay từ bài học.
+          Hub không lưu câu hỏi của bạn.
         </p>
         <AskAiToggle />
       </section>

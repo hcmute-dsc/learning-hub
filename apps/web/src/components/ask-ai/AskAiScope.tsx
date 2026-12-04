@@ -3,14 +3,15 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { buttonClass } from '@/components/ui/button-styles';
 import { cx } from '@/components/ui/cx';
-import { ASK_AI_PROVIDERS, DEFAULT_ASK_AI_PROVIDER, type AskContext } from './ask-ai';
-import { AskAiButton, useAskAiEnabled } from './AskAiButton';
+import { Icon } from '@/components/ui/Icon';
+import { ASK_AI_PROVIDERS, providersInOrder, type AskContext } from './ask-ai';
+import { askAi, useAskAiEnabled, useLastAskAiProvider } from './AskAiButton';
 
 const AskAiContext = createContext<AskContext | null>(null);
 
 /**
  * Null outside an AskAiScope: code blocks in member text (Q&A, reports) or a mentor review
- * get no "Hỏi ChatGPT" button, only lesson, statement and solution content does (#327).
+ * get no "Hỏi AI" button, only lesson, statement and solution content does (#327).
  */
 export function useAskAiContext(): AskContext | null {
   return useContext(AskAiContext);
@@ -24,7 +25,7 @@ const POPOVER_WIDTH = 200;
 
 /**
  * Marks content learners may ask about (learning-hub#327): code blocks inside get the button,
- * and selecting text inside shows a small "Hỏi ChatGPT" button under the selection. It sits
+ * and selecting text inside shows a small "Hỏi AI" button under the selection. It sits
  * right after the content in the DOM, so Tab reaches it after selecting with the keyboard.
  */
 export function AskAiScope({
@@ -34,6 +35,7 @@ export function AskAiScope({
   children,
 }: AskContext & { className?: string; children: ReactNode }) {
   const enabled = useAskAiEnabled();
+  const last = useLastAskAiProvider();
   const rootRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   // A tap on the popover can clear the selection before the click lands; keep it open then.
@@ -78,7 +80,6 @@ export function AskAiScope({
   }, [enabled]);
 
   const context = { trackTitle, pageTitle };
-  const provider = ASK_AI_PROVIDERS[DEFAULT_ASK_AI_PROVIDER].name;
   return (
     <AskAiContext.Provider value={context}>
       <div ref={rootRef} className={cx('relative', className)}>
@@ -91,14 +92,29 @@ export function AskAiScope({
             className="surface absolute z-20 w-max max-w-[calc(100%-1rem)] rounded-lg p-1.5 shadow-md"
             style={{ top: picked.top, left: picked.left }}
           >
-            <AskAiButton
-              kind="selection"
-              getText={() => picked.text}
-              context={context}
-              subject="chữ đã chọn"
-              className={buttonClass({ variant: 'secondary', size: 'sm' })}
-            />
-            <p className="muted mt-1 px-1 text-xs">Nội dung sẽ được gửi tới {provider}.</p>
+            {/* A row of buttons, not a menu: a click here closes the popover, which would
+                unmount an open menu before the learner picks. */}
+            <div
+              className="flex items-center gap-1"
+              role="group"
+              aria-label="Hỏi AI về chữ đã chọn"
+            >
+              <Icon name="askAi" size="sm" className="mx-1" />
+              {providersInOrder(last).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  // Keep the selection highlighted: a mouse press on a button would clear it.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => askAi(id, 'selection', picked.text, context)}
+                  className={buttonClass({ variant: 'secondary', size: 'sm' })}
+                >
+                  {ASK_AI_PROVIDERS[id].name}
+                  <span className="sr-only"> (mở tab mới)</span>
+                </button>
+              ))}
+            </div>
+            <p className="muted mt-1 px-1 text-xs">Nội dung sẽ được gửi tới AI bạn chọn.</p>
           </div>
         )}
       </div>

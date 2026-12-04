@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   ASK_AI_PROVIDERS,
   MAX_ASK_URL_LENGTH,
+  MAX_PASTE_LENGTH,
   TRUNCATED_NOTE,
   askUrl,
   buildAskPrompt,
+  parseAskAiProvider,
+  providersInOrder,
 } from './ask-ai';
 import { parseAskAiEnabled } from './ask-ai-setting';
 
@@ -65,5 +68,39 @@ describe('parseAskAiEnabled', () => {
     expect(parseAskAiEnabled(null)).toBe(true);
     expect(parseAskAiEnabled('on')).toBe(true);
     expect(parseAskAiEnabled('off')).toBe(false);
+  });
+});
+
+describe('Hỏi AI providers (ChatGPT, Claude, Gemini)', () => {
+  it('reads the stored choice and falls back to ChatGPT for anything unknown', () => {
+    expect(parseAskAiProvider('claude')).toBe('claude');
+    expect(parseAskAiProvider('gemini')).toBe('gemini');
+    expect(parseAskAiProvider(null)).toBe('chatgpt');
+    expect(parseAskAiProvider('copilot')).toBe('chatgpt');
+    expect(parseAskAiProvider('toString')).toBe('chatgpt');
+  });
+
+  it('lists the last choice first and keeps every provider once', () => {
+    expect(providersInOrder('gemini')).toEqual(['gemini', 'chatgpt', 'claude']);
+    expect(providersInOrder('chatgpt')).toEqual(['chatgpt', 'claude', 'gemini']);
+  });
+
+  it('opens Gemini without the question in the URL (it is pasted instead)', () => {
+    expect(askUrl('a & b?', 'gemini')).toBe('https://gemini.google.com/app');
+  });
+
+  it('cuts by URL length for prefill providers and by paste length for Gemini', () => {
+    const text = 'SELECT 1;\n'.repeat(500); // 5000 characters
+    const claude = buildAskPrompt({ kind: 'code', text }, 'claude')!;
+    expect(askUrl(claude, 'claude').length).toBeLessThanOrEqual(MAX_ASK_URL_LENGTH);
+    expect(claude).toContain(TRUNCATED_NOTE);
+
+    const gemini = buildAskPrompt({ kind: 'code', text }, 'gemini')!;
+    expect(gemini).not.toContain(TRUNCATED_NOTE);
+    expect(gemini).toContain(text.trimEnd());
+
+    const huge = buildAskPrompt({ kind: 'code', text: text.repeat(3) }, 'gemini')!;
+    expect(huge.length).toBeLessThanOrEqual(MAX_PASTE_LENGTH);
+    expect(huge).toContain(TRUNCATED_NOTE);
   });
 });

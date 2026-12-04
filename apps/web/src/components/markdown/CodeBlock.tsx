@@ -10,7 +10,7 @@ import { scrollRegionProps, useOverflowFlag } from './use-overflow';
  * The highlighted code itself is still rendered on the server (rehype-highlight);
  * this only wraps it, and copies the plain text the reader sees.
  *
- * Inside lesson, statement or solution content (an AskAiScope) it also gets "Hỏi ChatGPT"
+ * Inside lesson, statement or solution content (an AskAiScope) it also gets "Hỏi AI"
  * (learning-hub#327), which asks about the same plain text.
  */
 export function CodeBlock(props: ComponentPropsWithoutRef<'pre'>) {

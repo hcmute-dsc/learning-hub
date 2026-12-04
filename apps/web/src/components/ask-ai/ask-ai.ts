@@ -1,27 +1,49 @@
 /**
- * "Hỏi ChatGPT" (learning-hub#327): open a chat assistant in a new tab with a Vietnamese
- * question already filled in, about a code block, selected text or a glossary term.
+ * "Hỏi AI" (learning-hub#327): open ChatGPT, Claude or Gemini in a new tab with a Vietnamese
+ * question about a code block, selected text or a glossary term.
  *
  * Pure: no window, no React, so the rules are unit-tested (ask-ai.test.ts). Nothing is sent
- * from the hub itself; the browser only opens the provider's URL with `?q=`, and only for
- * text the learner chose to ask about.
+ * from the hub itself; the browser only opens the provider's page, and only for text the
+ * learner chose to ask about.
  */
 
-/** Providers in one place, so adding one (or switching the default) is one line. */
+/**
+ * Providers in one place, so adding one is one entry. `prefill: true` means the question goes
+ * in the URL (`?q=`). Gemini has no documented prefill parameter, so its question is copied to
+ * the clipboard and the learner pastes it (AskAiButton shows a notice).
+ */
 export const ASK_AI_PROVIDERS = {
-  chatgpt: { name: 'ChatGPT', baseUrl: 'https://chatgpt.com/?q=' },
-  claude: { name: 'Claude', baseUrl: 'https://claude.ai/new?q=' },
+  chatgpt: { name: 'ChatGPT', baseUrl: 'https://chatgpt.com/?q=', prefill: true },
+  claude: { name: 'Claude', baseUrl: 'https://claude.ai/new?q=', prefill: true },
+  gemini: { name: 'Gemini', baseUrl: 'https://gemini.google.com/app', prefill: false },
 } as const;
 
 export type AskAiProvider = keyof typeof ASK_AI_PROVIDERS;
 
+export const ASK_AI_PROVIDER_IDS = Object.keys(ASK_AI_PROVIDERS) as AskAiProvider[];
+
 export const DEFAULT_ASK_AI_PROVIDER: AskAiProvider = 'chatgpt';
+
+/** Pure: the stored choice if it is still a known provider, else the default. */
+export function parseAskAiProvider(stored: string | null): AskAiProvider {
+  return stored !== null && Object.hasOwn(ASK_AI_PROVIDERS, stored)
+    ? (stored as AskAiProvider)
+    : DEFAULT_ASK_AI_PROVIDER;
+}
+
+/** Menu order: the learner's last choice first, then the rest in their usual order. */
+export function providersInOrder(last: AskAiProvider): AskAiProvider[] {
+  return [last, ...ASK_AI_PROVIDER_IDS.filter((id) => id !== last)];
+}
 
 /**
  * Long URLs get cut or rejected by browsers and proxies; ~2000 characters is the safe limit
  * the issue asks for, counted after encoding.
  */
 export const MAX_ASK_URL_LENGTH = 2000;
+
+/** Cap for a pasted question (Gemini), so a huge selection does not flood the chat box. */
+export const MAX_PASTE_LENGTH = 8000;
 
 export const TRUNCATED_NOTE = '(Nội dung đã được cắt bớt vì quá dài.)';
 
@@ -57,7 +79,15 @@ function compose(kind: AskKind, context: string | null, body: string, cut: boole
 }
 
 export function askUrl(prompt: string, provider: AskAiProvider = DEFAULT_ASK_AI_PROVIDER): string {
-  return ASK_AI_PROVIDERS[provider].baseUrl + encodeURIComponent(prompt);
+  const p = ASK_AI_PROVIDERS[provider];
+  return p.prefill ? p.baseUrl + encodeURIComponent(prompt) : p.baseUrl;
+}
+
+/** Long text only needs cutting when it travels in the URL; a pasted question can be long. */
+function fits(prompt: string, provider: AskAiProvider, maxUrlLength: number): boolean {
+  return ASK_AI_PROVIDERS[provider].prefill
+    ? askUrl(prompt, provider).length <= maxUrlLength
+    : prompt.length <= MAX_PASTE_LENGTH;
 }
 
 /**
@@ -74,9 +104,9 @@ export function buildAskPrompt(
   if (text.trim() === '') return null;
   const context = contextLine(request.context);
   const full = compose(request.kind, context, text, false);
-  if (askUrl(full, provider).length <= maxUrlLength) return full;
+  if (fits(full, provider, maxUrlLength)) return full;
 
-  // Encoded length only grows with the prefix, so binary-search the longest prefix that fits.
+  // Length only grows with the prefix, so binary-search the longest prefix that fits.
   // Array.from splits by code point, so an emoji or a Vietnamese letter is never cut in half.
   const chars = Array.from(text);
   let low = 0;
@@ -84,7 +114,7 @@ export function buildAskPrompt(
   while (low < high) {
     const mid = Math.ceil((low + high) / 2);
     const prompt = compose(request.kind, context, chars.slice(0, mid).join('') + '…', true);
-    if (askUrl(prompt, provider).length <= maxUrlLength) low = mid;
+    if (fits(prompt, provider, maxUrlLength)) low = mid;
     else high = mid - 1;
   }
   return compose(request.kind, context, chars.slice(0, low).join('') + '…', true);

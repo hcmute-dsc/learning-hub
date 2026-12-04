@@ -9,7 +9,7 @@ import {
 import { SettingToggle } from './SettingToggle';
 
 /**
- * Show or hide the "Hỏi ChatGPT" buttons (learning-hub#327). Saved on this device only
+ * Show or hide the "Hỏi AI" buttons (learning-hub#327). Saved on this device only
  * (ask-ai-setting.ts explains why), so it saves instantly and cannot fail like an API call.
  * The server snapshot is "on" (the default) so the box does not jump after hydration.
  */
@@ -22,8 +22,8 @@ export function AskAiToggle() {
       checked={enabled}
       busy={false}
       saved={saved}
-      label="Hiện nút “Hỏi ChatGPT”"
-      description="Nút ở khối code, chữ bạn bôi đen trong bài và thuật ngữ ở trang Từ vựng. Bấm thì mở ChatGPT ở tab mới với câu hỏi điền sẵn; chỉ nội dung bạn chọn được gửi đi. Chỉ lưu trên thiết bị này."
+      label="Hiện nút “Hỏi AI”"
+      description="Nút ở khối code, chữ bạn bôi đen trong bài và thuật ngữ ở trang Từ vựng. Bấm rồi chọn ChatGPT, Claude hoặc Gemini: trang AI mở ở tab mới với câu hỏi điền sẵn (Gemini: câu hỏi được chép, bạn dán vào); chỉ nội dung bạn chọn được gửi đi. Chỉ lưu trên thiết bị này."
       onChange={(next) => {
         setAskAiEnabled(next);
         setSaved(true);
