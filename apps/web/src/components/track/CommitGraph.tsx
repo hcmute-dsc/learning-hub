@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/Badge';
-import type { GraphChapter, GraphItemRow } from './commit-graph';
+import { Icon } from '@/components/ui/Icon';
+import type { FinishState, GraphChapter, GraphFinish, GraphItemRow } from './commit-graph';
 import { ScrollToCurrent } from './ScrollToCurrent';
 import { TONE_DOT_CLASS, TONE_LABEL, ToneIcon } from './tone';
 
@@ -14,7 +15,13 @@ import { TONE_DOT_CLASS, TONE_LABEL, ToneIcon } from './tone';
  * Lane x positions match the dots: main lane 10px (a 20px node at the left edge), branch
  * lane 30px (a 20px dot after 20px of padding).
  */
-export function CommitGraph({ chapters }: { chapters: GraphChapter[] }) {
+export function CommitGraph({
+  chapters,
+  finish,
+}: {
+  chapters: GraphChapter[];
+  finish: GraphFinish;
+}) {
   return (
     // Vertical and scrollable on every screen: a 65-item track would be ~3000px tall
     // at 44px per row, so the list scrolls inside the panel instead of pushing the page.
@@ -32,6 +39,11 @@ export function CommitGraph({ chapters }: { chapters: GraphChapter[] }) {
             )}
           </li>
         ))}
+        {chapters.length > 0 && (
+          <li>
+            <FinishRow finish={finish} />
+          </li>
+        )}
       </ol>
     </ScrollToCurrent>
   );
@@ -62,7 +74,7 @@ function ChapterRow({ chapter }: { chapter: GraphChapter }) {
     <div className="relative flex min-h-11 items-center gap-3 sm:min-h-10">
       <Rail>
         {chapter.lineAbove && <line x1="10" y1="0" x2="10" y2="20" {...LINE} />}
-        {chapter.lineBelow && <line x1="10" y1="20" x2="10" y2="40" {...LINE} />}
+        <line x1="10" y1="20" x2="10" y2="40" {...LINE} />
         {chapter.fork && <path d="M10 20 C10 32 30 28 30 40" {...LINE} />}
       </Rail>
       <span
@@ -96,7 +108,7 @@ function ItemRow({ row }: { row: GraphItemRow }) {
   return (
     <li className="relative">
       <Rail>
-        {row.mainThrough && <line x1="10" y1="0" x2="10" y2="40" {...LINE} />}
+        <line x1="10" y1="0" x2="10" y2="40" {...LINE} />
         <line x1="30" y1="0" x2="30" y2="20" {...LINE} />
         {row.branchBelow && <line x1="30" y1="20" x2="30" y2="40" {...LINE} />}
         {row.merge && <path d="M30 20 C30 32 10 28 10 40" {...LINE} />}
@@ -126,5 +138,65 @@ function ItemRow({ row }: { row: GraphItemRow }) {
         {current && <Badge tone="brand">Bạn đang ở đây</Badge>}
       </Link>
     </li>
+  );
+}
+
+/**
+ * Earned is filled like a done dot; the others stay outlined (locked one dashed) on the
+ * page surface, so the incoming lane line stops at the border instead of the icon.
+ */
+const FINISH_NODE_CLASS: Record<FinishState, string> = {
+  earned: TONE_DOT_CLASS.done,
+  locked: `${TONE_DOT_CLASS.locked} bg-[var(--surface)]`,
+  preview: `${TONE_DOT_CLASS.todo} muted bg-[var(--surface)]`,
+};
+
+/**
+ * The end of the main lane: the track's result, its certificate (learning-hub#332).
+ * The main lane comes in from above (the last chapter's branch has merged into it) and
+ * stops here. The status is always in words next to the node, not only its color.
+ */
+function FinishRow({ finish }: { finish: GraphFinish }) {
+  const body = (
+    <>
+      <span
+        aria-hidden
+        className={`relative grid size-5 shrink-0 place-items-center rounded-full border-2 ${FINISH_NODE_CLASS[finish.state]}`}
+      >
+        <Icon name={finish.state === 'locked' ? 'locked' : 'certificate'} className="size-3" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-sm font-semibold">Hoàn thành lộ trình · Chứng nhận</span>
+        <span
+          className={`text-xs ${finish.state === 'earned' ? 'font-medium text-success group-hover/graph-row:underline' : 'muted'}`}
+        >
+          {finish.statusText}
+        </span>
+      </span>
+    </>
+  );
+  return (
+    <div className="relative">
+      <Rail>
+        <line x1="10" y1="0" x2="10" y2="20" {...LINE} />
+      </Rail>
+      {finish.href ? (
+        <Link
+          prefetch={false}
+          href={finish.href}
+          title={finish.statusText}
+          className="group/graph-row relative flex min-h-11 items-center gap-3 rounded-md py-1 pr-2"
+        >
+          {body}
+        </Link>
+      ) : (
+        <div
+          title={finish.statusText}
+          className="relative flex min-h-11 items-center gap-3 py-1 pr-2"
+        >
+          {body}
+        </div>
+      )}
+    </div>
   );
 }
