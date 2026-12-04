@@ -234,7 +234,7 @@ describe('plannedResourceOf & trackPrerequisites (#243, #248, #266)', () => {
         title: 'Git và GitHub',
         externalUrl: null,
       }),
-    ).toMatchObject({ label: 'Học tạm ở đây', href: expect.stringMatching(/^https:\/\//) });
+    ).toEqual({ label: 'Học tạm ở đây', href: '/tracks/git-github-basics' });
     expect(
       plannedResourceOf({
         id: 'custom',

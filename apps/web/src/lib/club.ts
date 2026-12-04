@@ -29,9 +29,17 @@ export const CLUB_LINKS = {
   githubEmails: 'https://github.com/settings/emails',
   /** club Discord / contact channel for pending accounts (#244) */
   discord: process.env.NEXT_PUBLIC_CLUB_DISCORD_URL ?? `${CLUB_SITE}/#contact`,
-  /** temporary Git & GitHub guide while the Hub Git track is planned (#243) */
-  gitGuide: process.env.NEXT_PUBLIC_GIT_GUIDE_URL ?? 'https://docs.github.com/vi/get-started',
+  /**
+   * Where beginners learn Git & GitHub (#243). The hub track now exists; the old default
+   * docs.github.com/vi/get-started returns 404 since GitHub Docs dropped Vietnamese (#312).
+   */
+  gitGuide: process.env.NEXT_PUBLIC_GIT_GUIDE_URL ?? '/tracks/git-github-basics',
 };
+
+/** True for links that leave the hub (open in a new tab, show the "external" icon). */
+export function isExternalHref(href: string): boolean {
+  return /^https?:\/\//i.test(href);
+}
 
 export interface ClubProject {
   label: string;
