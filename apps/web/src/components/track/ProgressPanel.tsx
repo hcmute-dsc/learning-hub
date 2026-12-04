@@ -1,6 +1,6 @@
 import type { NextItem } from '@hub/shared';
 import { ProgressBar } from '@/components/learn/ProgressBar';
-import { buildCommitGraph } from './commit-graph';
+import { buildCommitGraph, buildFinishNode } from './commit-graph';
 import { CommitGraph } from './CommitGraph';
 import { ProgressLegend } from './ProgressLegend';
 import { countTones, type ModuleTrackGroup, type TrackItem } from './track-items';
@@ -17,6 +17,7 @@ export function ProgressPanel({
   percent,
   enrolled,
   next,
+  certificateCode,
 }: {
   items: TrackItem[];
   moduleGroups: ModuleTrackGroup[];
@@ -24,6 +25,8 @@ export function ProgressPanel({
   enrolled: boolean;
   /** The API's "Tiếp tục" item, marked "Bạn đang ở đây" once enrolled. */
   next: NextItem | null;
+  /** The member's valid certificate for this track, if any: the finish node links to it. */
+  certificateCode: string | null;
 }) {
   if (items.length === 0) return null;
 
@@ -61,7 +64,10 @@ export function ProgressPanel({
       )}
 
       <div className="mt-4">
-        <CommitGraph chapters={buildCommitGraph(moduleGroups, enrolled ? next : null)} />
+        <CommitGraph
+          chapters={buildCommitGraph(moduleGroups, enrolled ? next : null)}
+          finish={buildFinishNode(items, enrolled, certificateCode)}
+        />
         <ProgressLegend counts={countTones(items)} />
       </div>
     </section>

@@ -1,6 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import type { MyRoadmapProgress, RoadmapView, TrackItemsProgress } from '@hub/shared';
+import type {
+  MyCertificate,
+  MyRoadmapProgress,
+  RoadmapView,
+  TrackItemsProgress,
+} from '@hub/shared';
 import { CohortChipLink } from '@/components/cohort/CohortChipLink';
 import { JoinCohortBanner } from '@/components/cohort/JoinCohortBanner';
 import { EnrollButton } from '@/components/learn/EnrollButton';
@@ -11,6 +16,7 @@ import { trackOverviewVisibility, trackViewerState } from '@/components/learn/tr
 import { countDone, openModuleIndex } from '@/components/learn/track-progress';
 import { trackPrerequisites } from '@/components/roadmap/roadmap';
 import { JsonLd } from '@/components/seo/JsonLd';
+import { trackCertificateCode } from '@/components/track/commit-graph';
 import { ProgressPanel } from '@/components/track/ProgressPanel';
 import { SampleExercises } from '@/components/track/SampleExercises';
 import { StatCards } from '@/components/track/StatCards';
@@ -71,7 +77,7 @@ export default async function TrackPage({
   const me = await getMe();
   const viewer = trackViewerState(me);
   const member = viewer === 'member';
-  const [progress, canSeeStats, mentors, chips, invite, roadmap, roadmapProgress] =
+  const [progress, canSeeStats, mentors, chips, invite, roadmap, roadmapProgress, certificates] =
     await Promise.all([
       member ? loadTrackProgress(slug) : GUEST_PROGRESS,
       canSeeTrackStats(),
@@ -87,6 +93,13 @@ export default async function TrackPage({
             .then((r) => r.data)
             .catch(() => null)
         : Promise.resolve(null),
+      // the finish node of the progress graph links to the certificate (learning-hub#332);
+      // a failed call only leaves that node without a link
+      member
+        ? api<{ data: MyCertificate[] }>('/me/certificates')
+            .then((r) => r.data)
+            .catch(() => [])
+        : Promise.resolve([]),
     ]);
   // after sign-in, come back here, with the cohort invitation if there was one
   const returnTo =
@@ -182,6 +195,7 @@ export default async function TrackPage({
           percent={overall.percent}
           enrolled={progress.enrolled}
           next={progress.next}
+          certificateCode={trackCertificateCode(certificates, track.slug)}
         />
       )}
 
