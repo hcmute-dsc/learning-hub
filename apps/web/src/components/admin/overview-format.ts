@@ -13,3 +13,16 @@ export function waitLabel(hours: number): string {
 export function shortSha(sha: string): string {
   return sha.slice(0, 7);
 }
+
+/**
+ * The review card gets the warning tone when its oldest waiting review is past the target
+ * (72 hours, from the API). Nothing overdue keeps the normal card (learning-hub#340).
+ */
+export function reviewCardTone(oldest: { overTarget: boolean } | null): 'warning' | 'neutral' {
+  return oldest?.overTarget ? 'warning' : 'neutral';
+}
+
+/** The one next step on the review card, said in words the mentor understands. */
+export function reviewActionLabel(overdue: boolean): string {
+  return overdue ? 'Mở hàng đợi và xử lý bài quá hạn trước' : 'Mở hàng đợi review';
+}

@@ -4,7 +4,13 @@ import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import type { AdminOverview } from '@hub/shared';
 import { adminHomeFor } from '@/components/admin/admin-tabs';
-import { shortSha, waitLabel } from '@/components/admin/overview-format';
+import {
+  reviewActionLabel,
+  reviewCardTone,
+  shortSha,
+  waitLabel,
+} from '@/components/admin/overview-format';
+import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { api, getMe } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
@@ -34,13 +40,21 @@ export default async function AdminIndexPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Card href="/admin/members" title="Thành viên">
+        <Card
+          href="/admin/members"
+          title="Thành viên"
+          action={o.members.pending > 0 ? 'Duyệt thành viên đang chờ' : 'Xem danh sách thành viên'}
+        >
           <Stat value={o.members.active} label="đang hoạt động" />
           <Stat value={o.members.pending} label="chờ duyệt" warn={o.members.pending > 0} />
           <Stat value={o.members.suspended} label="tạm khóa" />
         </Card>
 
-        <Card href="/admin/content" title="Nội dung">
+        <Card
+          href="/admin/content"
+          title="Nội dung"
+          action={o.content.drafts > 0 ? 'Xem bản nháp đang chờ' : 'Mở trang nội dung'}
+        >
           <p className="text-sm">
             {o.content.published ? (
               <>
@@ -56,7 +70,12 @@ export default async function AdminIndexPage() {
           <Stat value={o.content.drafts} label="bản nháp chờ" warn={o.content.drafts > 0} />
         </Card>
 
-        <Card href="/review" title="Review">
+        <Card
+          href="/review"
+          title="Review"
+          tone={reviewCardTone(o.reviews.oldest)}
+          action={reviewActionLabel(o.reviews.oldest?.overTarget ?? false)}
+        >
           <Stat value={o.reviews.waiting} label="bài chờ review" />
           <p className="text-sm">
             {o.reviews.oldest ? (
@@ -70,7 +89,11 @@ export default async function AdminIndexPage() {
           </p>
         </Card>
 
-        <Card href="/admin/audit" title={`Hoạt động ${o.activity.days} ngày qua`}>
+        <Card
+          href="/admin/audit"
+          title={`Hoạt động ${o.activity.days} ngày qua`}
+          action="Xem nhật ký hoạt động"
+        >
           <Stat value={o.activity.signedIn} label="thành viên đăng nhập" />
           <Stat value={o.activity.submissions} label="bài nộp" />
           <Stat value={o.activity.adminActions} label="thao tác quản trị" />
@@ -80,14 +103,38 @@ export default async function AdminIndexPage() {
   );
 }
 
-function Card({ href, title, children }: { href: string; title: string; children: ReactNode }) {
+/**
+ * One overview card: the numbers, and one line saying what to do next. The warning tone
+ * (amber border and tint, a warning icon) marks work that waits past its target; the words
+ * say it too, so the colour is not the only signal (WCAG 1.4.1).
+ */
+function Card({
+  href,
+  title,
+  action,
+  tone = 'neutral',
+  children,
+}: {
+  href: string;
+  title: string;
+  action: string;
+  tone?: 'warning' | 'neutral';
+  children: ReactNode;
+}) {
+  const warning = tone === 'warning';
   return (
     <Link
       href={href}
-      className="surface press block space-y-2 rounded-xl p-5 transition-colors hover:border-brand-500"
+      className={`press block space-y-3 rounded-2xl p-5 transition-colors ${
+        warning ? 'border border-warning-line bg-warning-soft' : 'surface hover:border-brand-500'
+      }`}
     >
-      <h2 className="font-semibold">{title} →</h2>
+      <h2 className="flex items-center gap-2 font-semibold">
+        {warning && <Icon name="warning" size="sm" className="text-warning" />}
+        {title}
+      </h2>
       {children}
+      <p className="pt-1 text-sm font-medium text-brand">{action}</p>
     </Link>
   );
 }
