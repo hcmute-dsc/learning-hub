@@ -74,6 +74,8 @@ describe('CatalogReader', () => {
       id: 't1',
       slug: 'git',
       title: 'Git',
+      level: 'intermediate',
+      tags: ['git'],
       modules: [
         { slug: 'a', lessons: [{ id: 'l1', title: 'L1' }], exercises: [{ id: 'e1', title: 'E1' }] },
       ],
@@ -81,6 +83,8 @@ describe('CatalogReader', () => {
     const outline = await reader.trackOutline({ id: 't1' });
     expect(outline.items.map((i) => i.id)).toEqual(['l1', 'e1']);
     expect(outline.hasSetup).toBe(false);
+    // the dashboard hexagon shows the level, like the catalog (learning-hub#317)
+    expect(outline).toMatchObject({ level: 'intermediate', tags: ['git'] });
   });
 
   it('tells whether the track has a "Cài đặt" page (learning-hub#44)', async () => {

@@ -4,14 +4,18 @@ import type { Tone } from './tone';
  * Hexagon badge for a track, in the spirit of Exercism's track icons.
  * Uses semantic tone CSS variables (`--<tone>-soft`, `--<tone>-line`, `--<tone>` from
  * globals.css, DESIGN-SYSTEM.md §2) so light and dark themes both pass AA contrast.
+ * `levelMark` (lib/track-icon.ts) is the track level as a digit under the label, so
+ * tracks of one topic differ in text, not only in colour (learning-hub#317).
  */
 export function HexIcon({
   label,
+  levelMark = null,
   tone = 'brand',
   size = 56,
   className = '',
 }: {
   label: string;
+  levelMark?: string | null;
   tone?: Tone;
   size?: number;
   className?: string;
@@ -33,10 +37,13 @@ export function HexIcon({
         />
       </svg>
       <span
-        className="relative font-mono leading-none font-bold"
+        className="relative flex flex-col items-center gap-0.5 font-mono leading-none font-bold"
         style={{ color: `var(--${tone})`, fontSize }}
       >
         {label}
+        {levelMark && (
+          <span style={{ fontSize: Math.max(12, Math.round(size * 0.2)) }}>{levelMark}</span>
+        )}
       </span>
     </span>
   );

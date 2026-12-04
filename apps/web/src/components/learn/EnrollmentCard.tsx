@@ -12,14 +12,13 @@ import { ProgressBar } from './ProgressBar';
 export function EnrollmentCard({ track }: { track: TrackProgress }) {
   const { done, total } = countItems(track);
   const completed = track.status === 'completed';
-  const visual = trackVisual({ title: track.title });
+  const visual = trackVisual(track);
   return (
     <Link
       href={`/tracks/${track.slug}`}
       className="group/card flex items-center gap-3 p-4 transition-colors hover:bg-[var(--code-bg)]"
     >
-      {/* TrackProgress has no tags, so the label and tone come from the title. */}
-      <HexIcon label={visual.label} tone={visual.tone} size={48} />
+      <HexIcon label={visual.label} levelMark={visual.levelMark} tone={visual.tone} size={48} />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold group-hover/card:underline">
           {track.title}

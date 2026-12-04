@@ -1,3 +1,4 @@
+import type { TrackLevel } from '@hub/shared';
 import type { Tone } from '@/components/ui/tone';
 
 /**
@@ -24,6 +25,23 @@ const LABEL_BY_TAG: Record<string, string> = {
 export interface TrackVisual {
   label: string;
   tone: Tone;
+  /** level digit shown under the label, null when the level is unknown */
+  levelMark: string | null;
+}
+
+/**
+ * Tracks of one topic share a tone and label, so the level is written in the hexagon
+ * as a digit (learning-hub#317): "SQL" over "1", "2", "3" tells the SQL and Docker
+ * tracks apart in text, not only in colour (DESIGN-SYSTEM §1.6, WCAG 1.4.1).
+ */
+const LEVEL_MARK: Record<TrackLevel, string> = {
+  beginner: '1',
+  intermediate: '2',
+  advanced: '3',
+};
+
+export function trackLevelMark(level: string | null | undefined): string | null {
+  return level && Object.hasOwn(LEVEL_MARK, level) ? LEVEL_MARK[level as TrackLevel] : null;
 }
 
 export function trackIconLabel(track: { title: string; tags?: string[] }): string {
@@ -44,14 +62,19 @@ export function trackIconLabel(track: { title: string; tags?: string[] }): strin
 }
 
 /**
- * Picks a distinct semantic tone and short label for a track's HexIcon while keeping
- * `trackIconLabel` stable for existing callers.
+ * Tone, label and level digit for a track's HexIcon. Tone and label follow the topic
+ * (SQL, Docker, Git…), the digit follows the level, so tracks of one topic keep one
+ * colour and still look different (learning-hub#317).
  */
 export function trackVisual(track: {
   title: string;
   tags?: string[];
   level?: string | null;
 }): TrackVisual {
+  return { ...topicVisual(track), levelMark: trackLevelMark(track.level) };
+}
+
+function topicVisual(track: { title: string; tags?: string[] }): Omit<TrackVisual, 'levelMark'> {
   const tags = new Set((track.tags ?? []).map((t) => t.toLowerCase()));
   const lowerTitle = track.title.toLowerCase();
   const has = (tag: string, phrase?: string) =>
@@ -72,8 +95,8 @@ export function trackVisual(track: {
     return { label: 'GHA', tone: 'success' };
   }
   if (hasDocker) {
-    const advanced = track.level === 'intermediate' || track.level === 'advanced';
-    return advanced ? { label: 'DKR+', tone: 'warning' } : { label: 'DKR', tone: 'info' };
+    // One tone for every Docker track; `info` is taken by SQL (#317).
+    return { label: 'DKR', tone: 'warning' };
   }
   if (has('git', 'git') || has('github', 'github')) {
     return { label: 'Git', tone: 'brand' };

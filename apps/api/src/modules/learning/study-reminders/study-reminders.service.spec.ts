@@ -15,6 +15,8 @@ const outline: TrackOutline = {
   id: 't-git',
   slug: 'git',
   title: 'Git',
+  level: 'beginner',
+  tags: ['git'],
   hasSetup: false,
   items: [
     { kind: 'lesson', id: 'l-1', title: 'Init', moduleSlug: 'm1' },

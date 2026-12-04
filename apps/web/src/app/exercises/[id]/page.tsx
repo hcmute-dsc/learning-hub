@@ -18,7 +18,7 @@ import { Icon } from '@/components/ui/Icon';
 import type { IconName } from '@/components/ui/icon-meanings';
 import { apiOrNotFound } from '@/lib/api';
 import { loadDownloadLinks, loadTrack, loadTrackProgress } from '@/lib/track';
-import { trackIconLabel } from '@/lib/track-icon';
+import { trackVisual } from '@/lib/track-icon';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -60,7 +60,7 @@ export default async function ExercisePage({ params }: Params) {
     <LearnLayout sidebar={sidebar} className="space-y-6">
       <ExerciseHeader
         exercise={exercise}
-        trackIcon={trackIconLabel(track)}
+        trackIcon={trackVisual(track)}
         review={bannerReview(exercise.state, submissions)}
       />
 

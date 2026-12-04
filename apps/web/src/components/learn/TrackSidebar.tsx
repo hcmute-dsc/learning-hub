@@ -38,7 +38,7 @@ export function TrackSidebar({
   return (
     <nav aria-label={`Mục lục: ${track.title}`} className="text-sm">
       <Link href={`/tracks/${track.slug}`} className="flex items-center gap-3 hover:underline">
-        <HexIcon label={visual.label} tone={visual.tone} size={40} />
+        <HexIcon label={visual.label} levelMark={visual.levelMark} tone={visual.tone} size={40} />
         <span className="font-semibold leading-tight">{track.title}</span>
       </Link>
       <div className="mt-3">

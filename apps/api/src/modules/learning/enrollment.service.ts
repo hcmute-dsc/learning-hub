@@ -137,6 +137,8 @@ export class EnrollmentService {
       trackId: outline.id,
       slug: outline.slug,
       title: outline.title,
+      level: outline.level,
+      tags: outline.tags,
       status: enrollmentStatus(stored.status, allDone),
       cohort: stored.cohort,
       enrolledAt: stored.enrolledAt.toISOString(),
