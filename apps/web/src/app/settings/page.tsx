@@ -8,6 +8,7 @@ import type {
   SpacedReviewSettings,
 } from '@hub/shared';
 import { CertificateVisibility } from '@/components/certificate/CertificateVisibility';
+import { AskAiToggle } from '@/components/settings/AskAiToggle';
 import { AchievementsToggle } from '@/components/settings/AchievementsToggle';
 import { DiscordLinkPanel } from '@/components/settings/DiscordLinkPanel';
 import { parseDiscordResult } from '@/components/settings/discord-link';
@@ -106,6 +107,17 @@ export default async function SettingsPage({
         </h2>
         <p className="muted mt-1 text-sm">Một chút động lực nhẹ nhàng, không điểm số.</p>
         <AchievementsToggle show={me.showAchievements} />
+      </section>
+
+      <section aria-labelledby="ask-ai-heading" className="surface rounded-2xl p-5 sm:p-6">
+        <h2 id="ask-ai-heading" className="text-lg font-semibold">
+          Hỏi AI
+        </h2>
+        <p className="muted mt-1 text-sm">
+          Gặp đoạn code hay khái niệm khó hiểu, bạn hỏi ChatGPT, Claude hoặc Gemini ngay từ bài học.
+          Hub không lưu câu hỏi của bạn.
+        </p>
+        <AskAiToggle />
       </section>
 
       <section
