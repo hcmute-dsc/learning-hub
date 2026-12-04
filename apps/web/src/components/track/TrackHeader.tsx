@@ -4,6 +4,7 @@ import { Breadcrumbs } from '@/components/learn/Breadcrumbs';
 import { InlineMarkdown } from '@/components/markdown/InlineMarkdown';
 import { Badge } from '@/components/ui/Badge';
 import { HexIcon } from '@/components/ui/HexIcon';
+import { PromptLabel } from '@/components/ui/PromptLabel';
 import type { Tone } from '@/components/ui/tone';
 import { LEVEL_LABEL } from '@/lib/labels';
 import { trackVisual } from '@/lib/track-icon';
@@ -43,7 +44,7 @@ export function TrackHeader({
 
   return (
     <header>
-      <Breadcrumbs items={[{ label: 'Lộ trình', href: '/tracks' }, { label: title }]} />
+      <Breadcrumbs prompt items={[{ label: 'Lộ trình', href: '/tracks' }, { label: title }]} />
 
       <div className="surface mt-3 rounded-2xl p-5 shadow-sm sm:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
@@ -72,15 +73,11 @@ export function TrackHeader({
                   </Badge>
                 </li>
               )}
-              <li>
-                <Badge tone="neutral" icon="lesson">
-                  {lessonCount} bài học
-                </Badge>
-              </li>
-              <li>
-                <Badge tone="neutral" icon="exercise">
-                  {exerciseCount} bài tập
-                </Badge>
+              {/* Counts as a terminal line, like the breadcrumb above (learning-hub#318). */}
+              <li className="flex items-center">
+                <PromptLabel className="muted">
+                  {lessonCount} bài học, {exerciseCount} bài tập
+                </PromptLabel>
               </li>
             </ul>
 

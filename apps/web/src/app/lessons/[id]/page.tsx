@@ -52,6 +52,7 @@ export default async function LessonPage({ params }: Params) {
     <LearnLayout sidebar={sidebar} className="space-y-8">
       <header>
         <Breadcrumbs
+          prompt
           items={[
             { label: 'Lộ trình', href: '/tracks' },
             { label: lesson.track.title, href: `/tracks/${lesson.track.slug}` },
