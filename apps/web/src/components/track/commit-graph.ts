@@ -1,4 +1,5 @@
-import type { NextItem } from '@hub/shared';
+import type { MyCertificate, NextItem } from '@hub/shared';
+import { certificatePath } from '@/components/certificate/certificate';
 import type { ItemTone, ModuleTrackGroup, TrackItem } from './track-items';
 
 /**
@@ -6,7 +7,9 @@ import type { ItemTone, ModuleTrackGroup, TrackItem } from './track-items';
  *
  * Two lanes: the main lane holds one node per chapter, in order; each chapter forks a
  * branch lane that holds its lessons and exercises, and the branch merges back into the
- * main lane at the next chapter. The component only draws what this model says, so the
+ * main lane at the next chapter. The main lane ends at one finish node, the track's
+ * result (its certificate), and the last chapter's branch merges into it like a final
+ * merge commit (learning-hub#332). The component only draws what this model says, so the
  * line rules (where a lane starts, stops, forks or merges) are tested here, not in React.
  */
 
@@ -16,10 +19,12 @@ export interface GraphItemRow {
   current: boolean;
   /** Draw the branch lane below the dot (false on the last item of a chapter). */
   branchBelow: boolean;
-  /** Last item of a chapter that has a next chapter: curve back into the main lane. */
+  /**
+   * Last item of the chapter: curve back into the main lane. Every chapter has a node
+   * below it (the next chapter or the finish node), so the main lane always runs past
+   * the items and every branch merges.
+   */
   merge: boolean;
-  /** The main lane runs past this row to reach the next chapter. */
-  mainThrough: boolean;
 }
 
 export interface GraphChapter {
@@ -33,8 +38,6 @@ export interface GraphChapter {
   total: number;
   /** Main lane above the chapter node (every chapter but the first). */
   lineAbove: boolean;
-  /** Main lane below the node, only when a next chapter must be reached. */
-  lineBelow: boolean;
   /** The chapter has items, so the node forks a branch lane. */
   fork: boolean;
   items: GraphItemRow[];
@@ -62,7 +65,6 @@ export function buildCommitGraph(
   next: Pick<NextItem, 'kind' | 'id'> | null,
 ): GraphChapter[] {
   return groups.map((group, index) => {
-    const hasNextChapter = index < groups.length - 1;
     const lastItem = group.items.length - 1;
     return {
       id: group.id,
@@ -72,15 +74,73 @@ export function buildCommitGraph(
       done: group.done,
       total: group.total,
       lineAbove: index > 0,
-      lineBelow: hasNextChapter,
       fork: group.items.length > 0,
       items: group.items.map((item, i) => ({
         item,
         current: next !== null && next.kind === item.kind && next.id === item.id,
         branchBelow: i < lastItem,
-        merge: i === lastItem && hasNextChapter,
-        mainThrough: hasNextChapter,
+        merge: i === lastItem,
       })),
     };
   });
+}
+
+/**
+ * The finish node at the end of the main lane (learning-hub#332):
+ * - `preview`: not enrolled yet, so there is no count to show;
+ * - `locked`: enrolled but no valid certificate yet, says how many items are left;
+ * - `earned`: links to the member's certificate page.
+ */
+export type FinishState = 'preview' | 'locked' | 'earned';
+
+export interface GraphFinish {
+  state: FinishState;
+  /** Items not done yet (0 in `preview`). */
+  remaining: number;
+  /** The certificate page, only when `earned`. */
+  href: string | null;
+  /** The status in words: shown under the node and used as its tooltip (WCAG 1.4.1). */
+  statusText: string;
+}
+
+/** Code of the member's valid certificate for this track, or null (revoked ones don't count). */
+export function trackCertificateCode(
+  certificates: Pick<MyCertificate, 'code' | 'status' | 'track'>[],
+  slug: string,
+): string | null {
+  return certificates.find((c) => c.track.slug === slug && c.status === 'valid')?.code ?? null;
+}
+
+export function buildFinishNode(
+  items: Pick<TrackItem, 'tone'>[],
+  enrolled: boolean,
+  certificateCode: string | null,
+): GraphFinish {
+  if (!enrolled) {
+    return {
+      state: 'preview',
+      remaining: 0,
+      href: null,
+      statusText: 'Học xong để nhận chứng nhận',
+    };
+  }
+  if (certificateCode) {
+    return {
+      state: 'earned',
+      remaining: 0,
+      href: certificatePath(certificateCode),
+      statusText: 'Đã nhận chứng nhận · Xem chứng nhận',
+    };
+  }
+  const remaining = items.filter((i) => i.tone !== 'done').length;
+  return {
+    state: 'locked',
+    remaining,
+    href: null,
+    // All done but no valid certificate (e.g. revoked): say so instead of "Còn 0 bài".
+    statusText:
+      remaining > 0
+        ? `Còn ${remaining} bài để nhận chứng nhận`
+        : 'Đã học xong · chưa có chứng nhận',
+  };
 }
