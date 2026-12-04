@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ExerciseView, SubmissionView } from '@hub/shared';
+import { AskAiScope } from '@/components/ask-ai/AskAiScope';
 import { CommunitySolutions } from '@/components/community/CommunitySolutions';
 import { AttemptHistory } from '@/components/exercise/AttemptHistory';
 import { ExerciseActions } from '@/components/exercise/ExerciseActions';
@@ -69,20 +70,27 @@ export default async function ExercisePage({ params }: Params) {
         <div className="mt-3">{sidebar}</div>
       </details>
 
-      <section aria-labelledby="statement-title" className="surface rounded-2xl p-5 sm:p-7">
-        <PanelTitle id="statement-title" icon="docs">
-          Đề bài
-        </PanelTitle>
-        <Markdown
-          source={exercise.statementMd}
-          origin={statementOrigin}
-          downloads={downloads}
-          trackLinks={trackContentLinks(track)}
-          pageTitle={exercise.title}
-        />
-      </section>
+      {/* Statement, hints and solution can be asked about (learning-hub#327). */}
+      <AskAiScope
+        trackTitle={exercise.track.title}
+        pageTitle={exercise.title}
+        className="space-y-6"
+      >
+        <section aria-labelledby="statement-title" className="surface rounded-2xl p-5 sm:p-7">
+          <PanelTitle id="statement-title" icon="docs">
+            Đề bài
+          </PanelTitle>
+          <Markdown
+            source={exercise.statementMd}
+            origin={statementOrigin}
+            downloads={downloads}
+            trackLinks={trackContentLinks(track)}
+            pageTitle={exercise.title}
+          />
+        </section>
 
-      <HintsPanel exercise={exercise} />
+        <HintsPanel exercise={exercise} />
+      </AskAiScope>
 
       <section aria-labelledby="actions-title" className="surface rounded-2xl p-5">
         <div aria-hidden className="-mx-5 -mt-5 mb-5 h-1 rounded-t-2xl bg-brand-solid" />

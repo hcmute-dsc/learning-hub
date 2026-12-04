@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { TrackGlossaryView } from '@hub/shared';
+import { AskAiButton } from '@/components/ask-ai/AskAiButton';
 import { lessonHref } from '@/components/learn/links';
+import { buttonClass } from '@/components/ui/button-styles';
 import {
   glossaryGroups,
   glossarySearchPlaceholder,
@@ -17,9 +19,10 @@ type Term = TrackGlossaryView['terms'][number];
  * The terms of the "Từ vựng" page (learning-hub#106): a search box, A–Z letters, and each
  * term with its anchor (`#init`), full form, literal meaning, meaning, example, related
  * terms and the lessons that teach it. Rendered on the server first, so `#anchor` links
- * work before the script loads; the search box filters in the browser.
+ * work before the script loads; the search box filters in the browser. Each term has a
+ * "Hỏi AI" button (learning-hub#327).
  */
-export function GlossaryList({ terms }: { terms: Term[] }) {
+export function GlossaryList({ terms, trackTitle }: { terms: Term[]; trackTitle: string }) {
   const [query, setQuery] = useState('');
   const groups = useMemo(
     () => glossaryGroups(terms.filter((t) => matchesGlossaryQuery(t, query))),
@@ -73,7 +76,7 @@ export function GlossaryList({ terms }: { terms: Term[] }) {
           </h2>
           <ul className="mt-3 space-y-4">
             {g.terms.map((t) => (
-              <GlossaryEntry key={t.anchor} term={t} />
+              <GlossaryEntry key={t.anchor} term={t} trackTitle={trackTitle} />
             ))}
           </ul>
         </section>
@@ -82,7 +85,7 @@ export function GlossaryList({ terms }: { terms: Term[] }) {
   );
 }
 
-function GlossaryEntry({ term: t }: { term: Term }) {
+function GlossaryEntry({ term: t, trackTitle }: { term: Term; trackTitle: string }) {
   return (
     <li id={t.anchor} className="glossary-entry space-y-1">
       <p>
@@ -134,6 +137,13 @@ function GlossaryEntry({ term: t }: { term: Term }) {
           ))}
         </p>
       )}
+      <AskAiButton
+        kind="term"
+        getText={() => (t.expansion ? `${t.term} (${t.expansion})` : t.term)}
+        context={{ trackTitle }}
+        subject={`thuật ngữ ${t.term}`}
+        className={buttonClass({ variant: 'ghost', size: 'sm', className: '-ml-3 text-brand' })}
+      />
     </li>
   );
 }
