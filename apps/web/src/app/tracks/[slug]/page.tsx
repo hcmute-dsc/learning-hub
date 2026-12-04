@@ -12,12 +12,14 @@ import { countDone, openModuleIndex } from '@/components/learn/track-progress';
 import { trackPrerequisites } from '@/components/roadmap/roadmap';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { ProgressPanel } from '@/components/track/ProgressPanel';
+import { SampleExercises } from '@/components/track/SampleExercises';
 import { StatCards } from '@/components/track/StatCards';
 import { TrackHeader } from '@/components/track/TrackHeader';
 import { TrackMentors } from '@/components/track/TrackMentors';
 import { TrackOutcomes } from '@/components/track/TrackOutcomes';
 import { TrackTabs } from '@/components/track/TrackTabs';
 import { trackTabs } from '@/components/track/track-docs';
+import { pickSampleExercises } from '@/components/track/sample-exercises';
 import {
   countByKind,
   groupTrackItemsByModule,
@@ -200,6 +202,9 @@ export default async function TrackPage({
           Xem lộ trình này trên bản đồ học: học gì trước, học gì sau
         </Link>
       </p>
+
+      {/* visitors see what they would do before signing in (learning-hub#326) */}
+      {viewer === 'guest' && <SampleExercises exercises={pickSampleExercises(track.modules)} />}
 
       <TrackMentors mentors={mentors} />
 
