@@ -1,6 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import type { MyRoadmapProgress, RoadmapView, TrackItemsProgress } from '@hub/shared';
+import type {
+  MyCertificate,
+  MyRoadmapProgress,
+  RoadmapView,
+  TrackItemsProgress,
+} from '@hub/shared';
 import { CohortChipLink } from '@/components/cohort/CohortChipLink';
 import { JoinCohortBanner } from '@/components/cohort/JoinCohortBanner';
 import { EnrollButton } from '@/components/learn/EnrollButton';
@@ -11,13 +16,16 @@ import { trackOverviewVisibility, trackViewerState } from '@/components/learn/tr
 import { countDone, openModuleIndex } from '@/components/learn/track-progress';
 import { trackPrerequisites } from '@/components/roadmap/roadmap';
 import { JsonLd } from '@/components/seo/JsonLd';
+import { trackCertificateCode } from '@/components/track/commit-graph';
 import { ProgressPanel } from '@/components/track/ProgressPanel';
+import { SampleExercises } from '@/components/track/SampleExercises';
 import { StatCards } from '@/components/track/StatCards';
 import { TrackHeader } from '@/components/track/TrackHeader';
 import { TrackMentors } from '@/components/track/TrackMentors';
 import { TrackOutcomes } from '@/components/track/TrackOutcomes';
 import { TrackTabs } from '@/components/track/TrackTabs';
 import { trackTabs } from '@/components/track/track-docs';
+import { pickSampleExercises } from '@/components/track/sample-exercises';
 import {
   countByKind,
   groupTrackItemsByModule,
@@ -69,7 +77,7 @@ export default async function TrackPage({
   const me = await getMe();
   const viewer = trackViewerState(me);
   const member = viewer === 'member';
-  const [progress, canSeeStats, mentors, chips, invite, roadmap, roadmapProgress] =
+  const [progress, canSeeStats, mentors, chips, invite, roadmap, roadmapProgress, certificates] =
     await Promise.all([
       member ? loadTrackProgress(slug) : GUEST_PROGRESS,
       canSeeTrackStats(),
@@ -85,6 +93,13 @@ export default async function TrackPage({
             .then((r) => r.data)
             .catch(() => null)
         : Promise.resolve(null),
+      // the finish node of the progress graph links to the certificate (learning-hub#332);
+      // a failed call only leaves that node without a link
+      member
+        ? api<{ data: MyCertificate[] }>('/me/certificates')
+            .then((r) => r.data)
+            .catch(() => [])
+        : Promise.resolve([]),
     ]);
   // after sign-in, come back here, with the cohort invitation if there was one
   const returnTo =
@@ -180,6 +195,7 @@ export default async function TrackPage({
           percent={overall.percent}
           enrolled={progress.enrolled}
           next={progress.next}
+          certificateCode={trackCertificateCode(certificates, track.slug)}
         />
       )}
 
@@ -200,6 +216,9 @@ export default async function TrackPage({
           Xem lộ trình này trên bản đồ học: học gì trước, học gì sau
         </Link>
       </p>
+
+      {/* visitors see what they would do before signing in (learning-hub#326) */}
+      {viewer === 'guest' && <SampleExercises exercises={pickSampleExercises(track.modules)} />}
 
       <TrackMentors mentors={mentors} />
 

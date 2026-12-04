@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildCommitGraph, chapterTone } from './commit-graph';
+import {
+  buildCommitGraph,
+  buildFinishNode,
+  chapterTone,
+  trackCertificateCode,
+} from './commit-graph';
 import type { ItemTone, TrackItem } from './track-items';
 
 function item(kind: TrackItem['kind'], id: string, tone: ItemTone = 'todo'): TrackItem {
@@ -43,28 +48,22 @@ describe('buildCommitGraph', () => {
     expect(graph[2].items.map((r) => r.item.id)).toEqual(['l2', 'x2']);
   });
 
-  it('runs the main lane from the first chapter to the last, and no further', () => {
+  it('starts the main lane at the first chapter', () => {
     const graph = buildCommitGraph(groups, null);
-    expect(graph.map((c) => [c.lineAbove, c.lineBelow])).toEqual([
-      [false, true],
-      [true, true],
-      [true, false],
-    ]);
-    expect(graph[0].items.every((r) => r.mainThrough)).toBe(true);
-    expect(graph[2].items.some((r) => r.mainThrough)).toBe(false);
+    expect(graph.map((c) => c.lineAbove)).toEqual([false, true, true]);
   });
 
-  it('forks a branch per non-empty chapter and merges it at the next chapter', () => {
+  it('forks a branch per non-empty chapter and merges it at the next node', () => {
     const graph = buildCommitGraph(groups, null);
     expect(graph.map((c) => c.fork)).toEqual([true, false, true]);
     expect(graph[0].items.map((r) => [r.branchBelow, r.merge])).toEqual([
       [true, false],
       [false, true],
     ]);
-    // The last chapter has nothing to merge into: its branch just ends.
+    // The last chapter merges into the finish node, like a final merge commit (#332).
     expect(graph[2].items.map((r) => [r.branchBelow, r.merge])).toEqual([
       [true, false],
-      [false, false],
+      [false, true],
     ]);
   });
 
@@ -84,8 +83,61 @@ describe('buildCommitGraph', () => {
 
   it('handles a single chapter and an empty track', () => {
     const [only] = buildCommitGraph([group('1', [item('lesson', 'l1')])], null);
-    expect(only).toMatchObject({ lineAbove: false, lineBelow: false, fork: true });
-    expect(only.items[0]).toMatchObject({ branchBelow: false, merge: false, mainThrough: false });
+    expect(only).toMatchObject({ lineAbove: false, fork: true });
+    expect(only.items[0]).toMatchObject({ branchBelow: false, merge: true });
     expect(buildCommitGraph([], null)).toEqual([]);
+  });
+});
+
+describe('buildFinishNode', () => {
+  const items = [item('lesson', 'a', 'done'), item('exercise', 'b', 'active'), item('lesson', 'c')];
+
+  it('only invites to finish before enrolling, without a count', () => {
+    expect(buildFinishNode(items, false, null)).toEqual({
+      state: 'preview',
+      remaining: 0,
+      href: null,
+      statusText: 'Học xong để nhận chứng nhận',
+    });
+  });
+
+  it('is locked and counts every item not done yet', () => {
+    expect(buildFinishNode(items, true, null)).toMatchObject({
+      state: 'locked',
+      remaining: 2,
+      href: null,
+      statusText: 'Còn 2 bài để nhận chứng nhận',
+    });
+  });
+
+  it('says so when every item is done but there is no valid certificate', () => {
+    const done = [item('lesson', 'a', 'done')];
+    expect(buildFinishNode(done, true, null)).toMatchObject({
+      state: 'locked',
+      remaining: 0,
+      statusText: 'Đã học xong · chưa có chứng nhận',
+    });
+  });
+
+  it('links to the certificate page once earned', () => {
+    const code = 'abcdefghijklmnopqrstuvwx';
+    expect(buildFinishNode([item('lesson', 'a', 'done')], true, code)).toMatchObject({
+      state: 'earned',
+      href: `/certificates/${code}`,
+    });
+  });
+});
+
+describe('trackCertificateCode', () => {
+  const cert = (slug: string, code: string, status: 'valid' | 'revoked' = 'valid') => ({
+    code,
+    status,
+    track: { slug, title: slug },
+  });
+
+  it('picks the valid certificate of this track only', () => {
+    expect(trackCertificateCode([cert('sql', 'c1'), cert('git', 'c2')], 'git')).toBe('c2');
+    expect(trackCertificateCode([cert('git', 'c1', 'revoked')], 'git')).toBeNull();
+    expect(trackCertificateCode([], 'git')).toBeNull();
   });
 });
