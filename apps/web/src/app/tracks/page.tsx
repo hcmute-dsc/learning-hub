@@ -16,7 +16,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { api, getMe } from '@/lib/api';
-import { CLUB_LINKS } from '@/lib/club';
+import { CLUB_LINKS, isExternalHref } from '@/lib/club';
 import { publicPageMetadata } from '@/lib/seo';
 
 /** Public (learning-hub#165). A filtered list points search engines at the full one. */
@@ -53,6 +53,7 @@ export default async function TracksPage({
   const filtered = hasFilters(filters);
   const withPrereqs = roadmap ? tracksWithPrerequisites(roadmap) : undefined;
   const ordered = sortTracksForCatalog(tracks, filters, withPrereqs);
+  const gitGuideExternal = isExternalHref(CLUB_LINKS.gitGuide);
 
   return (
     <section className="space-y-6">
@@ -69,16 +70,15 @@ export default async function TracksPage({
 
       <p className="muted text-sm">
         Mới bắt đầu? Chọn lộ trình gắn nhãn{' '}
-        <strong className="font-medium text-[var(--text)]">Không cần biết trước</strong>, hoặc học
-        nhanh Git tại{' '}
+        <strong className="font-medium text-[var(--text)]">Không cần biết trước</strong>, hoặc bắt
+        đầu với{' '}
         <a
           href={CLUB_LINKS.gitGuide}
-          target="_blank"
-          rel="noopener noreferrer"
+          {...(gitGuideExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
           className="inline-flex items-center gap-1 font-medium text-brand hover:underline"
         >
-          hướng dẫn Git &amp; GitHub
-          <Icon name="external" size="sm" />
+          lộ trình Git &amp; GitHub cơ bản
+          {gitGuideExternal && <Icon name="external" size="sm" />}
         </a>
         .
       </p>

@@ -4,6 +4,7 @@ import { forwardRef } from 'react';
 import type { RoadmapNodeProgress, RoadmapNodeView } from '@hub/shared';
 import { plainInlineMarkdown } from '@/components/markdown/inline-markdown';
 import { Icon } from '@/components/ui/Icon';
+import { isExternalHref } from '@/lib/club';
 import { kickerOf, nodeAnchor, PANEL_ID, plannedResourceOf, statusLabel } from './roadmap';
 
 const FRAME: Record<RoadmapNodeProgress['status'] | 'guest' | 'planned', string> = {
@@ -91,12 +92,13 @@ export const RoadmapNodeCard = forwardRef<
       {externalResource && (
         <a
           href={externalResource.href}
-          target="_blank"
-          rel="noopener noreferrer"
+          {...(isExternalHref(externalResource.href)
+            ? { target: '_blank', rel: 'noopener noreferrer' }
+            : {})}
           className="relative z-[2] mt-2 inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-brand underline underline-offset-4 hover:text-brand-700"
         >
           {externalResource.label}
-          <Icon name="external" size="sm" />
+          {isExternalHref(externalResource.href) && <Icon name="external" size="sm" />}
         </a>
       )}
     </div>
