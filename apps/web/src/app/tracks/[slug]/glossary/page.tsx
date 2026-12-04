@@ -72,7 +72,7 @@ export default async function TrackGlossaryPage({ params }: Params) {
       <TrackTabs tabs={trackTabs(track.slug, { ...track, canSeeStats }, 'glossary')} />
 
       <div className="max-w-[60rem]">
-        <GlossaryList terms={glossary.terms} />
+        <GlossaryList terms={glossary.terms} trackTitle={track.title} />
       </div>
 
       <Link

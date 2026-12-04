@@ -22,6 +22,7 @@ export const ICON_MEANINGS = {
   spacedReview: { lucide: 'Brain', meaning: 'Ôn tập 5 phút' },
   calendar: { lucide: 'Calendar', meaning: 'Đợt học, ngày có học' },
   glossary: { lucide: 'BookA', meaning: 'Từ vựng, thuật ngữ' },
+  askAi: { lucide: 'MessageCircleQuestionMark', meaning: 'Hỏi ChatGPT (trợ lý AI ngoài Hub)' },
   pending: { lucide: 'Hourglass', meaning: 'Đang chờ, sắp có' },
   inReview: { lucide: 'Eye', meaning: 'Chờ mentor xem' },
   // People and community
