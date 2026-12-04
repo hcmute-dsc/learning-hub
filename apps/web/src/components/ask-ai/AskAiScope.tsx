@@ -21,11 +21,11 @@ type Picked = { text: string; top: number; left: number };
 
 const GAP = 8;
 /** About the popover's width, so it never sticks out of the content on a 375px phone. */
-const POPOVER_WIDTH = 200;
+const POPOVER_WIDTH = 300;
 
 /**
  * Marks content learners may ask about (learning-hub#327): code blocks inside get the button,
- * and selecting text inside shows a small "Hỏi AI" button under the selection. It sits
+ * and selecting text inside shows a row of "Hỏi AI" buttons under the selection. It sits
  * right after the content in the DOM, so Tab reaches it after selecting with the keyboard.
  */
 export function AskAiScope({
