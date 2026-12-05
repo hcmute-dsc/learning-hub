@@ -1,0 +1,13 @@
+{
+  "name": "pglite-spike",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Spike #322: đo thời gian nạp và kích thước PGlite trên DSC Shop. Không phải một phần của workspace pnpm.",
+  "type": "module",
+  "scripts": {
+    "spike": "node run.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.2.17"
+  }
+}
