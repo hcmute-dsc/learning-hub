@@ -1,39 +1,36 @@
 'use client';
 
-import { useEffect, useId, useRef } from 'react';
 import { Button } from '@/components/ui/Button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/primitives/dialog';
 
 /**
  * Short Vietnamese formatting guide opened from "Cách viết" in Q&A forms (#278).
- * Uses native <dialog> for focus trap, Esc dismissal and backdrop.
+ * Built on the shadcn Dialog: focus trap, Esc to close, focus back on the opener (#287).
  */
 export function MarkdownHelpDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
-
   return (
-    <dialog
-      ref={ref}
-      onClose={onClose}
-      aria-labelledby={titleId}
-      className="surface m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl p-0 text-[var(--text)] shadow-xl backdrop:bg-black/40"
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
     >
-      <div className="space-y-4 p-5 text-sm">
-        <div className="flex items-center justify-between gap-3">
-          <h2 id={titleId} className="text-base font-semibold">
+      <DialogContent className="space-y-4 p-5 text-sm">
+        <DialogHeader>
+          <DialogTitle className="text-base font-semibold">
             Cách viết câu hỏi và đoạn code
-          </h2>
-          <Button type="button" variant="secondary" size="sm" onClick={onClose}>
-            Đóng
-          </Button>
-        </div>
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            Ví dụ cách viết lệnh, đoạn code nhiều dòng, in đậm và danh sách.
+          </DialogDescription>
+        </DialogHeader>
 
         <dl className="space-y-3">
           <div>
@@ -55,7 +52,13 @@ export function MarkdownHelpDialog({ open, onClose }: { open: boolean; onClose: 
             </dd>
           </div>
         </dl>
-      </div>
-    </dialog>
+
+        <DialogFooter>
+          <Button type="button" variant="secondary" size="sm" onClick={onClose}>
+            Đóng
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

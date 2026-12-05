@@ -1,11 +1,24 @@
 'use client';
 
-import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { Button } from './Button';
+import type { ReactNode } from 'react';
+import { buttonClass } from '@/components/ui/button-styles';
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/primitives/alert-dialog';
 
 /**
- * Confirmation dialog for actions that are hard to undo (DESIGN-SYSTEM.md, learning-hub#277).
- * The native <dialog> gives focus trapping, Esc to cancel and a backdrop for free.
+ * Confirmation dialog for actions that are hard to undo (DESIGN-SYSTEM.md §7.3, learning-hub#277,
+ * learning-hub#287). Built on the shadcn AlertDialog: focus trap, Esc to cancel, focus back on
+ * the button that opened it.
+ *
+ * The confirm button is a plain button, not AlertDialogAction: Radix's Action always closes the
+ * dialog, but here the caller decides when to close (`open`, after the request ends).
  */
 export function ConfirmDialog({
   open,
@@ -26,44 +39,33 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
-
   return (
-    <dialog
-      ref={ref}
-      onClose={onCancel}
-      aria-labelledby={titleId}
-      className="surface m-auto w-[min(32rem,calc(100vw-2rem))] rounded-xl p-0 text-[var(--text)] shadow-xl backdrop:bg-black/40"
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !busy) onCancel();
+      }}
     >
-      <div className="p-5">
-        <h2 id={titleId} className="text-lg font-semibold">
-          {title}
-        </h2>
-        <div className="mt-2 space-y-2 text-sm">{children}</div>
-        <div className="mt-5 flex justify-end gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={onCancel} disabled={busy}>
-            Hủy
-          </Button>
-          <Button
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="space-y-2">{children}</div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={busy}>Hủy</AlertDialogCancel>
+          <button
             type="button"
-            variant={danger ? 'danger' : 'primary'}
-            size="sm"
             onClick={onConfirm}
             disabled={busy}
             aria-busy={busy}
+            className={buttonClass({ variant: danger ? 'danger' : 'primary' })}
           >
             {busy ? 'Đang xử lý…' : confirmLabel}
-          </Button>
-        </div>
-      </div>
-    </dialog>
+          </button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

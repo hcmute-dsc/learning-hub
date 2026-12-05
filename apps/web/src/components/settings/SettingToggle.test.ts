@@ -68,6 +68,5 @@ describe('ProfileForm, ThemePicker, DiscordLinkPanel (#260, #275)', () => {
     );
     expect(html).toContain('Hủy kết nối');
     expect(html).not.toContain('Huỷ');
-    expect(html).toContain('<dialog');
   });
 });

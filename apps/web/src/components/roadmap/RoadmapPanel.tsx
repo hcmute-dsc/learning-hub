@@ -6,6 +6,12 @@ import { InlineMarkdown } from '@/components/markdown/InlineMarkdown';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { buttonClass } from '@/components/ui/button-styles';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from '@/components/ui/primitives/sheet';
 import { PANEL_ID, statusLabel, type NodeDetail } from './roadmap';
 
 /**
@@ -13,7 +19,8 @@ import { PANEL_ID, statusLabel, type NodeDetail } from './roadmap';
  * bottom sheet on phones. It says what the topic teaches, its chapters with what the member
  * has done, how it relates to other topics (each a button that jumps to that topic), and the
  * one next step ("Bắt đầu học" / "Tiếp tục: …"). Esc or "Đóng" closes it; the explorer then
- * puts the focus back on the topic.
+ * puts the focus back on the topic. Built on the shadcn Sheet (#287): focus trap and Esc come
+ * from the primitive.
  */
 export function RoadmapPanel({
   detail,
@@ -31,40 +38,32 @@ export function RoadmapPanel({
     heading.current?.focus();
   }, [detail.id]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  const titleId = `${PANEL_ID}-title`;
   return (
-    <>
-      {/* phones: dim the page behind the sheet; a tap on it closes the sheet */}
-      <div
-        aria-hidden="true"
-        onClick={onClose}
-        className="fixed inset-0 z-40 bg-black/40 lg:hidden"
-      />
-      <aside
+    // Sheet is modal: the page behind is dimmed and a tap on it closes the panel (phones and
+    // wide screens alike). Esc is handled by the primitive.
+    <Sheet
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <SheetContent
         id={PANEL_ID}
-        role="dialog"
-        aria-labelledby={titleId}
-        className="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-2xl border-t border-[var(--border)] bg-[var(--bg)] p-5 shadow-2xl lg:inset-y-0 lg:left-auto lg:right-0 lg:max-h-none lg:w-[26rem] lg:rounded-none lg:border-l lg:border-t-0 lg:p-6"
+        side="bottom"
+        showCloseButton={false}
+        className="max-h-[85vh] overflow-y-auto rounded-t-2xl border-[var(--border)] bg-[var(--bg)] p-5 shadow-2xl lg:inset-y-0 lg:right-0 lg:left-auto lg:h-full lg:max-h-none lg:w-[26rem] lg:max-w-none lg:rounded-none lg:border-t-0 lg:border-l lg:p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="muted text-xs font-medium">{detail.kicker}</p>
-            <h2
+            <SheetTitle
               ref={heading}
-              id={titleId}
               tabIndex={-1}
               className="mt-1 text-xl font-bold leading-snug outline-none"
             >
               {detail.title}
-            </h2>
+            </SheetTitle>
+            <SheetDescription className="sr-only">Chi tiết chủ đề {detail.title}</SheetDescription>
           </div>
           <Button type="button" variant="secondary" size="sm" onClick={onClose}>
             Đóng<span className="sr-only"> bảng chi tiết</span>
@@ -215,7 +214,7 @@ export function RoadmapPanel({
             </Link>
           </p>
         )}
-      </aside>
-    </>
+      </SheetContent>
+    </Sheet>
   );
 }

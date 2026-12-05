@@ -26,8 +26,8 @@ describe('ReleaseButton & no window.confirm (#277)', () => {
     vi.stubGlobal('fetch', fetchSpy);
     const html = renderToStaticMarkup(createElement(ReleaseButton, { reviewId: 'rev-1' }));
     expect(html).toContain('Bỏ nhận');
-    expect(html).toContain('<dialog');
-    expect(html).toContain('Bỏ nhận review này?');
+    // shadcn AlertDialog renders its content only when open (portal), so the title is not in SSR
+    expect(html).not.toContain('Bỏ nhận review này?');
     expect(fetchSpy).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
