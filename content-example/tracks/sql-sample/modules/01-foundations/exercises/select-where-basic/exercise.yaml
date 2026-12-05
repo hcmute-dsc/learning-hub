@@ -4,6 +4,11 @@ title: Lọc khách hàng theo thành phố
 type: self_check
 difficulty: easy
 lesson: select-where
+approaches:
+  - slug: where-equals
+    title: Dùng dấu bằng (=)
+  - slug: where-like
+    title: Dùng LIKE để khớp một phần
 spec:
   checklist:
     - Truy vấn trả về đúng 4 khách hàng ở TP. Hồ Chí Minh

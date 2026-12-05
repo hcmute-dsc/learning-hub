@@ -12,6 +12,7 @@
  *   tracks/<track>/modules/<module>/exercises/<exercise>/statement.md
  *   tracks/<track>/modules/<module>/exercises/<exercise>/hints/NN.md
  *   tracks/<track>/modules/<module>/exercises/<exercise>/mentor-notes.md   (optional, mentors only)
+ *   tracks/<track>/modules/<module>/exercises/<exercise>/approaches/<slug>.md   (optional, "Đào sâu")
  *
  * Reference solutions are NOT in the content repo (it is public). They live in the
  * private checker repo (§3.8):
@@ -33,6 +34,8 @@ export const layout = {
   hintsDir: (exerciseDir: string) => `${exerciseDir}/hints/`,
   /** Shown to mentors and admins on the review page only. Public in the repo (§3.10). */
   mentorNotesFile: (exerciseDir: string) => `${exerciseDir}/mentor-notes.md`,
+  approachesDir: (exerciseDir: string) => `${exerciseDir}/approaches/`,
+  approachFile: (exerciseDir: string, slug: string) => `${exerciseDir}/approaches/${slug}.md`,
   /** In the checker repo, not the content repo. */
   solutionFile: (trackSlug: string, exerciseSlug: string) =>
     `exercises/${trackSlug}/${exerciseSlug}/solution.md`,
