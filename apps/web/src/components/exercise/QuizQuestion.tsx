@@ -278,7 +278,7 @@ function QuestionFeedback({
         <span className="muted">Đáp án đúng:</span>{' '}
         <InlineText text={describeCorrectAnswer(question, feedback.correctAnswer)} />
       </p>
-      {/* Inline code only: the Markdown renderer would add ~70 kB to this client bundle. */}
+      {/* Inline code and links only: the full Markdown renderer would add ~70 kB to this client bundle. */}
       {feedback.explanation && (
         <p className="mt-2 whitespace-pre-wrap">
           <InlineText text={feedback.explanation} />

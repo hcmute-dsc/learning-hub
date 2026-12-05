@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for offsite-export.sh and offsite-serve.sh (deploy/README.md, "Chép bản sao lưu ra ngoài VPS").
-# Needs bash, gzip, GNU find and age (CI: sudo apt-get install -y age). Run: bash deploy/test/offsite.test.sh
+# Needs bash, gzip, GNU find and age (CI: pinned release in .github/workflows/ci.yml). Run: bash deploy/test/offsite.test.sh
 set -uo pipefail
 
 HERE=$(cd "$(dirname "$0")/.." && pwd)
