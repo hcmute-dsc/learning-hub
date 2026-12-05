@@ -64,6 +64,15 @@ export interface DownloadBundle {
   files: DownloadFile[];
 }
 
+/** One "Đào sâu" approach: `approaches/<slug>.md`, in the order listed in exercise.yaml. */
+export interface ApproachNode {
+  /** 1-based position in exercise.yaml */
+  position: number;
+  slug: string;
+  title: string;
+  bodyMd: string;
+}
+
 export interface ExerciseNode {
   uid: string;
   slug: string;
@@ -92,6 +101,8 @@ export interface ExerciseNode {
    * exercise has none. Only mentors and admins get it from the API; the repo itself is public.
    */
   mentorNotesMd: string | null;
+  /** "Đào sâu" approaches (learning-hub#324); empty when the exercise has none */
+  approaches: ApproachNode[];
   position: number;
   sourcePath: string;
   hash: string;

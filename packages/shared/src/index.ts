@@ -143,6 +143,7 @@ export * from './cohort';
 export * from './qa';
 export * from './peer-review';
 export * from './spaced-review';
+export * from './track-contributors';
 export * from './showcase';
 export * from './community-solutions';
 export * from './roadmap';

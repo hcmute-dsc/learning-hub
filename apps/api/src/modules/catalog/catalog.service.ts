@@ -138,11 +138,25 @@ export class CatalogService {
       },
     });
     if (!track || track.status !== 'active') throw DomainError.notFound('Track');
-    const published = await this.prisma.contentVersion.findFirst({
-      where: { status: 'published' },
-      select: { commitSha: true, sourceRepo: true, trackSources: true },
-    });
-    return toTrackDetail(track, published);
+    const [published, accounts] = await Promise.all([
+      this.prisma.contentVersion.findFirst({
+        where: { status: 'published' },
+        select: { commitSha: true, sourceRepo: true, trackSources: true },
+      }),
+      // "Người đóng góp" (learning-hub#337): only the name and avatar of maintainers who
+      // signed in. A login with no account yet is shown from track.yaml alone.
+      track.maintainers.length === 0
+        ? []
+        : this.prisma.user.findMany({
+            where: {
+              OR: track.maintainers.map((login) => ({
+                githubLogin: { equals: login, mode: 'insensitive' as const },
+              })),
+            },
+            select: { githubLogin: true, displayName: true, avatarUrl: true },
+          }),
+    ]);
+    return toTrackDetail(track, published, accounts);
   }
 
   /** "Cài đặt" or "Tài liệu thêm" of an active track; 404 when the track has no such page. */

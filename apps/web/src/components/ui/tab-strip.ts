@@ -16,3 +16,13 @@ export function tabLinkClass(active: boolean): string {
     active ? 'border-brand-500 text-brand-600' : 'muted border-transparent hover:text-brand-600'
   }`;
 }
+
+/**
+ * One link of the admin sidebar (wide screens). The open page is `bg-brand-soft` with brand
+ * text and `aria-current="page"` on the link, so it is not only a colour change (WCAG 1.4.1).
+ */
+export function sidebarLinkClass(active: boolean): string {
+  return `flex min-h-10 items-center rounded-lg px-3 text-sm font-medium transition-colors ${
+    active ? 'bg-brand-soft text-brand' : 'muted hover:text-brand'
+  }`;
+}

@@ -189,6 +189,9 @@ model Track {
   tags             String[] @default([])
   /// `outcomes` of track.yaml: "Bạn sẽ học được gì" on the track page, in file order
   outcomes         String[] @default([])
+  /// `maintainers` of track.yaml in file order: GitHub logins shown as "Người đóng góp" on the
+  /// guest track page (learning-hub#337). Written by CatalogWriter on publish; empty until then.
+  maintainers      String[] @default([])
   /// owner/repo of the track's starter template (one per track, has a folder per code exercise)
   starterRepo      String?  @map("starter_repo")
   /// docs/setup.md of the track ("Cài đặt" page), null when the track has none
@@ -312,6 +315,8 @@ model Exercise {
   spec             Json     @default("{}")
   /// [{ position, cost, bodyMd }] from hints/NN.md (CONTENT-SPECIFICATION §3.7). Members only get opened ones.
   hints            Json     @default("[]")
+  /// [{ position, slug, title, bodyMd }] from approaches/<slug>.md (CONTENT-SPECIFICATION §3.12). Members get them after a first submission.
+  approaches       Json     @default("[]")
   /// Reference solution from the private checker repo (§3.8). Members only get it once they complete the exercise.
   solutionMd       String?  @map("solution_md")
   /// mentor-notes.md (CONTENT-SPECIFICATION §3.10). Only the mentor review page returns it.

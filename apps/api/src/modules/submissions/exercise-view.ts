@@ -8,7 +8,7 @@ import {
   type QuizQuestionSpec,
 } from './exercise-spec';
 import { gradeQuiz } from './grading';
-import { toHintsView, toSolutionView } from './hints';
+import { toApproachesView, toHintsView, toSolutionView } from './hints';
 import { quizAnswersOf } from './submission-view';
 
 /**
@@ -99,6 +99,8 @@ export function toExerciseView(
     openedHints: ReadonlySet<number>;
     /** from canSeeSolution (hints.ts) */
     solutionUnlocked: boolean;
+    /** from canSeeApproaches (hints.ts) */
+    approachesUnlocked: boolean;
     /** neighbours in the track's reading order (learning/progress.ts) */
     previous: NextItem | null;
     next: NextItem | null;
@@ -130,6 +132,7 @@ export function toExerciseView(
       state: member.state,
     }),
     solution: toSolutionView(exercise.solutionMd, member.solutionUnlocked),
+    approaches: toApproachesView(exercise.approaches, member.approachesUnlocked),
     // Never reveal quiz answers or explanations unless the member has completed the exercise.
     ...typeDetails(exercise, member.state === 'completed' ? (member.passedQuiz ?? null) : null),
   };

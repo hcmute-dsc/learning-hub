@@ -56,12 +56,33 @@ describe('trackRowData', () => {
 
 describe('trackSnapshotHash', () => {
   it('keeps the stored hash of a track that has its outcomes', () => {
-    expect(trackSnapshotHash({ contentHash: 'abc', outcomes: ['x'] })).toBe('abc');
+    expect(trackSnapshotHash({ contentHash: 'abc', outcomes: ['x'], maintainers: ['a'] })).toBe(
+      'abc',
+    );
   });
 
   it('reports a track stored before outcomes were kept as changed', () => {
-    expect(trackSnapshotHash({ contentHash: 'a'.repeat(64), outcomes: [] })).toBe(STALE_HASH);
+    expect(
+      trackSnapshotHash({ contentHash: 'a'.repeat(64), outcomes: [], maintainers: ['a'] }),
+    ).toBe(STALE_HASH);
     expect(STALE_HASH).not.toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  // learning-hub#337: without this, tracks synced before maintainers were stored would be
+  // skipped as unchanged and never get their contributors.
+  it('reports a track stored before maintainers were kept as changed', () => {
+    expect(
+      trackSnapshotHash({ contentHash: 'a'.repeat(64), outcomes: ['x'], maintainers: [] }),
+    ).toBe(STALE_HASH);
+  });
+});
+
+describe('trackRowData maintainers (learning-hub#337)', () => {
+  it('writes the maintainers of track.yaml to the track row', () => {
+    expect(trackRowData({ ...node, maintainers: ['mentor-a', 'mentor-b'] }).maintainers).toEqual([
+      'mentor-a',
+      'mentor-b',
+    ]);
   });
 });
 

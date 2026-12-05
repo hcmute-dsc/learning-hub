@@ -6,6 +6,7 @@ import { AttemptHistory } from '@/components/exercise/AttemptHistory';
 import { ExerciseActions } from '@/components/exercise/ExerciseActions';
 import { ExerciseHeader } from '@/components/exercise/ExerciseHeader';
 import { HintsPanel } from '@/components/exercise/HintsPanel';
+import { DeepDivePanel } from '@/components/exercise/DeepDivePanel';
 import { bannerReview } from '@/components/exercise/exercise-status';
 import { LearnLayout } from '@/components/learn/LearnLayout';
 import { LessonNav } from '@/components/learn/LessonNav';
@@ -94,6 +95,7 @@ export default async function ExercisePage({ params }: Params) {
           </section>
 
           <HintsPanel exercise={exercise} />
+          <DeepDivePanel approaches={exercise.approaches} />
         </AskAiScope>
 
         {/* Sticky with its own scroll, like the track outline, so a long quiz or history

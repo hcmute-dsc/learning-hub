@@ -13,6 +13,7 @@ function exercise(over: Partial<ExerciseContext>): ExerciseContext {
     spec: {},
     hints: [],
     solutionMd: null,
+    approaches: [],
     mentorNotesMd: null,
     requiresReview: false,
     capstone: false,
@@ -31,6 +32,7 @@ const member = {
   attempts: 0,
   openedHints: new Set<number>(),
   solutionUnlocked: false,
+  approachesUnlocked: false,
   previous: null,
   next: null,
 };
@@ -206,6 +208,7 @@ describe('toExerciseView: hints and solution (PRD F11)', () => {
       attempts: 1,
       openedHints: new Set([1]),
       solutionUnlocked: true,
+      approachesUnlocked: false,
     });
     expect(view.hints.opened).toEqual([{ position: 1, bodyMd: 'HINT-ONE' }]);
     expect(view.hints.next).toEqual({ position: 2, cost: 2, ready: false });
@@ -216,7 +219,13 @@ describe('toExerciseView: hints and solution (PRD F11)', () => {
   it('never sends mentor notes to the member, even with everything unlocked (#43)', () => {
     const view = toExerciseView(
       { ...withExtras, mentorNotesMd: 'MENTOR-ONLY-NOTES' },
-      { ...member, attempts: 5, openedHints: new Set([1, 2]), solutionUnlocked: true },
+      {
+        ...member,
+        attempts: 5,
+        openedHints: new Set([1, 2]),
+        solutionUnlocked: true,
+        approachesUnlocked: false,
+      },
     );
     expect(JSON.stringify(view)).not.toMatch(/MENTOR-ONLY-NOTES/);
     expect(view).not.toHaveProperty('mentorNotesMd');

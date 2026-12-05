@@ -292,6 +292,20 @@ export const SPEC_SCHEMAS = {
   project: projectSpecSchema,
 } as const;
 
+/**
+ * One entry of `approaches:` in exercise.yaml (CONTENT-SPECIFICATION §3.12, learning-hub#324):
+ * a "Đào sâu" approach written in `approaches/<slug>.md`. Listing them here fixes their order.
+ */
+export const approachRefSchema = z
+  .object({
+    slug,
+    title: z.string().min(1).max(120),
+  })
+  .strict();
+
+/** Most approaches per exercise: more than this and the tab stops being a short comparison. */
+export const MAX_APPROACHES = 6;
+
 export const exerciseFileSchema = z
   .object({
     uid,
@@ -307,6 +321,14 @@ export const exerciseFileSchema = z
     capstone: z.boolean().optional(),
     prerequisites: z.array(itemRef).default([]),
     tags: z.array(slug).default([]),
+    /** "Đào sâu" approaches, in display order (learning-hub#324). Files: approaches/<slug>.md */
+    approaches: z
+      .array(approachRefSchema)
+      .max(MAX_APPROACHES)
+      .refine((list) => new Set(list.map((a) => a.slug)).size === list.length, {
+        message: 'each approach needs its own slug',
+      })
+      .default([]),
     authors: z.array(githubHandle).default([]),
     license: z.string().optional(),
     spec: z.unknown(),
