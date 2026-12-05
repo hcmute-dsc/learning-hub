@@ -1,6 +1,7 @@
 import { layout } from '@hub/content';
 import type {
   ExerciseType,
+  TrackContributor,
   TrackDocPage,
   TrackDocView,
   TrackLevel,
@@ -88,6 +89,8 @@ export interface TrackDocsRow {
 export interface TrackDetailRow extends TrackRow, TrackDocsRow {
   /** "Bạn sẽ học được gì" from track.yaml (learning-hub#167) */
   outcomes: string[];
+  /** `maintainers` of track.yaml, in file order (learning-hub#337) */
+  maintainers: string[];
   starterRepo: string | null;
   /** glossary.yaml as stored (JSON), null when the track has none */
   glossary: unknown;
@@ -120,13 +123,51 @@ export interface TrackDetailRow extends TrackRow, TrackDocsRow {
   }[];
 }
 
+/** A Hub account, as far as the track page needs it (no id, no email). */
+export interface ContributorAccount {
+  githubLogin: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
+/**
+ * "Người đóng góp" of a track (learning-hub#337): its maintainers in track.yaml order. A
+ * maintainer who has signed in gets their name and avatar and links to their profile; the
+ * others only show their login. GitHub logins are case-insensitive, so the match is too.
+ */
+export function trackContributors(
+  maintainers: string[],
+  accounts: ContributorAccount[],
+): TrackContributor[] {
+  const byLogin = new Map(accounts.map((a) => [a.githubLogin.toLowerCase(), a]));
+  const seen = new Set<string>();
+  const out: TrackContributor[] = [];
+  for (const login of maintainers) {
+    const key = login.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const account = byLogin.get(key);
+    out.push({
+      githubLogin: login,
+      displayName: account?.displayName ?? login,
+      avatarUrl: account?.avatarUrl ?? null,
+      hasProfile: account !== undefined,
+    });
+  }
+  return out;
+}
+
 /**
  * Track page data. `source` is the version members are reading now (`published`), not
  * `track.contentVersion`: that one only moves when the track row itself changes, so after a
  * publish that changed lessons only, the page showed an old commit (learning-hub#8).
  * Before the first publish there is no published version, so the track's own version is used.
  */
-export function toTrackDetail(track: TrackDetailRow, published: Source | null) {
+export function toTrackDetail(
+  track: TrackDetailRow,
+  published: Source | null,
+  accounts: ContributorAccount[] = [],
+) {
   const source = sourceFor(published ?? track.contentVersion, track.slug);
   return {
     id: track.id,
@@ -138,6 +179,8 @@ export function toTrackDetail(track: TrackDetailRow, published: Source | null) {
     estHours: track.estHours,
     tags: track.tags,
     outcomes: track.outcomes,
+    /** "Người đóng góp" on the guest track page (learning-hub#337); signed-in views ignore it */
+    maintainers: trackContributors(track.maintainers, accounts),
     starterRepo: track.starterRepo,
     /** which optional pages exist; the text itself comes from GET /tracks/:slug/docs/:page */
     docs: trackDocFlags(track),

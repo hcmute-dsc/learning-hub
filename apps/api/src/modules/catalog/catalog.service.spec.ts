@@ -12,6 +12,7 @@ function fakePrisma(rows: {
   published?: unknown;
   tracks?: unknown[];
   total?: number;
+  users?: unknown[];
 }) {
   const prisma = {
     track: {
@@ -19,6 +20,7 @@ function fakePrisma(rows: {
       count: jest.fn().mockResolvedValue(rows.total ?? 0),
       findMany: jest.fn().mockResolvedValue(rows.tracks ?? []),
     },
+    user: { findMany: jest.fn().mockResolvedValue(rows.users ?? []) },
     contentVersion: { findFirst: jest.fn().mockResolvedValue(rows.published ?? null) },
     $transaction: jest.fn((queries: Promise<unknown>[]) => Promise.all(queries)),
   };
@@ -37,6 +39,7 @@ const trackRow = {
   starterRepo: null,
   sourcePath: 'tracks/sql-30-days',
   status: 'active',
+  maintainers: [],
   contentVersion: { sourceRepo: 'hcmute-dsc/learning-hub-content', commitSha: 'ea5de5c' },
   modules: [],
 };
@@ -52,6 +55,30 @@ describe('CatalogService.getTrack', () => {
       expect.objectContaining({ where: { status: 'published' } }),
     );
     expect(detail.source.commitSha).toBe('95a1924');
+  });
+
+  // learning-hub#337: maintainers are matched to Hub accounts case-insensitively, so one
+  // query covers them all and a login with no account is still listed from track.yaml.
+  it('shows maintainers with the name and avatar of their Hub account (learning-hub#337)', async () => {
+    const { prisma, service } = fakePrisma({
+      track: { ...trackRow, maintainers: ['Ada-Dev', 'bob-x'] },
+      users: [{ githubLogin: 'ada-dev', displayName: 'Ada', avatarUrl: null }],
+    });
+    const detail = await service.getTrack('sql-30-days');
+    expect(prisma.user.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          OR: [
+            { githubLogin: { equals: 'Ada-Dev', mode: 'insensitive' } },
+            { githubLogin: { equals: 'bob-x', mode: 'insensitive' } },
+          ],
+        },
+      }),
+    );
+    expect(detail.maintainers).toEqual([
+      { githubLogin: 'Ada-Dev', displayName: 'Ada', avatarUrl: null, hasProfile: true },
+      { githubLogin: 'bob-x', displayName: 'bob-x', avatarUrl: null, hasProfile: false },
+    ]);
   });
 
   it('asks only for active modules, lessons and exercises, in position order', async () => {

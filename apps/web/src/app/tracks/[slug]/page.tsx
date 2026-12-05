@@ -21,6 +21,7 @@ import { ProgressPanel } from '@/components/track/ProgressPanel';
 import { SampleExercises } from '@/components/track/SampleExercises';
 import { StatCards } from '@/components/track/StatCards';
 import { TrackHeader } from '@/components/track/TrackHeader';
+import { TrackContributors } from '@/components/track/TrackContributors';
 import { TrackMentors } from '@/components/track/TrackMentors';
 import { TrackOutcomes } from '@/components/track/TrackOutcomes';
 import { TrackTabs } from '@/components/track/TrackTabs';
@@ -221,6 +222,9 @@ export default async function TrackPage({
       {viewer === 'guest' && <SampleExercises exercises={pickSampleExercises(track.modules)} />}
 
       <TrackMentors mentors={mentors} />
+
+      {/* visitors see who wrote the track (learning-hub#337); members' view is unchanged */}
+      {viewer === 'guest' && <TrackContributors contributors={track.maintainers} />}
 
       <section aria-labelledby="track-modules-title">
         <h2 id="track-modules-title" className="text-xl font-bold sm:text-2xl">

@@ -1,3 +1,4 @@
+import { trackContributorSchema } from '@hub/shared';
 import {
   groupPrerequisites,
   sourceFor,
@@ -7,6 +8,7 @@ import {
   toTrackDetail,
   toTrackDoc,
   toTrackSummary,
+  trackContributors,
   trackDocFlags,
   toStoredHints,
   type ExerciseRow,
@@ -36,6 +38,7 @@ function trackRow(over: Partial<TrackDetailRow> = {}): TrackDetailRow {
     estHours: 60,
     tags: ['sql'],
     outcomes: ['Viết câu SELECT có lọc và sắp xếp'],
+    maintainers: ['sql-mentor'],
     starterRepo: null,
     setupMd: null,
     resourcesMd: null,
@@ -468,5 +471,38 @@ describe('sourceFor', () => {
         'sql-30-days',
       ),
     ).toEqual(own);
+  });
+});
+
+describe('trackContributors (learning-hub#337)', () => {
+  const ada = {
+    githubLogin: 'ada-dev',
+    displayName: 'Ada',
+    avatarUrl: 'https://a.example/ada.png',
+  };
+
+  it('keeps the track.yaml order and marks who has a Hub account', () => {
+    expect(trackContributors(['bob-x', 'ada-dev'], [ada])).toEqual([
+      { githubLogin: 'bob-x', displayName: 'bob-x', avatarUrl: null, hasProfile: false },
+      { githubLogin: 'ada-dev', displayName: 'Ada', avatarUrl: ada.avatarUrl, hasProfile: true },
+    ]);
+  });
+
+  it('matches GitHub logins regardless of case and lists each login once', () => {
+    const out = trackContributors(['Ada-Dev', 'ada-dev'], [ada]);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ githubLogin: 'Ada-Dev', displayName: 'Ada', hasProfile: true });
+  });
+
+  it('returns nothing for a track without maintainers', () => {
+    expect(trackContributors([], [ada])).toEqual([]);
+  });
+
+  it('puts contributors in GET /tracks/:slug that the shared schema accepts', () => {
+    const detail = toTrackDetail(trackRow({ maintainers: ['ada-dev', 'bob-x'] }), null, [ada]);
+    expect(detail.maintainers.map((m) => trackContributorSchema.parse(m).githubLogin)).toEqual([
+      'ada-dev',
+      'bob-x',
+    ]);
   });
 });
