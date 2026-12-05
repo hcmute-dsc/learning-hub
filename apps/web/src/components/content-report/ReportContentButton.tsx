@@ -222,9 +222,7 @@ export function ReportContentButton({
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             const content = e.currentTarget as HTMLElement | null;
-            const checked = content?.querySelector<HTMLInputElement>(
-              'input[type="radio"]:checked',
-            );
+            const checked = content?.querySelector<HTMLInputElement>('input[type="radio"]:checked');
             (checked ?? firstChip.current)?.focus();
           }}
           className="surface max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl p-0 text-[var(--text)] shadow-xl sm:max-w-[min(40rem,calc(100vw-2rem))] w-[min(40rem,calc(100vw-2rem))]"
