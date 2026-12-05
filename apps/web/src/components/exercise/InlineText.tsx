@@ -1,14 +1,10 @@
-import { splitInlineCode } from './inline-code';
+import { InlineMarkdown } from '../markdown/InlineMarkdown';
 
-/** Quiz text with `inline code` shown as code (see splitInlineCode). */
+/**
+ * Quiz and self-check text with `inline code` and [links](https://…). It reuses the lesson
+ * summary renderer (learning-hub#164) instead of a second parser, so both places apply the
+ * same href rules: https or a site path, anything else stays plain text (learning-hub#71).
+ */
 export function InlineText({ text }: { text: string }) {
-  return splitInlineCode(text).map((part, index) =>
-    part.code ? (
-      <code key={index} className="inline-code">
-        {part.text}
-      </code>
-    ) : (
-      <span key={index}>{part.text}</span>
-    ),
-  );
+  return <InlineMarkdown text={text} />;
 }
