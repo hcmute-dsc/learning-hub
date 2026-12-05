@@ -25,6 +25,7 @@ import { buildRoadmap, ROADMAP_FILE } from './roadmap';
 import {
   exerciseFileSchema,
   glossaryFileSchema,
+  MAX_APPROACHES,
   hintFrontMatterSchema,
   lessonFrontMatterSchema,
   moduleFileSchema,
@@ -33,6 +34,7 @@ import {
 } from './schemas';
 import type { DownloadBundleFile } from './schemas';
 import type {
+  ApproachNode,
   ContentIssue,
   ContentTree,
   DownloadBundle,
@@ -399,6 +401,7 @@ function parseExercise(
     hints: parseHints(ctx, exerciseDir),
     solutionMd: null, // filled from the checker repo by attachSolutions
     mentorNotesMd: parseMentorNotes(ctx, exerciseDir),
+    approaches: parseApproaches(ctx, exercisePath, exerciseDir, data.approaches),
     position,
     sourcePath: exercisePath,
   };
@@ -411,14 +414,70 @@ function parseExercise(
  * and are not reported as changed.
  */
 function exerciseHash(exercise: Omit<ExerciseNode, 'hash'> & { hash?: string }): string {
-  const { hash: _hash, hints, solutionMd, mentorNotesMd, capstone, ...rest } = exercise;
+  const { hash: _hash, hints, solutionMd, mentorNotesMd, capstone, approaches, ...rest } = exercise;
   return contentHash({
     ...rest,
     ...(capstone && { capstone }),
     ...(hints.length > 0 && { hints }),
     ...(solutionMd !== null && { solutionMd }),
     ...(mentorNotesMd !== null && { mentorNotesMd }),
+    ...(approaches.length > 0 && { approaches }),
   });
+}
+
+/**
+ * "Đào sâu" approaches (learning-hub#324, CONTENT-SPECIFICATION §3.12): each one listed in
+ * exercise.yaml has a Markdown file in `approaches/`, and every file there is listed. The list
+ * keeps the order a mentor wrote, so the tab reads the same for every member.
+ */
+function parseApproaches(
+  ctx: Context,
+  exercisePath: string,
+  exerciseDir: string,
+  declared: { slug: string; title: string }[],
+): ApproachNode[] {
+  const dir = layout.approachesDir(exerciseDir);
+  const listed = new Set(declared.map((a) => a.slug));
+  for (const path of ctx.files.keys()) {
+    if (!path.startsWith(dir)) continue;
+    const file = path.slice(dir.length);
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(file)) {
+      ctx.issues.push({ path, message: 'approach files must be named <slug>.md (kebab-case)' });
+    } else if (!listed.has(file.slice(0, -'.md'.length))) {
+      ctx.issues.push({
+        path,
+        message: 'this approach is not listed under approaches: in exercise.yaml',
+      });
+    }
+  }
+  if (declared.length > MAX_APPROACHES) {
+    ctx.issues.push({ path: exercisePath, message: `at most ${MAX_APPROACHES} approaches` });
+  }
+
+  const approaches: ApproachNode[] = [];
+  declared.forEach((entry, index) => {
+    const path = layout.approachFile(exerciseDir, entry.slug);
+    const text = ctx.files.get(path);
+    if (text === undefined) {
+      ctx.issues.push({
+        path: exercisePath,
+        message: `lists the approach "${entry.slug}", but ${path} is missing`,
+      });
+      return;
+    }
+    if (!text.trim()) {
+      ctx.issues.push({ path, message: 'approach is empty' });
+      return;
+    }
+    checkMarkdown(path, text, ctx.issues);
+    approaches.push({
+      position: index + 1,
+      slug: entry.slug,
+      title: entry.title,
+      bodyMd: text.trim(),
+    });
+  });
+  return approaches;
 }
 
 /**

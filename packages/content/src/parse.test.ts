@@ -673,8 +673,85 @@ describe('solutions', () => {
     const quiz = exerciseIndex(parseContent(example).tree).get(
       'git-github-basics/first-steps/git-basics-quiz',
     )!;
-    const { hash, hints: _h, solutionMd: _s, mentorNotesMd: _n, capstone: _c, ...rest } = quiz;
+    const {
+      hash,
+      hints: _h,
+      solutionMd: _s,
+      mentorNotesMd: _n,
+      capstone: _c,
+      approaches: _a,
+      ...rest
+    } = quiz;
     expect(hash).toBe(contentHash(rest));
+  });
+});
+
+// ------------------------------------------------------------------ approaches (§3.12, learning-hub#324)
+
+describe('approaches', () => {
+  const EX = `${SQL_MOD}/exercises/select-where-basic`;
+  const EXERCISE = `${EX}/exercise.yaml`;
+  const APPROACHES = `${EX}/approaches`;
+  const selectWhere = (result: ParseResult) =>
+    exerciseIndex(result.tree).get('sql-sample/foundations/select-where-basic')!;
+
+  it('reads the approaches in the order exercise.yaml lists them', () => {
+    const result = parseContent(example);
+    expect(result.issues).toEqual([]);
+    const approaches = selectWhere(result).approaches;
+    expect(approaches.map((a) => [a.position, a.slug, a.title])).toEqual([
+      [1, 'where-equals', 'Dùng dấu bằng (=)'],
+      [2, 'where-like', 'Dùng LIKE để khớp một phần'],
+    ]);
+    expect(approaches[1].bodyMd).toContain('LIKE');
+  });
+
+  it('gives exercises without approaches an empty list', () => {
+    const result = parseContent(example);
+    expect(
+      exerciseIndex(result.tree).get('git-github-basics/first-steps/install-git')!.approaches,
+    ).toEqual([]);
+  });
+
+  it('rejects an approach that is listed but has no file', () => {
+    const result = parseWith((files) => files.delete(`${APPROACHES}/where-like.md`));
+    expectIssue(result, EXERCISE, 'lists the approach "where-like", but');
+  });
+
+  it('rejects an approach file that is not listed', () => {
+    const result = parseWith((files) => files.set(`${APPROACHES}/extra.md`, 'Thêm.'));
+    expectIssue(result, `${APPROACHES}/extra.md`, 'not listed under approaches:');
+  });
+
+  it('rejects an empty approach and a badly named file', () => {
+    const result = parseWith((files) => {
+      files.set(`${APPROACHES}/where-like.md`, '   \n');
+      files.set(`${APPROACHES}/Where Equals.md`, 'Tên sai.');
+    });
+    expectIssue(result, `${APPROACHES}/where-like.md`, 'approach is empty');
+    expectIssue(result, `${APPROACHES}/Where Equals.md`, '<slug>.md');
+  });
+
+  it('rejects two approaches with the same slug', () => {
+    const result = parseWith((files) =>
+      edit(files, EXERCISE, 'slug: where-like', 'slug: where-equals'),
+    );
+    expectIssue(result, EXERCISE, 'each approach needs its own slug');
+  });
+
+  it('applies the markdown rules to approaches', () => {
+    const result = parseWith((files) =>
+      files.set(`${APPROACHES}/where-like.md`, '<script>alert(1)</script>'),
+    );
+    expectIssue(result, `${APPROACHES}/where-like.md`, 'raw HTML/script');
+  });
+
+  it('changes the exercise hash when an approach changes', () => {
+    const before = selectWhere(parseContent(example)).hash;
+    const after = selectWhere(
+      parseWith((files) => edit(files, `${APPROACHES}/where-like.md`, '%Hồ', '%Hà')),
+    ).hash;
+    expect(after).not.toBe(before);
   });
 });
 
@@ -774,7 +851,15 @@ describe('mentor notes', () => {
   it('keeps the hash of an exercise without notes as it was before notes existed', () => {
     const without = parseWith((files) => files.delete(NOTES));
     const exercise = firstPr(without);
-    const { hash, mentorNotesMd: _n, hints: _h, solutionMd: _s, capstone: _c, ...rest } = exercise;
+    const {
+      hash,
+      mentorNotesMd: _n,
+      hints: _h,
+      solutionMd: _s,
+      capstone: _c,
+      approaches: _a,
+      ...rest
+    } = exercise;
     expect(hash).toBe(contentHash(rest));
   });
 });

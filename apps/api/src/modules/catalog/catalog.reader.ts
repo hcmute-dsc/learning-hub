@@ -76,6 +76,8 @@ export interface ExerciseContext {
   capstone: boolean;
   /** every hint, opened or not: the submissions module decides what a member sees */
   hints: StoredHint[];
+  /** every approach, in order: the submissions module decides when a member sees them */
+  approaches: StoredApproach[];
   /** reference solution (§3.8); never send it before the member may see it */
   solutionMd: string | null;
   /** mentor-notes.md (§3.10); only the mentor review page may send it */
@@ -92,6 +94,14 @@ export interface ExerciseContext {
 export interface StoredHint {
   position: number;
   cost: number;
+  bodyMd: string;
+}
+
+/** One entry of `exercises.approaches`, written by CatalogWriter from `approaches/<slug>.md`. */
+export interface StoredApproach {
+  position: number;
+  slug: string;
+  title: string;
   bodyMd: string;
 }
 
