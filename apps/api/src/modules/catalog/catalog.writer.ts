@@ -21,16 +21,16 @@ export class CatalogWriter {
       sourcePath: true,
     } as const;
     const [tracks, modules, lessons, exercises] = await Promise.all([
-      tx.track.findMany({ select: { ...pick, outcomes: true } }),
+      tx.track.findMany({ select: { ...pick, outcomes: true, maintainers: true } }),
       tx.module.findMany({ select: { ...pick, trackId: true } }),
       tx.lesson.findMany({ select: { ...pick, moduleId: true } }),
       tx.exercise.findMany({ select: { ...pick, moduleId: true } }),
     ]);
     return {
-      // a track stored before outcomes were kept counts as changed (learning-hub#167)
-      track: tracks.map(({ outcomes, ...r }) => ({
+      // a track stored before outcomes or maintainers were kept counts as changed (#167, #337)
+      track: tracks.map(({ outcomes, maintainers, ...r }) => ({
         ...r,
-        contentHash: trackSnapshotHash({ contentHash: r.contentHash, outcomes }),
+        contentHash: trackSnapshotHash({ contentHash: r.contentHash, outcomes, maintainers }),
         parentId: null,
       })),
       module: modules.map(({ trackId, ...r }) => ({ ...r, parentId: trackId })),

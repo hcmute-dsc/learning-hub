@@ -189,6 +189,9 @@ model Track {
   tags             String[] @default([])
   /// `outcomes` of track.yaml: "Bạn sẽ học được gì" on the track page, in file order
   outcomes         String[] @default([])
+  /// `maintainers` of track.yaml in file order: GitHub logins shown as "Người đóng góp" on the
+  /// guest track page (learning-hub#337). Written by CatalogWriter on publish; empty until then.
+  maintainers      String[] @default([])
   /// owner/repo of the track's starter template (one per track, has a folder per code exercise)
   starterRepo      String?  @map("starter_repo")
   /// docs/setup.md of the track ("Cài đặt" page), null when the track has none

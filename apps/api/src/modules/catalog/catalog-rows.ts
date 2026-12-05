@@ -19,6 +19,8 @@ export function trackRowData(t: TrackNode) {
     tags: t.tags,
     // "Bạn sẽ học được gì" on the track page (learning-hub#167)
     outcomes: t.outcomes,
+    // "Người đóng góp" on the guest track page (learning-hub#337)
+    maintainers: t.maintainers,
     starterRepo: t.starterRepo,
     setupMd: t.setupMd,
     resourcesMd: t.resourcesMd,
@@ -45,9 +47,15 @@ export const STALE_HASH = 'stale';
  * it was only stored from learning-hub#167 on. A row with no outcomes was therefore written
  * before that, with an up-to-date hash: report it as changed, so the next sync and publish
  * fill the column instead of skipping the track as unchanged.
+ * `maintainers` (learning-hub#337) is required too (min 1), so an empty column means the
+ * same thing: the row predates it.
  */
-export function trackSnapshotHash(row: { contentHash: string; outcomes: string[] }): string {
-  return row.outcomes.length === 0 ? STALE_HASH : row.contentHash;
+export function trackSnapshotHash(row: {
+  contentHash: string;
+  outcomes: string[];
+  maintainers: string[];
+}): string {
+  return row.outcomes.length === 0 || row.maintainers.length === 0 ? STALE_HASH : row.contentHash;
 }
 
 /** The columns CatalogWriter writes for one lesson (without its module and content version). */

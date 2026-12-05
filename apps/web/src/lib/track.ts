@@ -7,6 +7,7 @@ import type {
   TrackItemsProgress,
   TrackLevel,
   PersonRef,
+  TrackContributor,
   TrackStats,
 } from '@hub/shared';
 import type { ModuleOutlineData } from '@/components/learn/ModuleOutline';
@@ -24,6 +25,8 @@ export interface TrackDetail {
   tags: string[];
   /** "Bạn sẽ học được gì" from track.yaml (learning-hub#167); empty until the next publish */
   outcomes: string[];
+  /** "Người đóng góp" (maintainers of track.yaml), shown to visitors only (learning-hub#337) */
+  maintainers: TrackContributor[];
   starterRepo: string | null;
   /** which optional pages the track has ("Cài đặt", "Tài liệu thêm") */
   docs: TrackDocFlags;
