@@ -7,7 +7,13 @@ import type {
   TrackLevel,
   TrackSummary,
 } from '@hub/shared';
-import type { ExerciseContext, LessonContext, OutlineItem, StoredHint } from './catalog.reader';
+import type {
+  ExerciseContext,
+  LessonContext,
+  OutlineItem,
+  StoredApproach,
+  StoredHint,
+} from './catalog.reader';
 import { storedDownloads } from './download-views';
 import { lessonTerms, storedGlossary } from './glossary-views';
 
@@ -357,6 +363,7 @@ export interface ExerciseRow {
   statementMd: string;
   spec: unknown;
   hints: unknown;
+  approaches: unknown;
   solutionMd: string | null;
   mentorNotesMd: string | null;
   requiresReview: boolean;
@@ -378,6 +385,7 @@ export function toExerciseContext(exercise: ExerciseRow): ExerciseContext {
     statementMd: exercise.statementMd,
     spec: exercise.spec as Record<string, unknown>,
     hints: toStoredHints(exercise.hints),
+    approaches: toStoredApproaches(exercise.approaches),
     solutionMd: exercise.solutionMd,
     mentorNotesMd: exercise.mentorNotesMd,
     requiresReview: exercise.requiresReview,
@@ -417,6 +425,27 @@ export function toStoredHints(value: unknown): StoredHint[] {
     }
   }
   return hints.sort((a, b) => a.position - b.position);
+}
+
+/**
+ * Read `exercises.approaches` (JSON written at publish). Malformed entries are dropped, as with
+ * hints, so one bad row does not break the exercise page.
+ */
+export function toStoredApproaches(value: unknown): StoredApproach[] {
+  if (!Array.isArray(value)) return [];
+  const approaches: StoredApproach[] = [];
+  for (const entry of value) {
+    const { position, slug, title, bodyMd } = (entry ?? {}) as Partial<StoredApproach>;
+    if (
+      Number.isInteger(position) &&
+      typeof slug === 'string' &&
+      typeof title === 'string' &&
+      typeof bodyMd === 'string'
+    ) {
+      approaches.push({ position: position!, slug, title, bodyMd });
+    }
+  }
+  return approaches.sort((a, b) => a.position - b.position);
 }
 
 /** exerciseId → ids of its prerequisites; every asked id is present, even with none. */

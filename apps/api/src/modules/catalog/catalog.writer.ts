@@ -120,6 +120,7 @@ export class CatalogWriter {
             statementMd: e.statementMd,
             spec: e.spec as Prisma.InputJsonValue,
             hints: e.hints as unknown as Prisma.InputJsonValue,
+            approaches: e.approaches as unknown as Prisma.InputJsonValue,
             solutionMd: e.solutionMd,
             mentorNotesMd: e.mentorNotesMd,
             requiresReview: e.requiresReview,

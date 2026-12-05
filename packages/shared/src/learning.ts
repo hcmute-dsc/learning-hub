@@ -266,6 +266,26 @@ export interface ExerciseHints {
   } | null;
 }
 
+/** One "Đào sâu" approach: a solution a mentor wrote, with why and when to use it (learning-hub#324). */
+export interface ApproachView {
+  /** 1-based, the order in exercise.yaml */
+  position: number;
+  slug: string;
+  title: string;
+  /** Markdown from the content repo. The web MUST sanitize when rendering (SECURITY §3). */
+  bodyMd: string;
+}
+
+/**
+ * The "Đào sâu" tab (learning-hub#324). `items` stays empty until `unlocked`, so the titles and
+ * text are not sent before the member has submitted; `count` lets the tab show it exists.
+ */
+export interface ExerciseApproaches {
+  unlocked: boolean;
+  count: number;
+  items: ApproachView[];
+}
+
 /** GET /api/v1/exercises/:id → { data: ExerciseView } */
 export interface ExerciseView {
   id: string;
@@ -293,6 +313,8 @@ export interface ExerciseView {
    * member completed the exercise (mentors and admins always see it).
    */
   solution: { unlocked: boolean; bodyMd: string | null } | null;
+  /** "Đào sâu" approaches; null when the exercise has none (learning-hub#324) */
+  approaches: ExerciseApproaches | null;
   /** Exactly one of these is set, matching `type` */
   quiz?: {
     passScore: number;

@@ -8,7 +8,7 @@ import { ExerciseStateService } from './exercise-state.service';
 import { quizSpec } from './exercise-spec';
 import { toExerciseView } from './exercise-view';
 import { gradeQuiz } from './grading';
-import { canSeeSolution } from './hints';
+import { canSeeApproaches, canSeeSolution } from './hints';
 import { HintsService } from './hints.service';
 import { SubmissionWriter } from './submission-writer';
 import {
@@ -65,6 +65,7 @@ export class ExercisesService {
       attempts,
       openedHints,
       solutionUnlocked: canSeeSolution(user, state),
+      approachesUnlocked: canSeeApproaches(user, attempts),
       ...neighbours(outline.items, exercise.id),
       passedQuiz,
     });
