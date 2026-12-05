@@ -1,6 +1,7 @@
 import type { ExerciseHints, ExerciseState, Role } from '@hub/shared';
 import { DomainError } from '../../common/errors';
-import type { StoredHint } from '../catalog/catalog.reader';
+import type { ApproachView, ExerciseApproaches } from '@hub/shared';
+import type { StoredApproach, StoredHint } from '../catalog/catalog.reader';
 
 /**
  * Pure rules for progressive hints and reference solutions (PRD F11, SECURITY §2).
@@ -72,6 +73,31 @@ export function checkHintOpen(input: {
  */
 export function canSeeSolution(viewer: { roles: Role[] }, state: ExerciseState): boolean {
   return state === 'completed' || viewer.roles.includes('mentor') || viewer.roles.includes('admin');
+}
+
+/**
+ * "Đào sâu" approaches (learning-hub#324): the tab opens after the member's first submission, so
+ * they try the exercise before reading other ways to solve it. Mentors and admins always see it.
+ */
+export function canSeeApproaches(viewer: { roles: Role[] }, attempts: number): boolean {
+  return attempts > 0 || viewer.roles.includes('mentor') || viewer.roles.includes('admin');
+}
+
+/** null when the exercise has no approaches; the list (text included) only once it is unlocked. */
+export function toApproachesView(
+  approaches: StoredApproach[],
+  unlocked: boolean,
+): ExerciseApproaches | null {
+  if (approaches.length === 0) return null;
+  const items: ApproachView[] = unlocked
+    ? approaches.map((a) => ({
+        position: a.position,
+        slug: a.slug,
+        title: a.title,
+        bodyMd: a.bodyMd,
+      }))
+    : [];
+  return { unlocked, count: approaches.length, items };
 }
 
 /** null when the exercise has no solution; the text only once it is unlocked. */

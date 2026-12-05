@@ -355,6 +355,7 @@ describe('toExerciseContext', () => {
       statementMd: '# Đề',
       spec: { passScore: 0.5 },
       hints: [],
+      approaches: [],
       solutionMd: null,
       mentorNotesMd: null,
       requiresReview: false,

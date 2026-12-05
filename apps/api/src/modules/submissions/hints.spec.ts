@@ -1,6 +1,14 @@
 import type { ExerciseState } from '@hub/shared';
 import { DomainError } from '../../common/errors';
-import { canSeeSolution, checkHintOpen, nextHint, toHintsView, toSolutionView } from './hints';
+import {
+  canSeeApproaches,
+  canSeeSolution,
+  checkHintOpen,
+  nextHint,
+  toApproachesView,
+  toHintsView,
+  toSolutionView,
+} from './hints';
 
 const hints = [
   { position: 1, cost: 0, bodyMd: 'one' },
@@ -133,5 +141,31 @@ describe('solution access (SECURITY §2)', () => {
     expect(toSolutionView('S', false)).toEqual({ unlocked: false, bodyMd: null });
     expect(toSolutionView('S', true)).toEqual({ unlocked: true, bodyMd: 'S' });
     expect(toSolutionView(null, true)).toBeNull();
+  });
+});
+
+// learning-hub#324: "Đào sâu" opens after the first submission, not after completion, so the
+// member has tried the exercise before reading other ways to solve it.
+describe('approaches access (learning-hub#324)', () => {
+  it('opens for members once they have submitted at least once', () => {
+    const member = { roles: ['member' as const] };
+    expect(canSeeApproaches(member, 0)).toBe(false);
+    expect(canSeeApproaches(member, 1)).toBe(true);
+  });
+
+  it('is always open to mentors and admins', () => {
+    expect(canSeeApproaches({ roles: ['member', 'mentor'] }, 0)).toBe(true);
+    expect(canSeeApproaches({ roles: ['admin'] }, 0)).toBe(true);
+  });
+
+  it('sends no titles or text while locked, and is null without approaches', () => {
+    const approaches = [{ position: 1, slug: 'a', title: 'Cách A', bodyMd: 'Nội dung A' }];
+    expect(toApproachesView(approaches, false)).toEqual({ unlocked: false, count: 1, items: [] });
+    expect(toApproachesView(approaches, true)).toEqual({
+      unlocked: true,
+      count: 1,
+      items: [{ position: 1, slug: 'a', title: 'Cách A', bodyMd: 'Nội dung A' }],
+    });
+    expect(toApproachesView([], true)).toBeNull();
   });
 });

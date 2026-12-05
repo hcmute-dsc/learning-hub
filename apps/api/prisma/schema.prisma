@@ -312,6 +312,8 @@ model Exercise {
   spec             Json     @default("{}")
   /// [{ position, cost, bodyMd }] from hints/NN.md (CONTENT-SPECIFICATION §3.7). Members only get opened ones.
   hints            Json     @default("[]")
+  /// [{ position, slug, title, bodyMd }] from approaches/<slug>.md (CONTENT-SPECIFICATION §3.12). Members get them after a first submission.
+  approaches       Json     @default("[]")
   /// Reference solution from the private checker repo (§3.8). Members only get it once they complete the exercise.
   solutionMd       String?  @map("solution_md")
   /// mentor-notes.md (CONTENT-SPECIFICATION §3.10). Only the mentor review page returns it.
