@@ -15,6 +15,9 @@ export interface ShareCardData {
   footer: string;
 }
 
+/** Slogan under the link on the share image (learning-hub#338). Kept short so it fits both sizes. */
+export const SHARE_SLOGAN = 'Học đi đôi với hành';
+
 /** How many list rows (after the podium) fit on each size. */
 export const LIST_ROWS: Record<ShareSize, number> = { square: 7, wide: 4 };
 
@@ -32,7 +35,7 @@ export function shareCardData(board: Leaderboard, size: ShareSize, host: string)
     podium,
     rest: rest.slice(0, LIST_ROWS[size]),
     empty: board.top.length === 0,
-    footer: `${host} · Chỉ có thành viên tự bật · Tính theo bài hoàn thành, không tính tốc độ`,
+    footer: `${host} · ${SHARE_SLOGAN}`,
   };
 }
 
