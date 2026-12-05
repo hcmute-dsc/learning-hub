@@ -17,6 +17,10 @@ const nextConfig = {
   transpilePackages: ['@hub/shared'],
   // Same-origin API: the browser only talks to the web origin, so session cookies
   // can be `__Host-` + SameSite=Lax in production (ARCHITECTURE §6).
+  // Next.js answers 500 when a rewrite gets no reply in 30 s (default). A content sync reads
+  // the registry for about 30 s and then records the draft, so the admin saw an error for a
+  // sync that had worked (learning-hub#311). Give the proxy more time.
+  experimental: { proxyTimeout: 120_000 },
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${API}/api/:path*` }];
   },
